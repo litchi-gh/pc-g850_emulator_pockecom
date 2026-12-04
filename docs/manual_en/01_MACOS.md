@@ -1,60 +1,125 @@
-# 1. On macOS
+# 1. On macOS (command line)
 
-A script makes the package for macOS. It holds the emulator with the same window as the Windows one (`PC-G850`) and the command line and MCP server (`pokecom-g850`, [Chapter 11](11_CLI.md)).
+On a Mac, instead of the emulator with a window, there is the command line `pokecom-g850`. Its commands ([chapter 11](11_CLI.md)) and the [MCP server](13_MCP.md) for AI tools are the same as on Windows and Linux.
 
-**The steps in this chapter have not been checked on a real Mac yet.**
+The packages are made on GitHub's Macs (GitHub Actions), where starting the program and its signature are checked. **It has not been tried on a real Mac yet.**
 
-## The packages
+## Requirements
 
-When [Releases](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases) carries the macOS packages, use those. Otherwise make them from the source on a Mac, with the Xcode command line tools and the .NET 10 SDK ([Building and testing](../BUILD.md)).
-
-```sh
-cd Emulator
-sh tools/package-macos.sh
-```
-
-`PC-G850-Emulator-<version>-osx-arm64.tar.gz` for Apple silicon and `PC-G850-Emulator-<version>-osx-x64.tar.gz` for Intel appear in `dist/`. No ROM is in them. The programs and libraries in them are signed without a developer's name (ad hoc).
+| Item | Requirement |
+|---|---|
+| OS | macOS 15 or later (14 should work too) |
+| CPU | Apple silicon, Intel |
+| To install first | Nothing (the .NET runtime is included) |
 
 ## Installing
 
-`install.sh` puts the `.tar.gz` in your own folders. When the release has the macOS packages, this line in Terminal fetches the newest and installs it (Apple silicon or Intel is chosen for you):
+Open Terminal (Applications → Utilities) and paste this line. It fetches the newest version from GitHub and installs it to the end. Run the same line again to update (your ROMs stay).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
 ```
 
-A package you made yourself is given with `--emulator`:
+`curl -fsSL address` fetches the install script `install.sh` from GitHub, and `| sh` runs it. Options go after `| sh -s --`. To put your own ROM (for example `~/PC-G850V.ROM`) in as well:
 
 ```sh
-sh install.sh --emulator dist/PC-G850-Emulator-0.1.0-osx-arm64.tar.gz --rom ~/PC-G850V.ROM
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh -s -- --rom ~/PC-G850V.ROM
 ```
 
-| What goes in | Where |
-|---|---|
-| The programs, ROMs, settings, RAM and state | `~/pockecom/Emulator-G850` |
-| The terminal commands `pc-g850` and `pokecom-g850` | `~/.local/bin` |
-
-You can also unpack the `.tar.gz` in any folder and use it there. One downloaded with a browser needs `xattr -dr com.apple.quarantine .` run once in that folder first, to lift macOS's restriction on running it (it has not been notarised by Apple).
+To read it before running it, split it up:
 
 ```sh
-./PC-G850               # the emulator
-./pokecom-g850 help     # the command line
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh > install.sh
+less install.sh
+sh install.sh
 ```
 
-## Updating
-
-The emulator announces new versions as on Windows and Linux (once a day at most; Settings can stop it). On macOS it cannot update from the notice: "Open the download page" opens the release page. Quit the emulator and run `install.sh` again as in [Installing](#installing); it puts the new version over the one there. ROMs in `rom`, settings, RAM and state stay.
-
-Check with `pokecom-g850 version` that the new version is in. An AI tool that uses it starts the new `pokecom-g850` once it is opened again.
-
-## Differences from Windows and Linux
-
-By the way it is made, these two differ.
-
-| Item | macOS |
+| Command | What it does |
 |---|---|
-| Sound | None. The status bar says "No sound on this system" |
-| Controllers | Not read (only Windows' and Linux's controllers are read) |
+| `curl -fsSL address > install.sh` | Fetches the script and saves it in the current folder |
+| `less install.sh` | Shows it (`q` to quit) |
+| `sh install.sh` | Runs it |
+
+| Option | Meaning |
+|---|---|
+| `--rom FILE` | Copy your ROM into the `rom` folder |
+| `--emulator FILE` | Use this `.tar.gz` instead of fetching one |
+
+### What goes where
+
+| What | Where |
+|---|---|
+| `pokecom-g850` and `libg850core.dylib` (keep them in the same folder) | `~/pockecom/Emulator-G850` |
+| The file that lets you type `pokecom-g850` | `~/.local/bin/pokecom-g850` |
+| ROMs | `~/pockecom/Emulator-G850/rom` |
+
+- Run it without `sudo`. It installs only into your own folders, so no administrator rights are needed. It finds out whether the Mac is Apple silicon or Intel.
+- If `~/.local/bin` is not on the PATH (the folders searched for commands), the script adds a line to `~/.zshrc`. **Open a new terminal**, and `pokecom-g850` can be typed.
+- To put `~/pockecom` somewhere else, write `POCKECOM_HOME=folder sh install.sh`.
+- A file fetched with a browser gets macOS's "quarantine" mark (these are not notarized by Apple). With `--emulator` the script removes it. When you unpack the `.tar.gz` yourself, run `xattr -dr com.apple.quarantine .` once in its folder.
+
+Check that it went in:
+
+```sh
+pokecom-g850 version
+pokecom-g850 roms
+```
+
+| Command | What it does | When it is right |
+|---|---|---|
+| `pokecom-g850 version` | Shows the version | `0.1.0` or the like |
+| `pokecom-g850 roms` | Lists the ROMs found | Your ROM is listed |
+
+### Updating
+
+`pokecom-g850` does not announce new versions. When you see a new version on [Releases](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases), run the line in [Installing](#installing) again. It fetches the newest version and puts it over the old one. The ROMs in `rom` stay.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
+```
+
+Check the new version with `pokecom-g850 version`. If an AI tool uses it, reopen the tool and it uses the new `pokecom-g850`.
+
+### Uninstalling
+
+```sh
+rm -r ~/pockecom/Emulator-G850
+rm ~/.local/bin/pokecom-g850
+```
+
+`rm -r folder` removes a folder with everything in it, `rm file` a file. The ROMs in `rom` go too, so move them first.
+
+## Putting the ROM in place
+
+With `--rom` it is already there. To put it in later, put [the ROM dumped from your machine](02_ROM.md) in one of these:
+
+- the `rom` folder beside `pokecom-g850` (`~/pockecom/Emulator-G850/rom`)
+- `~/Library/Application Support/PockeComG850/rom`
+- the `rom` folder in the current folder
+
+An example with your ROM at `~/PC-G850V.ROM` (in your home folder). `cp from to` copies a file.
+
+```sh
+cp ~/PC-G850V.ROM ~/pockecom/Emulator-G850/rom/
+```
+
+`pokecom-g850 roms` lists the ROMs found.
+
+```sh
+pokecom-g850 roms
+pokecom-g850 exec "PRINT 12*34"
+```
+
+A ROM elsewhere is given with `--rom` or the environment variable `POKECOM_G850_ROM`.
+
+```sh
+pokecom-g850 exec "PRINT 1+2" --rom ~/PC-G850V.ROM
+```
+
+## Read next
+
+- [Chapter 11, the command line](11_CLI.md)
+- [Chapter 13, the MCP server](13_MCP.md)
 
 ---
 

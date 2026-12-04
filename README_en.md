@@ -23,7 +23,7 @@ ROMs of the PC-E200 family (PC-E200, E220, G802), the PC-G813 and the PC-G815 ru
 |---|---|---|
 | Windows 10 / 11 (x64) | The emulator with a window, the command line, MCP | [Chapter 1](docs/manual_en/01_WINDOWS.md) |
 | Ubuntu 24.04 or later (x86-64) | The emulator with a window, the command line, MCP | [Chapter 1 (Linux)](docs/manual_en/01_LINUX.md) |
-| macOS | Only a script that makes the packages (not yet tried on a real Mac) | [Chapter 1 (macOS)](docs/manual_en/01_MACOS.md) |
+| macOS 15 or later (14 should work too), Apple silicon or Intel | The command line, MCP (not yet tried on a real Mac) | [Chapter 1 (macOS)](docs/manual_en/01_MACOS.md) |
 
 The Windows version in more detail:
 
@@ -143,7 +143,7 @@ Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the
 - The command line and MCP: `app\pokecom-g850.exe` runs the machine with no window ("The command line and MCP" below)
 
 - Linux (Ubuntu): the emulator with the same window as on Windows, and the command line, installed from Releases with `install.sh` (the window and the command line checked on Ubuntu under WSL; [docs/manual_en/01_LINUX.md](docs/manual_en/01_LINUX.md))
-- macOS: a script makes the package (not checked on a real Mac yet; [docs/manual_en/01_MACOS.md](docs/manual_en/01_MACOS.md))
+- macOS: the command line `pokecom-g850` (built and started on GitHub's Macs; not checked on a real Mac yet; [docs/manual_en/01_MACOS.md](docs/manual_en/01_MACOS.md))
 
 - Updates: the emulator with a window announces a newer release on the toolbar; a copy put in with the installer or `install.sh` updates from that notice. The zip, the `.deb` and the command line are updated by hand ([Windows](docs/manual_en/01_WINDOWS.md#updating), [Linux](docs/manual_en/01_LINUX.md#updating-and-uninstalling), [macOS](docs/manual_en/01_MACOS.md#updating))
 
@@ -151,10 +151,18 @@ Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the
 
 ## Getting started (Windows)
 
-For Linux (Ubuntu) see [docs/manual_en/01_LINUX.md](docs/manual_en/01_LINUX.md#installing): one line pasted in a terminal downloads and installs.
+For Ubuntu see [chapter 1 (Linux)](docs/manual_en/01_LINUX.md#installing), for a Mac [chapter 1 (macOS)](docs/manual_en/01_MACOS.md#installing): on both, one line pasted in a terminal downloads and installs.
+
+Ubuntu:
 
 ```sh
 wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
+```
+
+Mac (the command line `pokecom-g850`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
 ```
 
 What follows is for Windows.

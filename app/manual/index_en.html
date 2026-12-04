@@ -587,7 +587,7 @@ OK
 
 <section id="linux">
 <h2>15. Linux and macOS</h2>
-<p>On Linux and macOS there is the emulator with the Windows program's buttons, menu and windows (<code>PC-G850</code>, made with Avalonia) and the command line (<code>pokecom-g850</code>). ROMs, the data folder and the files saved are as on Windows. The packages are on <a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">Releases</a> and go in with <code>install.sh</code>; they can also be made from the sources.</p>
+<p>On Linux there is the emulator with the Windows program's buttons, menu and windows (<code>PC-G850</code>, made with Avalonia) and the command line (<code>pokecom-g850</code>). On macOS there is the command line only. ROMs, the data folder and the files saved are as on Windows. The packages are on <a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">Releases</a> and go in with <code>install.sh</code>; they can also be made from the sources.</p>
 <h3>Linux (Ubuntu)</h3>
 <p>Tried on WSL's Ubuntu 26.04 (x86-64). This line in a terminal fetches the newest version from Releases and installs it (add <code>| sh -s -- --rom ~/PC-G850V.ROM</code> to copy your ROM too, or <code>| sh -s -- --deb</code> for the .deb):</p>
 <pre>wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</pre>
@@ -608,7 +608,7 @@ sh install.sh --emulator dist/PC-G850-Emulator-0.1.0-linux-x64.tar.gz --rom ~/PC
 <li>A new version is announced on the toolbar. A copy put in with <code>install.sh</code> (without <code>--deb</code>) updates from <b>Install</b> in the notice: the new tar.gz is checked (SHA-256) and put over this folder by that release's <code>install.sh</code>, and the emulator starts again. A .deb copy gets the update command in the notice (<b>Copy the command</b>). This update is not tried on Ubuntu yet.</li>
 </ul>
 <h3>macOS</h3>
-<p><code>sh tools/package-macos.sh</code> makes the tar.gz for Apple silicon and for Intel, which <code>install.sh --emulator</code> puts in (when a release carries them, <code>curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</code> fetches and installs). <b>Not tried on a Mac yet.</b> It makes no sound and reads no controller. The new-version notice only opens the release page; to update, run <code>install.sh</code> again.</p>
+<p>On a Mac there is the command line <code>pokecom-g850</code> (Apple silicon or Intel, macOS 15 or later). In Terminal, <code>curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</code> fetches the newest from Releases and puts it in <code>~/pockecom/Emulator-G850</code>. Run the same line again to update (new versions are not announced). The packages are built and started on GitHub's Macs. <b>Not tried on a real Mac yet.</b></p>
 <p><code>docs\manual_en\01_LINUX.md</code>, <code>01_MACOS.md</code> and <code>docs\BUILD.md</code> tell more.</p>
 </section>
 

@@ -20,7 +20,7 @@ The same is also in HTML with pictures (`app\manual\index.html`, in English `ind
 |---|---|
 | [1. On Windows](01_WINDOWS.md) | Installer and zip, starting, folders, new versions and updating, building from the source |
 | [1. On Linux (Ubuntu)](01_LINUX.md) | Requirements, the packages, installing, updating and uninstalling, what was checked |
-| [1. On macOS](01_MACOS.md) | The packages, installing, updating (not checked on a real Mac) |
+| [1. On macOS (command line)](01_MACOS.md) | Installing `pokecom-g850`, updating, where the ROM goes (not checked on a real Mac) |
 | [2. Getting the ROM](02_ROM.md) | ROMs supported, the format, where they go |
 | [3. First steps](03_FIRST_STEPS.md) | Initialising the memory, the first sum and program |
 
