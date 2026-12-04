@@ -24,6 +24,7 @@ sed "s/@VERSION@/$VERSION/" packaging/linux/README.txt > "$OUT/README.txt"
 if [ -f app/manual/index.html ]; then
     mkdir -p "$OUT/manual"
     cp -r app/manual/*.html app/manual/images "$OUT/manual/"
+    if [ -d app/manual/images-en ]; then cp -r app/manual/images-en "$OUT/manual/"; fi
 else
     echo "warning: no app/manual/index.html; the package has no manual folder" >&2
 fi

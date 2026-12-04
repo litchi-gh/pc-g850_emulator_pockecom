@@ -42,7 +42,9 @@ try {
     if (Test-Path -LiteralPath 'app/manual/index.html') {
         New-Item -ItemType Directory -Force (Join-Path $stage 'manual') | Out-Null
         Copy-Item -Path 'app/manual/*.html' -Destination (Join-Path $stage 'manual')
-        if (Test-Path -LiteralPath 'app/manual/images') { Copy-Item -LiteralPath 'app/manual/images' -Destination (Join-Path $stage 'manual') -Recurse }
+        foreach ($dir in 'app/manual/images', 'app/manual/images-en') {
+            if (Test-Path -LiteralPath $dir) { Copy-Item -LiteralPath $dir -Destination (Join-Path $stage 'manual') -Recurse }
+        }
     } else { Write-Warning 'No app\manual\index.html: the zip has no manual folder.' }
     New-Item -ItemType Directory -Force (Join-Path $stage 'rom') | Out-Null
     # Nothing of this PC: no ROM image, no state, no settings.

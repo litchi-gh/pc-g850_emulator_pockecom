@@ -22,7 +22,7 @@ for rid in osx-arm64 osx-x64; do
     mkdir -p "$OUT/rom"
     cp "$WORK/$rid/PC-G850" "$WORK/$rid/pokecom-g850" "$WORK/$rid/"*.dylib src/avalonia/pc-g850.png LICENSE THIRD_PARTY_NOTICES.md third_party/dotnet/DOTNET-*.txt third_party/avalonia/*.txt "$OUT/"
     sed "s/@VERSION@/$VERSION/" packaging/macos/README.txt > "$OUT/README.txt"
-    if [ -f app/manual/index.html ]; then mkdir -p "$OUT/manual"; cp -r app/manual/*.html app/manual/images "$OUT/manual/"; fi
+    if [ -f app/manual/index.html ]; then mkdir -p "$OUT/manual"; cp -r app/manual/*.html app/manual/images "$OUT/manual/"; if [ -d app/manual/images-en ]; then cp -r app/manual/images-en "$OUT/manual/"; fi; fi
     chmod 755 "$OUT/PC-G850" "$OUT/pokecom-g850"
     # Signed ad hoc, without an Apple developer's name: Apple silicon runs nothing unsigned.
     # 開発者の名前なしで署名する（Apple シリコンは署名のないものを動かさない）。
