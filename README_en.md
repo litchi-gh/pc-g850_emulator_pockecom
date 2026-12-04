@@ -124,7 +124,7 @@ Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the
 <details>
 <summary>All the features (v0.1.0)</summary>
 
-- The machine: the Z80 (8MHz on the G850 series, measured by recording the sound of a real PC-G850VS (g800 counts 9MHz); 4MHz on the others), switching ROM banks, 32KB of RAM, the keys, the timer, the buzzer
+- The machine: the Z80 (8MHz on the G850 series, from about 8.03MHz measured by recording the sound of a real PC-G850VS (g800 counts 9MHz); 4MHz on the others), switching ROM banks, 32KB of RAM, the keys, the timer, the buzzer
 - LCD: 144×48 dots and 17 symbols on the G850 series. 24 characters × 4 lines with gaps between the character cells on the E200 family and the G813; 144×32 dots with no gaps on the G815
 - The picture of the machine: key places measured on photographs of the real machines. The case is chosen for each ROM ("Cases" below)
 - The LCD's look: the real look (dots apart), contrast, afterimage (frame interpolation), the grey of blinking

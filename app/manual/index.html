@@ -603,7 +603,7 @@ sh install.sh --emulator dist/PC-G850-Emulator-0.1.0-linux-x64.tar.gz --rom ~/PC
 <ul>
 <li><code>--deb</code> で入れたものはプログラムが <code>/opt/pc-g850</code> に入り、ROM・設定・RAM・状態は利用者ごとの <code>~/.local/share/PockeComG850</code> に置きます。<code>.tar.gz</code> を自分で展開して使うときは、展開したフォルダの <code>rom</code> と <code>state</code> です。</li>
 <li><code>PC-G850</code> には X11 の <code>libICE.so.6</code>・<code>libSM.so.6</code> が要ります（<code>sudo apt install libice6 libsm6</code>）。日本語の表示には、日本語のフォント（Noto Sans CJK JP か IPA ゴシック）が要ります。</li>
-<li>「プログラム読込」は、ファイルを選んだあとで「読み込んだあと、実行しますか？」と聞きます（Windows 版ではファイルを選ぶ窓のチェックで決めます）。ウィンドウに落としたファイルは、Windows 版と同じく、<code>.g850state</code> は状態として読み込み、<code>.rom</code> は ROM として開き、ほかは「プログラム読込」と同じに扱います。</li>
+<li>「プログラム読込」は、ファイルを選んだあとで「（ファイル名）を読み込んだあと、実行しますか？」と聞きます（Windows 版ではファイルを選ぶ窓のチェックで決めます）。ウィンドウに落としたファイルは、Windows 版と同じく、<code>.g850state</code> は状態として読み込み、<code>.rom</code> は ROM として開き、ほかは「プログラム読込」と同じに扱います。</li>
 <li>WSL で確かめたこと：起動と計算、すべての外観、プログラム読込（BASIC・機械語・CALL する番地の推定）、機械語の領域、デバッグ（メモリマップ、BIN・Intel HEX）、11 ピン通信（SIO）。音が出ること、PC のキーボードとマウスでの操作、コントローラーは、まだ確かめていません。</li>
 <li>新しいバージョンが出ると、ツールバーに知らせが出ます。<code>install.sh</code> で（<code>--deb</code> なしで）入れたものは、お知らせの <b>インストール</b> で、新しい tar.gz を SHA-256 で確かめてから、そのリリースの <code>install.sh</code> で上書きして起動し直します。.deb で入れたものは、お知らせに更新のコマンドが出ます（<b>コマンドをコピー</b>）。この更新は、Ubuntu ではまだ確かめていません。</li>
 </ul>
