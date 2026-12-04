@@ -1,0 +1,82 @@
+# 5. The window
+
+![Main window](../../app/manual/images-en/main-g850v.png)
+
+The toolbar is at the top, the machine in the middle and the status bar at the bottom.
+
+## Toolbar
+
+| Button | What it does |
+|---|---|
+| Open ROM | Chooses a ROM and opens it ([Chapter 2](02_ROM.md)) |
+| Load program | Loads a BASIC, machine-code, text file or a source for the machine's C or assembler into the machine ([Chapter 7](07_PROGRAMS.md)) |
+| Save program | Saves the BASIC program in RAM as text ([Chapter 7](07_PROGRAMS.md)) |
+| Pause | Stops the machine. While it is stopped the button is Resume |
+| Save state | Saves the machine's state to a file ([Chapter 10](10_SAVE.md)) |
+| Load state | Goes back to a saved state ([Chapter 10](10_SAVE.md)) |
+| Settings | Case, language, theme, running after Load program, volume and the check for new versions ([Chapter 6](06_SETTINGS.md)) |
+| Display | The LCD's look, contrast and afterimage, and the window's view ([Chapter 6](06_SETTINGS.md#display-settings)) |
+| Text I/O | Copying the LCD's text, typing from the clipboard ([Chapter 7](07_PROGRAMS.md#text-io)) |
+| Controller | Mapping a gamepad ([Chapter 8](08_CONTROLLER.md)) |
+| All Reset | Resets and brings up the ROM's `MEMORY CLEAR O.K.?` ([Chapter 4](04_KEYS.md#reset)) |
+| Debug | The Z80's registers and memory ([Chapter 9](09_DEBUGGER.md)) |
+| Help | Opens this manual (`app\manual\index.html`, or `index_en.html` with the English display) in the browser. Without the file, a short help is shown |
+| New version vX.Y.Z | Shown only when a new version is out. Opens the new-version notice ([Chapter 1](01_WINDOWS.md#new-versions)) |
+
+## Status bar
+
+The status bar along the bottom of the window is divided into fields.
+
+- At the left: the machine's state. Green is "Running", yellow "Paused", grey "Power OFF (Esc turns ON)". A click pauses or resumes.
+- Beside it: messages, such as those of Load program, for five seconds. When autosaving fails it says "Autosave failed: …".
+- At the right: the ROM's family and its number of banks (hover for the size and the file's place), `RAM 32KB`, the machine-code area, the SIO (with a PC-G850 series ROM only), the sound, the controller (only when "Use a controller" is on) and the speed.
+  - A click on the machine-code area field (`ML 512B`, `ML none` and so on) opens the Machine-code area window ([Chapter 7](07_PROGRAMS.md#the-machine-code-area-window)).
+  - A click on the SIO field (`SIO plugged in`, `SIO unplugged`; with a COM port open, the port's name, as in `SIO COM3`) opens the 11-pin SIO window ([Chapter 15](15_SIO.md)).
+  - A click on the sound field switches between Muted and "Sound on".
+  - A click on the controller field ("Pad connected", "Pad not connected") opens the Controller window.
+  - A click on the speed field goes through 0.5x → 1x → 2x → 4x.
+
+When the window is narrow, the fields at the right are shortened (`1x`, `32KB` and so on).
+
+## Right-click menu
+
+A right-click anywhere on the machine, the toolbar or the status bar opens a menu. Besides the toolbar's commands it has these:
+
+| Item | What it does |
+|---|---|
+| Version vX.Y.Z is out... | Shown at the top of the menu only when a new version is out. Opens the new-version notice |
+| Check for a new version... | Asks GitHub Releases now whether a new version is out. With none, it says "This is the latest version" ([Chapter 1](01_WINDOWS.md#new-versions)) |
+| Machine-code area... | Opens the window that sets the size of the machine-code area (the monitor's `USER`) ([Chapter 7](07_PROGRAMS.md#the-machine-code-area-window)) |
+| 11-pin SIO... | Opens the window that plugs a PC into the 11 pins and sends and receives ([Chapter 15](15_SIO.md)) |
+| Open the data folder | Opens the folder holding `rom` and `state` in Explorer |
+| Speed | 0.5x, 1x, 2x, 4x |
+| Window | Normal (title and buttons), Case only, Screen only |
+| Always on top | Keeps the main window in front of other windows |
+| Minimize, Exit | Work in the views without a title bar too |
+
+## Window views (switched by double-clicking)
+
+Double-clicking the machine where there is no key switches **Normal → Case only → Screen only → Normal**. "Window" in the right-click menu and the Display window choose them too.
+
+| View | What it shows |
+|---|---|
+| Normal (title and buttons) | The view with the title bar, toolbar and status bar |
+| Case only | No title bar or buttons: only the picture of the machine (outside it is see-through) |
+| Screen only | Only the LCD |
+
+- Switching keeps the place and size of the LCD on the screen. Back in Normal, the window has its old place and size.
+- In Case only and Screen only, dragging the picture moves the window and dragging its edge sizes it, keeping its proportions.
+- The view, size and place are kept for the next start.
+- A double-click on a key is two key presses.
+
+## Sub-windows
+
+Settings, Display, Text I/O, Controller, Debug, Machine-code area and 11-pin SIO stay open while you use the main window. Pressing the same button again brings the open window to the front instead of opening another. Closing the main window closes the sub-windows with it.
+
+## When execution stops
+
+If an error happens while the machine runs, an "Execution stopped" message shows and the machine pauses. Go on with Resume, or reset.
+
+---
+
+[← 4. Keys and resetting](04_KEYS.md) ｜ [Contents](README.md) ｜ [6. Settings and display →](06_SETTINGS.md)

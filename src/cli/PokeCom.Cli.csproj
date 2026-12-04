@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copied from PockeCom_PC-E500/Emulator/src/cli/PokeCom.Cli.csproj (2026-12-01, commit d6cb152), for the PC-G850. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>pokecom-g850</AssemblyName>
+    <RootNamespace>PokeCom</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>0.1.0</Version>
+    <Product>PC-G850 Emulator (PokeComG850) command line</Product>
+  </PropertyGroup>
+  <!-- The core of the system built for: named by the runtime identifier, or the one building (tools/build-native.sh makes the .so and .dylib).
+       作る先のシステムのコア（ランタイム識別子、なければビルドしているシステムで決める。.so・.dylib は tools/build-native.sh が作る）。 -->
+  <PropertyGroup>
+    <ForWindows Condition="'$(RuntimeIdentifier)'!='' And $(RuntimeIdentifier.StartsWith('win'))">true</ForWindows>
+    <ForWindows Condition="'$(RuntimeIdentifier)'=='' And '$(OS)'=='Windows_NT'">true</ForWindows>
+    <ForMac Condition="'$(RuntimeIdentifier)'!='' And $(RuntimeIdentifier.StartsWith('osx'))">true</ForMac>
+    <ForMac Condition="'$(RuntimeIdentifier)'=='' And $([MSBuild]::IsOSPlatform('OSX'))">true</ForMac>
+    <CoreFile Condition="'$(ForWindows)'=='true'">../../bin/g850core.dll</CoreFile>
+    <CoreFile Condition="'$(ForWindows)'!='true' And '$(ForMac)'=='true'">../../bin/libg850core.dylib</CoreFile>
+    <CoreFile Condition="'$(ForWindows)'!='true' And '$(ForMac)'!='true'">../../bin/libg850core.so</CoreFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../shared/*.cs" LinkBase="shared" />
+    <!-- The core names its family and its glass size by these two. -->
+    <Compile Include="../ui/PocketLayout.cs;../ui/LcdSize.cs" LinkBase="ui" />
+    <None Include="$(CoreFile)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

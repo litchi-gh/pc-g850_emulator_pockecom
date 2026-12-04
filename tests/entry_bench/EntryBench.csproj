@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Made after PockeCom_PC-E500/Emulator/tests/entry_bench/EntryBench.csproj (2026-12-02).
+       Measures EntryFinder (the CALL address of machine code) on the programs in programs/, assembled by g850asm.
+       programs/ のプログラム（g850asm でアセンブル）で、CALL する番地の推定（EntryFinder）を測る。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PokeCom</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/shared/*.cs" LinkBase="shared" />
+    <Compile Include="../../src/ui/PocketLayout.cs;../../src/ui/LcdSize.cs" LinkBase="ui" />
+  </ItemGroup>
+</Project>

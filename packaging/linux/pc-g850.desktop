@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PC-G850 Emulator
+Comment=SHARP PC-G850 series pocket computer emulator
+Comment[ja]=ポケットコンピュータ PC-G850 シリーズのエミュレータ
+Exec=/usr/bin/pc-g850
+Icon=pc-g850
+Terminal=false
+Categories=Game;Emulator;
+StartupWMClass=PC-G850

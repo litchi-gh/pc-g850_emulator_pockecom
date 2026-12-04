@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copied from PockeCom_PC-E500/Emulator/src/avalonia/PcE500.Avalonia.csproj (2026-12-02), for the PC-G850. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>PC-G850</AssemblyName>
+    <RootNamespace>PokeCom</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>0.1.0</Version>
+    <Product>PC-G850 Emulator (PokeComG850)</Product>
+  </PropertyGroup>
+  <!-- The core of the system built for: named by the runtime identifier, or the one building.
+       作る先のシステムのコア（ランタイム識別子、なければビルドしているシステムで決める）。 -->
+  <PropertyGroup>
+    <ForWindows Condition="'$(RuntimeIdentifier)'!='' And $(RuntimeIdentifier.StartsWith('win'))">true</ForWindows>
+    <ForWindows Condition="'$(RuntimeIdentifier)'=='' And '$(OS)'=='Windows_NT'">true</ForWindows>
+    <ForMac Condition="'$(RuntimeIdentifier)'!='' And $(RuntimeIdentifier.StartsWith('osx'))">true</ForMac>
+    <ForMac Condition="'$(RuntimeIdentifier)'=='' And $([MSBuild]::IsOSPlatform('OSX'))">true</ForMac>
+    <CoreFile Condition="'$(ForWindows)'=='true'">../../bin/g850core.dll</CoreFile>
+    <CoreFile Condition="'$(ForWindows)'!='true' And '$(ForMac)'=='true'">../../bin/libg850core.dylib</CoreFile>
+    <CoreFile Condition="'$(ForWindows)'!='true' And '$(ForMac)'!='true'">../../bin/libg850core.so</CoreFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+    <!-- It only reports builds to Avalonia's makers; nothing here needs it. -->
+    <PackageReference Include="Avalonia.BuildServices" Version="12.0.0" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../shared/*.cs" LinkBase="shared" />
+    <Compile Include="../ui/*.cs" LinkBase="ui" />
+    <Compile Include="../desktop/AudioOutput.cs" LinkBase="desktop" />
+    <!-- The lettering pictures the Windows program draws the case with (SHARP, C-LANGUAGE, PROGRAM FILE).
+         Windows 版がケースに使う文字の絵（SHARP・C-LANGUAGE・PROGRAM FILE）。 -->
+    <EmbeddedResource Include="../desktop/Assets/*.png" LogicalName="%(Filename)%(Extension)" LinkBase="Assets" />
+    <EmbeddedResource Include="pc-g850.png" LogicalName="pc-g850.png" />
+    <None Include="$(CoreFile)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>
