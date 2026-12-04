@@ -1,11 +1,11 @@
 #!/bin/sh
 # Copied from PockeCom_PC-E500/Emulator/install.sh (2026-12-02), for the PC-G850.
-# Installs the PC-G850 emulator and the command pokecom-g850 on Linux and macOS, in the user's own folders;
-# run again, it brings them up to date. ROMs and data are kept.
+# Installs the PC-G850 emulator and the command pokecom-g850 on Linux, and pokecom-g850 on macOS,
+# in the user's own folders; run again, it brings them up to date. ROMs and data are kept.
 # The package is the latest release's (RELEASES below), or one given with --emulator: a .tar.gz (or a .deb, with
 # --deb) made by tools/package-linux.sh or tools/package-macos.sh. The emulator's own update (src/ui/UpdateCheck.cs)
 # runs the release tag's copy of this script with --emulator, POCKECOM_HOME and G850_LANG, over $HOME_DIR/Emulator-G850.
-# PC-G850 エミュレータとコマンド pokecom-g850 を、Linux・macOS の自分のフォルダに入れる。もう一度実行すると新しくする（ROM とデータは残る）。
+# PC-G850 エミュレータとコマンド pokecom-g850（macOS は pokecom-g850 だけ）を、自分のフォルダに入れる。もう一度実行すると新しくする（ROM とデータは残る）。
 # 配布物は最新のリリース（下の RELEASES）から取るか、--emulator で渡す（tools/package-linux.sh・package-macos.sh が作る .tar.gz、--deb なら .deb）。
 # エミュレータの更新（src/ui/UpdateCheck.cs）は、そのリリースのタグのこのスクリプトを --emulator・POCKECOM_HOME・G850_LANG 付きで実行する。
 #
@@ -81,8 +81,7 @@ install_folder() {
   ROM_DIR=$APP_DIR/rom
   POKECOM=$BIN_DIR/pokecom-g850
   write_command pokecom-g850 pokecom-g850
-  write_command pc-g850 PC-G850
-  if [ "$SYSTEM" = linux ]; then write_entry; missing_libraries; fi
+  if [ "$SYSTEM" = linux ]; then write_command pc-g850 PC-G850; write_entry; missing_libraries; fi
   add_path
 }
 
@@ -175,8 +174,9 @@ main() {
   printf 'pokecom-g850 %s\n' "$version"
   if ls "$ROM_DIR/"*.[Rr][Oo][Mm] >/dev/null 2>&1; then "$POKECOM" roms
   else say "自分の ROM を $ROM_DIR に置いてください。" "Put your ROM into $ROM_DIR."; fi
-  if [ -n "$REOPEN" ]; then say "新しい端末（ターミナル）を開くと、pc-g850 と pokecom-g850 が使えます。" "Open a new terminal to use pc-g850 and pokecom-g850."
-  else say "入りました。pc-g850 と pokecom-g850 が使えます。" "Done: pc-g850 and pokecom-g850 can be used."; fi
+  if [ "$SYSTEM" = linux ]; then names="pc-g850 と pokecom-g850"; namesen="pc-g850 and pokecom-g850"; else names=pokecom-g850; namesen=pokecom-g850; fi
+  if [ -n "$REOPEN" ]; then say "新しい端末（ターミナル）を開くと、$names が使えます。" "Open a new terminal to use $namesen."
+  else say "入りました。$names が使えます。" "Done: $namesen can be used."; fi
 }
 
 # At the end, so that nothing runs when only a part of the script has come.
