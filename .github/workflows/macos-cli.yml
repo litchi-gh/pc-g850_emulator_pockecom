@@ -1,0 +1,44 @@
+# Made after PockeCom_PC-E500/Emulator/.github/workflows/macos-cli.yml (2026-12-05), for the PC-G850.
+# Builds and tries pokecom-g850 on GitHub's Macs. Only by hand, or on a branch named ci/...: there is no ROM here,
+# so it goes as far as starting the program, and running the core on a blank image.
+name: macOS command line
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            rid: osx-arm64
+          - os: macos-15-intel
+            rid: osx-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: sh tools/package-macos.sh
+      - run: CXX=clang++ sh tools/test-native.sh
+      # Unpacked as a user would; without a ROM it must say so, with exit code 1.
+      - run: |
+          mkdir try && tar xzf dist/pokecom-g850-*-${{ matrix.rid }}.tar.gz -C try && cd try/*
+          file pokecom-g850 libg850core.dylib
+          codesign --verify --verbose pokecom-g850 libg850core.dylib
+          ./pokecom-g850 help | head -5
+          ./pokecom-g850 version
+          if ./pokecom-g850 exec "PRINT 1"; then exit 1; else test $? -eq 1; fi
+          # A blank image of a PC-G850V's size loads the core, makes a machine of it and runs it; BASIC never comes up.
+          head -c 360448 /dev/zero > rom/blank.rom
+          ./pokecom-g850 exec "PRINT 1" --rom rom/blank.rom --lang en 2>&1 | tee out.txt || true
+          grep -q BASIC out.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokecom-g850-${{ matrix.rid }}
+          path: dist/pokecom-g850-*-${{ matrix.rid }}.tar.gz
