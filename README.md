@@ -23,7 +23,7 @@ PC-E200 系（PC-E200・E220・G802）、PC-G813、PC-G815 の ROM も動きま�
 |---|---|---|
 | Windows 10 / 11（x64） | ウィンドウのあるエミュレータ、コマンドライン、MCP | [1章](docs/manual/01_WINDOWS.md) |
 | Ubuntu 24.04 以降（x86-64） | ウィンドウのあるエミュレータ、コマンドライン、MCP | [1章（Linux）](docs/manual/01_LINUX.md) |
-| macOS | 配布物を作るスクリプトだけ（Mac の実機ではまだ確かめていない） | [1章（macOS）](docs/manual/01_MACOS.md) |
+| macOS 15 以降（14 でも動く見込み）、Apple シリコンか Intel | コマンドライン、MCP（Mac の実機ではまだ確かめていない） | [1章（macOS）](docs/manual/01_MACOS.md) |
 
 Windows 版の詳細です。
 
@@ -143,7 +143,7 @@ PRINT 12*34
 - コマンドライン・MCP：`app\pokecom-g850.exe` で、画面なしの本体を動かす（下の「コマンドラインと MCP」）
 
 - Linux（Ubuntu）版：Windows 版と同じ画面のエミュレータとコマンドライン。`install.sh` でリリースから入れる（画面とコマンドラインは WSL の Ubuntu で確かめた。[docs/manual/01_LINUX.md](docs/manual/01_LINUX.md)）
-- macOS 版：配布物を作るスクリプトがある（Mac の実機ではまだ確かめていない。[docs/manual/01_MACOS.md](docs/manual/01_MACOS.md)）
+- macOS 版：コマンドラインの `pokecom-g850`（GitHub の Mac で作って起動を確かめた。Mac の実機ではまだ確かめていない。[docs/manual/01_MACOS.md](docs/manual/01_MACOS.md)）
 
 - 更新：画面のあるエミュレータは、新しいバージョンが出るとツールバーで知らせる。インストーラーや `install.sh` で入れたものは、そのお知らせから更新できる。zip 版、`.deb`、コマンドラインは手で更新する（[Windows](docs/manual/01_WINDOWS.md#更新する)・[Linux](docs/manual/01_LINUX.md#更新とアンインストール)・[macOS](docs/manual/01_MACOS.md#更新する)）
 
@@ -151,10 +151,18 @@ PRINT 12*34
 
 ## はじめかた（Windows）
 
-Linux（Ubuntu）は [docs/manual/01_LINUX.md](docs/manual/01_LINUX.md#入れかた) を見てください。端末に1行貼り付けるだけで、取ってくる所から入れ終わりまで進みます。
+Ubuntu は [1章（Linux）](docs/manual/01_LINUX.md#入れかた)、Mac は [1章（macOS）](docs/manual/01_MACOS.md#入れかた)を見てください。どちらも端末に1行貼り付けるだけで、取ってくる所から入れ終わりまで進みます。
+
+Ubuntu：
 
 ```sh
 wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
+```
+
+Mac（コマンドラインの `pokecom-g850`）：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
 ```
 
 ここからは Windows の手順です。

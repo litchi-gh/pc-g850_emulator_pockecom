@@ -587,7 +587,7 @@ OK
 
 <section id="linux">
 <h2>15. Linux・macOS で使う</h2>
-<p>Linux と macOS には、Windows 版と同じボタン・メニュー・窓のエミュレータ（<code>PC-G850</code>、Avalonia で作ったもの）と、コマンドライン（<code>pokecom-g850</code>）があります。ROM の扱い、データのフォルダ、保存するファイルの形式は Windows 版と同じです。配布物は<a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">リリース</a>にあり、<code>install.sh</code> で入れます。ソースから作ることもできます。</p>
+<p>Linux には、Windows 版と同じボタン・メニュー・窓のエミュレータ（<code>PC-G850</code>、Avalonia で作ったもの）と、コマンドライン（<code>pokecom-g850</code>）があります。macOS にはコマンドラインだけがあります。ROM の扱い、データのフォルダ、保存するファイルの形式は Windows 版と同じです。配布物は<a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">リリース</a>にあり、<code>install.sh</code> で入れます。ソースから作ることもできます。</p>
 <h3>Linux（Ubuntu）</h3>
 <p>確かめたのは WSL の Ubuntu 26.04（x86-64）です。端末で次の1行を実行すると、いちばん新しいバージョンをリリースから取って入れます（自分の ROM もコピーするなら <code>| sh -s -- --rom ~/PC-G850V.ROM</code>、.deb で入れるなら <code>| sh -s -- --deb</code>）。</p>
 <pre>wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</pre>
@@ -608,7 +608,7 @@ sh install.sh --emulator dist/PC-G850-Emulator-0.1.0-linux-x64.tar.gz --rom ~/PC
 <li>新しいバージョンが出ると、ツールバーに知らせが出ます。<code>install.sh</code> で（<code>--deb</code> なしで）入れたものは、お知らせの <b>インストール</b> で、新しい tar.gz を SHA-256 で確かめてから、そのリリースの <code>install.sh</code> で上書きして起動し直します。.deb で入れたものは、お知らせに更新のコマンドが出ます（<b>コマンドをコピー</b>）。この更新は、Ubuntu ではまだ確かめていません。</li>
 </ul>
 <h3>macOS</h3>
-<p><code>sh tools/package-macos.sh</code> で、Apple シリコン用と Intel 用の tar.gz を作り、<code>install.sh --emulator</code> で入れます（リリースに付いていれば、<code>curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</code> で取って入れます）。<b>Mac の実機ではまだ確かめていません。</b>音は出さず、コントローラーは読みません。新しいバージョンのお知らせはリリースのページを開くだけで、更新は <code>install.sh</code> をもう一度実行します。</p>
+<p>Mac では、コマンドラインの <code>pokecom-g850</code>（Apple シリコン・Intel、macOS 15 以降）が使えます。「ターミナル」で <code>curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</code> を実行すると、いちばん新しいものをリリースから取って <code>~/pockecom/Emulator-G850</code> に入れます。更新も同じ行をもう一度実行します（新しいバージョンは知らせません）。配布物は GitHub の Mac で作って起動を確かめています。<b>Mac の実機ではまだ確かめていません。</b></p>
 <p>くわしくは <code>docs\manual\01_LINUX.md</code>・<code>01_MACOS.md</code> と <code>docs\BUILD.md</code> にあります。</p>
 </section>
 

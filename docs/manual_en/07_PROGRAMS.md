@@ -2,7 +2,7 @@
 
 ## Load program
 
-Choose a file with Load program on the toolbar and it is loaded into the machine. Under the file chooser is a check box, "**Run after loading (RUN for BASIC, CALL for machine code)**". The check box and the folder last chosen are kept for the next load. What the check box does for each kind of file (RUN for BASIC, CALL for machine code, whether to ask about a guessed address, C and assembler) is set under Load program in Settings ([Chapter 6](06_SETTINGS.md)). The file chooser of the Linux and macOS versions has no such check box, so they ask "Run (file name) after loading it?" once the file is chosen (the answer is kept as the check box is).
+Choose a file with Load program on the toolbar and it is loaded into the machine. Under the file chooser is a check box, "**Run after loading (RUN for BASIC, CALL for machine code)**". The check box and the folder last chosen are kept for the next load. What the check box does for each kind of file (RUN for BASIC, CALL for machine code, whether to ask about a guessed address, C and assembler) is set under Load program in Settings ([Chapter 6](06_SETTINGS.md)). The file chooser of the Linux version has no such check box, so it asks "Run (file name) after loading it?" once the file is chosen (the answer is kept as the check box is).
 
 How a file is loaded depends on its kind.
 

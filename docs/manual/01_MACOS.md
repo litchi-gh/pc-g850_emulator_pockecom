@@ -1,60 +1,125 @@
-# 1. macOS で使う
+# 1. macOS で使う（コマンドライン）
 
-macOS 用の配布物を作るスクリプトがあります。中身は、Windows 版と同じ画面のエミュレータ（`PC-G850`）と、コマンドライン・MCP サーバー（`pokecom-g850`、[11章](11_CLI.md)）です。
+Mac では画面のあるエミュレータの代わりに、コマンドラインの `pokecom-g850` が使えます。[11章](11_CLI.md)のコマンドと、AI のツールから使う [MCP サーバー](13_MCP.md)は、Windows・Linux と同じです。
 
-**この章の手順は、Mac の実機ではまだ確かめていません。**
+配布物は GitHub の Mac（GitHub Actions）で作り、起動と署名までを確かめています。**Mac の実機ではまだ確かめていません。**
 
-## 配布物
+## 動作環境
 
-[リリース](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases)に macOS 用の配布物が付いていれば、それを使えます。ないときは、Mac でソースから作ります。Xcode のコマンドラインツールと .NET 10 SDK を使います（[ビルドとテスト](../BUILD.md)）。
-
-```sh
-cd Emulator
-sh tools/package-macos.sh
-```
-
-`dist/` に、Apple シリコン用の `PC-G850-Emulator-<版>-osx-arm64.tar.gz` と、Intel 用の `PC-G850-Emulator-<版>-osx-x64.tar.gz` ができます。ROM は入っていません。中のプログラムとライブラリは、開発者の名前なしで署名（ad hoc）します。
+| 項目 | 内容 |
+|---|---|
+| OS | macOS 15 以降（14 でも動く見込み） |
+| CPU | Apple シリコン、Intel |
+| 入れておくもの | なし（.NET のランタイムを同梱しています） |
 
 ## 入れかた
 
-`install.sh` が、`.tar.gz` を自分のフォルダに入れます。リリースに macOS 用の配布物があるときは、「ターミナル」で次の1行を実行すると、いちばん新しいものを取って入れます（Apple シリコンか Intel かは自動で選びます）。
+「ターミナル」（「アプリケーション」→「ユーティリティ」）を開いて、次の1行を貼り付けます。いちばん新しいバージョンを GitHub から取って、入れ終わりまで進みます。新しくするときも同じ行をもう一度実行します（ROM はそのまま残ります）。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
 ```
 
-自分で作った配布物は、`--emulator` で渡します。
+`curl -fsSL アドレス` が、インストール用のスクリプト `install.sh` を GitHub から取り、`| sh` がそれを実行します。オプションは `| sh -s --` の後ろに書きます。自分の ROM（例 `~/PC-G850V.ROM`）も一緒に置くなら、次のようにします。
 
 ```sh
-sh install.sh --emulator dist/PC-G850-Emulator-0.1.0-osx-arm64.tar.gz --rom ~/PC-G850V.ROM
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh -s -- --rom ~/PC-G850V.ROM
 ```
 
-| 入るもの | 場所 |
+中身を見てから実行したいときは、次のように分けます。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh > install.sh
+less install.sh
+sh install.sh
+```
+
+| コマンド | 何をするか |
 |---|---|
-| プログラム、ROM、設定・RAM・状態 | `~/pockecom/Emulator-G850` |
-| 端末のコマンド `pc-g850`・`pokecom-g850` | `~/.local/bin` |
+| `curl -fsSL アドレス > install.sh` | スクリプトを取って、いまいるフォルダに保存する |
+| `less install.sh` | 中身を見る（`q` で終わる） |
+| `sh install.sh` | 実行する |
 
-`.tar.gz` を好きなフォルダに展開して使うこともできます。ブラウザでダウンロードしたものは、初めに一度、そのフォルダで `xattr -dr com.apple.quarantine .` を実行して、macOS の実行の制限を外します（Apple の公証を受けていないため）。
+| オプション | 意味 |
+|---|---|
+| `--rom ファイル` | 自分の ROM を `rom` フォルダにコピーする |
+| `--emulator ファイル` | 取ってくる代わりに、手元の `.tar.gz` を使う |
+
+### 入るもの
+
+| もの | 場所 |
+|---|---|
+| `pokecom-g850` と `libg850core.dylib`（同じフォルダに置いたままにします） | `~/pockecom/Emulator-G850` |
+| `pokecom-g850` と打つためのファイル | `~/.local/bin/pokecom-g850` |
+| ROM | `~/pockecom/Emulator-G850/rom` |
+
+- `sudo` を付けずに実行します。自分のフォルダだけに入れるので、管理者の権限は要りません。Apple シリコンか Intel かは、スクリプトが調べます。
+- `~/.local/bin` が PATH（コマンドを探すフォルダの一覧）になければ、スクリプトが `~/.zshrc` に1行足します。**新しいターミナルを開くと**、`pokecom-g850` が打てるようになります。
+- `~/pockecom` を別の場所にするには、`POCKECOM_HOME=フォルダ sh install.sh` のように書きます。
+- ブラウザで取ったファイルには macOS の「実行の制限」の印が付きます（Apple の公証を受けていないため）。`--emulator` で入れれば、スクリプトが外します。`.tar.gz` を自分で展開して使うときは、そのフォルダで一度 `xattr -dr com.apple.quarantine .` を実行します。
+
+入ったかどうかを確かめます。
 
 ```sh
-./PC-G850               # エミュレータ
-./pokecom-g850 help     # コマンドライン
+pokecom-g850 version
+pokecom-g850 roms
 ```
 
-## 更新する
+| コマンド | 何をするか | 正しいとき |
+|---|---|---|
+| `pokecom-g850 version` | バージョンを表示する | `0.1.0` など |
+| `pokecom-g850 roms` | 見つかった ROM を並べる | 自分の ROM が出る |
 
-エミュレータは、Windows・Linux 版と同じく新しいバージョンを知らせます（1日に1回まで。「設定」で止められます）。macOS では、お知らせから更新はできず、「ダウンロードのページを開く」でリリースのページを開くだけです。エミュレータを終了して、[入れかた](#入れかた)のとおり `install.sh` をもう一度実行すると、今のものに上書きします。`rom` に置いた ROM と、設定・RAM・状態はそのまま残ります。
+### 更新する
+
+`pokecom-g850` は新しいバージョンが出ても知らせません。[リリース](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases)で新しいバージョンが出ているのを見たら、[入れかた](#入れかた)の1行をもう一度実行します。いちばん新しいバージョンを取って、今のものに上書きします。`rom` に置いた ROM はそのまま残ります。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh
+```
 
 `pokecom-g850 version` で、新しいバージョンになったことを確かめます。AI のツールから使っているときは、そのツールを開き直すと新しい `pokecom-g850` が使われます。
 
-## Windows・Linux 版との違い
+### アンインストール
 
-作りの上で、次の 2 つが違います。
+```sh
+rm -r ~/pockecom/Emulator-G850
+rm ~/.local/bin/pokecom-g850
+```
 
-| 項目 | macOS |
-|---|---|
-| 音 | 出しません。ステータスバーに「このシステムでは音を出せません」と出ます |
-| コントローラー | 読みません（Windows と Linux のコントローラーだけを読む作り） |
+`rm -r フォルダ` はフォルダを中身ごと、`rm ファイル` はファイルを消します。`rom` に置いた ROM も消えるので、先に移してください。
+
+## ROM を置く
+
+`--rom` を付けて入れたときは、もう置いてあります。あとから置くときは、[実機から吸い出した ROM](02_ROM.md) を次のどれかに置きます。
+
+- `pokecom-g850` のあるフォルダの `rom`（`~/pockecom/Emulator-G850/rom`）
+- `~/Library/Application Support/PockeComG850/rom`
+- いまいるフォルダの `rom`
+
+自分の ROM が `~/PC-G850V.ROM`（ホーム）にある例です。`cp 元 先` はファイルをコピーします。
+
+```sh
+cp ~/PC-G850V.ROM ~/pockecom/Emulator-G850/rom/
+```
+
+`pokecom-g850 roms` で見つかった ROM の一覧が出ます。
+
+```sh
+pokecom-g850 roms
+pokecom-g850 exec "PRINT 12*34"
+```
+
+別の場所の ROM は `--rom` か環境変数 `POKECOM_G850_ROM` で指定します。
+
+```sh
+pokecom-g850 exec "PRINT 1+2" --rom ~/PC-G850V.ROM
+```
+
+## 次に読む章
+
+- [11章 コマンドライン](11_CLI.md)
+- [13章 MCP サーバー](13_MCP.md)
 
 ---
 

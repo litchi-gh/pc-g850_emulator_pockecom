@@ -80,8 +80,8 @@ Visual Studio の C++ x64 ビルドツールと .NET 10 SDK を使います。`E
 ### リリースする
 
 1. `src/desktop/PcG850.csproj`、`src/avalonia/PcG850.Avalonia.csproj`、`src/cli/PokeCom.Cli.csproj` の `<Version>` をそろえて上げます。
-2. `package.ps1`（Windows）と `tools/package-linux.sh`（Linux。作るなら `tools/package-macos.sh` も）で配布物を作ります。
-3. [GitHub のリポジトリ](https://github.com/litchi-gh/pc-g850_emulator_pockecom)で、タグ `v<版>`（例 `v0.1.0`）のリリースを作り、`dist` の `-setup.exe`、`-win-x64.zip`、`pokecom-g850-…-win-x64.zip`、`-SHA256.txt`、`-linux-x64.tar.gz`、`.deb`（作ったなら macOS の `.tar.gz`）を付けます。`package.ps1` が表示する「## SHA-256」の節を、リリースの本文に貼ります。
+2. `package.ps1`（Windows）と `tools/package-linux.sh`（Linux）で配布物を作ります。macOS の `pokecom-g850` は、GitHub の Actions の「macOS command line」（`.github/workflows/macos-cli.yml`）を手で動かして作り、できたもの（Artifacts）を取ってきます。
+3. [GitHub のリポジトリ](https://github.com/litchi-gh/pc-g850_emulator_pockecom)で、タグ `v<版>`（例 `v0.1.0`）のリリースを作り、`dist` の `-setup.exe`、`-win-x64.zip`、`pokecom-g850-…-win-x64.zip`、`-SHA256.txt`、`-linux-x64.tar.gz`、`.deb`、macOS の `pokecom-g850-…-osx-arm64.tar.gz`・`-osx-x64.tar.gz` を付けます。`-SHA256.txt` は全部のファイルの SHA-256 を 1 つにまとめたものにし（Linux の更新もここから探すため）、同じ内容を「## SHA-256」の節としてリリースの本文に貼ります。
 
 - エミュレータの新しいバージョンのお知らせは、GitHub の API の `releases/latest` を読みます。下書きとプレリリースは知らせません。タグは `v` と数だけ（`v0.1.0` など）にします。ほかの形のタグは読みません。
 - お知らせから更新するとき、エミュレータは名前が `-win-x64-setup.exe`（Windows のインストーラー版）、`-linux-x64.tar.gz`（Linux の `install.sh` 版）で終わるファイルをリリースから取ります。SHA-256 は GitHub がファイルごとに示す値を使い、なければ名前が `-SHA256.txt` で終わるファイルから探します。どちらにもなければ更新しません。
@@ -112,14 +112,16 @@ sh tools/package-linux.sh                 # dist/ に tar.gz と .deb
 
 ## macOS
 
-Xcode のコマンドラインツールと .NET 10 SDK を使います。**Mac の実機ではまだ試していません。**
+macOS 用は、コマンドラインの `pokecom-g850` だけを作ります（PC-E500 エミュレータと同じ）。Xcode のコマンドラインツールと .NET 10 SDK を使います。**Mac の実機ではまだ試していません。**
 
 ```sh
 sh tools/package-macos.sh
 CXX=clang++ sh tools/test-native.sh
 ```
 
-`tools/package-macos.sh` は、Apple シリコン用と Intel 用の `dist/PC-G850-Emulator-<版>-osx-arm64.tar.gz`・`-osx-x64.tar.gz` を作ります。中身は `PC-G850`、`pokecom-g850`、コアと Avalonia のライブラリで、開発者の名前なしで署名（ad hoc）します。
+`tools/package-macos.sh` は、Apple シリコン用と Intel 用の `dist/pokecom-g850-<版>-osx-arm64.tar.gz`・`-osx-x64.tar.gz` を作ります。中身は `pokecom-g850` とコア（`libg850core.dylib`）で、開発者の名前なしで署名（ad hoc）します。版は `src/cli/PokeCom.Cli.csproj` の `<Version>` です。
+
+Mac がなくても、GitHub の Mac で作れます。Actions の「macOS command line」（`.github/workflows/macos-cli.yml`）を手で動かすか、`ci/` で始まるブランチにプッシュすると、Apple シリコンと Intel の Mac で上の 2 つを実行し、展開したものの署名と起動（ROM がないと終了コード 1 で知らせること、空の ROM イメージでコアが動くこと）を確かめて、tar.gz を Artifacts に置きます。
 
 ## install.sh（Linux・macOS）
 
@@ -129,7 +131,7 @@ CXX=clang++ sh tools/test-native.sh
 sh install.sh --emulator dist/PC-G850-Emulator-0.1.0-linux-x64.tar.gz --rom 自分のROM
 ```
 
-- 入れる先は `~/pockecom/Emulator-G850`（`POCKECOM_HOME` で `~/pockecom` を変えられる）、コマンドは `~/.local/bin` の `pc-g850` と `pokecom-g850` です。Linux ではアプリの一覧の項目も作ります。
+- 入れる先は `~/pockecom/Emulator-G850`（`POCKECOM_HOME` で `~/pockecom` を変えられる）、コマンドは `~/.local/bin` の `pc-g850` と `pokecom-g850`（macOS は `pokecom-g850` だけ）です。Linux ではアプリの一覧の項目も作ります。
 - 取ってくるリリースは、`install.sh` の `RELEASES`（`litchi-gh/pc-g850_emulator_pockecom`）のものです。名前が `linux-x64.tar.gz`（macOS は `osx-arm64.tar.gz`・`osx-x64.tar.gz`、`--deb` なら `amd64.deb`）で終わるファイルを使います。
 - エミュレータが自分を更新するときは、新しい `.tar.gz` を取って SHA-256 を確かめてから、`install.sh --emulator <取ったファイル>` を、環境変数 `POCKECOM_HOME`（今のフォルダの 1 つ上）と `G850_LANG`（表示の言語）を付けて実行します。今のフォルダの名前が `Emulator-G850` で、`pokecom-g850` があり、書き込めるときだけです。
 - `HOME` を別のフォルダにすれば、自分の環境を変えずに試せます。
