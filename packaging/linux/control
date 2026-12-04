@@ -1,0 +1,13 @@
+Package: pc-g850-emulator
+Version: @VERSION@
+Section: games
+Priority: optional
+Architecture: amd64
+Installed-Size: @SIZE@
+Maintainer: PockeComG850 <noreply@invalid>
+Depends: libc6 (>= @GLIBC@), libx11-6, libice6, libsm6, libfontconfig1, libicu78 | libicu76 | libicu74, libssl3t64 | libssl3, libasound2t64 | libasound2
+Recommends: fonts-noto-cjk
+Description: SHARP PC-G850 series pocket computer emulator
+ Emulates the PC-G850, PC-G850S, PC-G850V and PC-G850VS, and runs the ROMs of
+ the PC-E200, PC-E220, PC-G802, PC-G813 and PC-G815 too. A ROM dumped from
+ your own machine is needed. Includes the pokecom-g850 command line and MCP server.

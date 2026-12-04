@@ -1,0 +1,26 @@
+# Build output: app/ holds the published binaries beside the data folders
+/app/*
+!/app/manual/
+/app/manual/images*/manual-shots.txt
+!/app/rom/
+/app/rom/*
+!/app/rom/.gitkeep
+/bin/
+/tmp/
+/src/desktop/bin/
+/src/desktop/obj/
+*.pdb
+*.exp
+*.lib
+*.obj
+/dist/
+/src/cli/bin/
+/src/cli/obj/
+/src/avalonia/bin/
+/src/avalonia/obj/
+/tests/entry_bench/bin/
+/tests/entry_bench/obj/
+# Writing-review runs of the yomiyasu skill: kept on this PC only
+/.yomiyasu/
+/tools/TraceLogo/bin/
+/tools/TraceLogo/obj/

@@ -1,0 +1,60 @@
+# 10. Saving and resetting
+
+## Autosave (for each ROM)
+
+The RAM (32KB) and the machine's state are saved for each ROM:
+
+- every 5 seconds
+- when the machine's power goes off
+- when the emulator is closed, and when another ROM is opened
+
+The next time the same ROM is opened, the RAM saved is read, and when the state is as new as the RAM or newer, the machine goes on from that state. When the state cannot be read, "Could not restore the snapshot, starting from the saved RAM." is shown, and the RAM is read and the machine starts from a reset. The state file that could not be read is kept as `<SHA-256 of the ROM>.g850state.bad-<date and time>`.
+
+| File | What it holds |
+|---|---|
+| `state\memory\<SHA-256 of the ROM>\internal-32KB.ram` | The RAM |
+| `state\<SHA-256 of the ROM>.g850state` | The machine's state |
+
+When autosaving fails, the status bar says "Autosave failed: …". When saving fails at closing, you are asked whether to quit anyway.
+
+## The data folder
+
+The data folder, holding `state` and `rom`, depends on how it was installed. "Open the data folder" in the right-click menu opens it.
+
+| Installed by | Where |
+|---|---|
+| Windows: installer | `%LocalAppData%\PockeComG850\` |
+| Windows: zip | The folder of `PC-G850.exe` |
+| Windows: source build | `app\` |
+| Linux: `--deb` | `~/.local/share/PockeComG850/` |
+| Linux and macOS: `install.sh` (without `--deb`) | `~/pockecom/Emulator-G850/` |
+
+Updating or uninstalling an installed copy leaves the data folder as it is.
+
+## Save state, Load state
+
+Save state on the toolbar saves the machine's state (the CPU, the RAM and so on) to a `.g850state` file. Its name is at first the case's name (`PC-G850V.g850state` and so on).
+
+Load state goes back to a saved state. Dropping a `.g850state` file on the window does the same. Before loading, the RAM and state now are saved to the autosave files. A file saved with another ROM cannot be loaded ("The state file is invalid or belongs to another ROM.").
+
+The state file has the same format as `--state`, `save-state` and `load-state` of the command line's `pokecom-g850` ([Chapter 11](11_CLI.md)).
+
+## The RESET hole and All Reset
+
+| Action | What happens |
+|---|---|
+| Clicking the RESET hole in the picture | Saves the RAM and then resets the CPU. The ROM asks `MEMORY CLEAR O.K.? (Y/N)`: N keeps the memory, Y clears it |
+| All Reset on the toolbar | Keeps the state now in `state\before-reset-<date and time>.g850state`, then resets the same way |
+
+If you cleared the memory by mistake, loading `state\before-reset-<date and time>.g850state` with Load state takes you back to before All Reset.
+
+## Saved settings
+
+| File | What it holds |
+|---|---|
+| `state\settings.json` | The settings, the case (for each ROM), the window's view, the ROM last opened, the check box and folder of Load program, the check for new versions (when it was last made, and the version skipped) |
+| `state\controller.json` | The controller mapping |
+
+---
+
+[← 9. Debug](09_DEBUGGER.md) ｜ [Contents](README.md) ｜ [11. The command line (pokecom-g850) →](11_CLI.md)
