@@ -4,7 +4,7 @@
 # dist\PC-G850-Emulator-<version>-win-x64-setup.exe from the same files (installer\PockeComG850.iss, added
 # 2026-12-04 after the E500's), the command line's own dist\pokecom-g850-<version>-win-x64.zip, then their
 # SHA-256 in dist\PC-G850-Emulator-<version>-win-x64-SHA256.txt for the release notes and the emulator's update.
-# The version is PcG850.csproj's <Version>. Needs Inno Setup 6 (ISCC.exe), found where winget or its
+# The version is PcG850.Avalonia.csproj's <Version>. Needs Inno Setup 6 (ISCC.exe), found where winget or its
 # installer puts it, or given with -Iscc. The emulator's update looks for the names ending in -win-x64-setup.exe
 # and -SHA256.txt (src/ui/UpdateCheck.cs): keep them.
 # Windows 用の配布物を dist\ に作る：プログラムの zip（エミュレータ・コマンドライン・使い方・空の rom フォルダ。ROM と利用者のデータは入れない）、
@@ -19,9 +19,12 @@ try {
         & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build.ps1')
         if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     }
-    $version = ([xml](Get-Content -LiteralPath 'src/desktop/PcG850.csproj' -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-    if (-not $version) { throw 'No <Version> in PcG850.csproj.' }
-    foreach ($f in 'app/PC-G850.exe', 'app/pokecom-g850.exe', 'app/g850core.dll') {
+    $version = ([xml](Get-Content -LiteralPath 'src/avalonia/PcG850.Avalonia.csproj' -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    if (-not $version) { throw 'No <Version> in PcG850.Avalonia.csproj.' }
+    # The Avalonia program and the native libraries it draws with, beside the command line and the core.
+    # Avalonia 版のプログラムと、描画に使うネイティブのライブラリ、コマンドライン、コア。
+    $programs = 'PC-G850.exe', 'pokecom-g850.exe', 'g850core.dll', 'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'av_libglesv2.dll'
+    foreach ($f in $programs | ForEach-Object { "app/$_" }) {
         if (-not (Test-Path -LiteralPath $f)) { throw "No $f (run build.ps1)." }
     }
 
@@ -32,10 +35,11 @@ try {
     $stage = Join-Path $dist 'stage'
     if (Test-Path $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
     New-Item -ItemType Directory -Force $stage | Out-Null
-    foreach ($f in 'PC-G850.exe', 'pokecom-g850.exe', 'g850core.dll', 'DOTNET-LICENSE.txt', 'DOTNET-THIRD-PARTY-NOTICES.txt', 'WINDOWSDESKTOP-LICENSE.txt') {
+    foreach ($f in $programs) {
         Copy-Item -LiteralPath (Join-Path 'app' $f) -Destination $stage
     }
     Copy-Item -LiteralPath 'LICENSE', 'THIRD_PARTY_NOTICES.md' -Destination $stage
+    Copy-Item -Path 'third_party/dotnet/DOTNET-*.txt', 'third_party/avalonia/*.txt' -Destination $stage
     $utf8 = New-Object System.Text.UTF8Encoding($false)
     $text = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'packaging/windows/README.txt'), $utf8).Replace('@VERSION@', $version).Replace("`r`n", "`n").Replace("`n", "`r`n")
     [System.IO.File]::WriteAllText((Join-Path $stage 'README.txt'), $text, (New-Object System.Text.UTF8Encoding($true)))

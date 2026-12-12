@@ -14,6 +14,7 @@ PokeComG850 は Windows（x64）用のエミュレータです。動作を確か
 | `PC-G850.exe` | エミュレータ（ウィンドウのあるもの） |
 | `pokecom-g850.exe` | 画面のないコマンドライン・MCP サーバー（[11章](11_CLI.md)） |
 | `g850core.dll` | 本体（Z80・液晶・キー・ブザーなど）のコア。上の2つが共通に使います |
+| `libSkiaSharp.dll`、`libHarfBuzzSharp.dll`、`av_libglesv2.dll` | エミュレータが画面を描くのに使うライブラリ（Avalonia。Linux 版と同じ作り） |
 | `manual\` | この説明書の HTML。ツールバーの「使い方」で開きます |
 
 どちらの exe も .NET のランタイムを同梱しています（自己完結型）。動かすだけなら、ほかに入れるものはありません。ROM は入っていません。
@@ -86,7 +87,7 @@ Visual Studio の C++ x64 ビルドツールと .NET 10 SDK を使います。`E
 ./test.ps1    # コア、コマンドライン、ウィンドウの試験と、CALL する番地の推定のベンチ
 ```
 
-- `build.ps1` は `tools\build-native.cmd` でコアを作り、`dotnet publish` で Windows 版とコマンドラインを `app` に出します。終わると `Ready: app\PC-G850.exe, app\pokecom-g850.exe` と表示します。
+- `build.ps1` は `tools\build-native.cmd` でコアを作り、`dotnet publish` でエミュレータ（`src/avalonia`）とコマンドラインを `app` に出します。終わると `Ready: app\PC-G850.exe, app\pokecom-g850.exe` と表示します。
 - `test.ps1` は、次を順に行います。どれかが失敗すると止まります。
   1. `app\rom` の名前に `G850` を含む ROM で起動し、メモリの初期化に答えて 1+2 を計算します（コアの試験）。
   2. `app\pokecom-g850.exe` があれば、`exec 'PRINT 1+2'` の答えが `3.` になるかを確かめます。
@@ -119,7 +120,7 @@ app\PC-G850.exe --manual-shots app\rom\PC-G850V.ROM $env:TEMP\pcg850-manual ja
 app\PC-G850.exe --shot app\rom\PC-G850V.ROM out.png tap:Y run:1 tap:CLS "type:PRINT 1+2\n" text
 ```
 
-`out.png`（ウィンドウ全体）のほかに、液晶の部分を3倍にした `out.lcd.png` も書きます。`text` の手順では、液晶の文字を標準出力と `out.txt` に書きます。
+`out.png`（ウィンドウの中身。タイトルバーは入らない）のほかに、液晶の部分を3倍にした `out.lcd.png` も書きます。`text` の手順では、液晶の文字を標準出力と `out.txt` に書きます。
 
 | 手順 | 内容 |
 |---|---|

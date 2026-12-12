@@ -193,6 +193,9 @@ internal sealed class PadWindow : AppWindow
     }
     void BuildRows(string[] controls) {
         rows.Children.Clear();made.Clear();
+        // The columns' names over them, as in the Windows program. 列の名前（WinForms 版と同じ）。
+        TextBlock Head(string text,double width){var t=Ui.Label(text,width);t.Foreground=Paint.Solid(Ui.SubText);return t;}
+        rows.Children.Add(new Border{Padding=new Thickness(8,2),Child=Ui.Row(Head(L.T("コントローラー","Controller"),220),Head(L.T("同時に押す","With"),110),Head(L.T("本体のキー","Machine key"),170))});
         foreach(string id in controls) {
             var modifier=new ComboBox{ItemsSource=Modifiers,Width=110};var key=new ComboBox{ItemsSource=KeyItems,Width=170,MaxDropDownHeight=420};
             void Changed(){if(!filling)Set(id,(modifier.SelectedItem as Item)?.Value??"",(key.SelectedItem as Item)?.Value??"");}

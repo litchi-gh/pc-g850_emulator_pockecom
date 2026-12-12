@@ -17,6 +17,20 @@ internal sealed record PadDevice(string Id,string Name,PadKind Kind,int Index,in
 /// <summary>コントローラーの操作の名前と、状態の読み方の共通の部分（探す・読むのは、システムごとの部分が行う）。</summary>
 internal static partial class GamePad
 {
+    // ---- The system's own reader: WindowsPad.cs, LinuxPad.cs. A system with none (macOS, for now) finds no pad.
+    // システムごとの読み方（WindowsPad.cs・LinuxPad.cs）。持たないシステム（今は macOS）ではコントローラーは見つからない。
+    /// <summary>今つながっているコントローラーの一覧。</summary>
+    internal static List<PadDevice> Scan()=>OperatingSystem.IsWindows()?ScanWindows():OperatingSystem.IsLinux()?ScanLinux():[];
+    /// <summary>押されている操作を読む。</summary>
+    /// <param name="device">コントローラー</param>
+    /// <param name="pressed">押されている操作を入れる（先に空にする）</param>
+    /// <param name="axes">スティックとトリガーの量を入れる（要らなければ null）</param>
+    /// <returns>読めたか（外されていれば false）</returns>
+    internal static bool Read(PadDevice device,HashSet<string> pressed,PadAxes? axes=null) {
+        if(OperatingSystem.IsWindows())return ReadWindows(device,pressed,axes);
+        if(OperatingSystem.IsLinux())return ReadLinux(device,pressed,axes);
+        pressed.Clear();axes?.Clear();return false;
+    }
     // ---- Control names: one set for both kinds where they mean the same thing.
     /// <summary>XInput のコントローラーの操作（表示の順）。</summary>
     internal static readonly string[] XInputControls=[

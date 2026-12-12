@@ -14,6 +14,20 @@ The releases are tagged `v0.1.0`. The Japanese version is [CHANGELOG.md](CHANGEL
 - With PC-E200 family (PC-E200, PC-E220, PC-G802, PC-G813) and PC-G815 ROMs, the 11-pin SIO window and the SIO field of the status bar work too, and so does a real machine on a COM port. Until now they worked with the PC-G850 series only, and the other models had the command line and MCP only ([chapter 15](manual_en/15_SIO.md)).
 - With PC-E200 family and PC-G815 ROMs, the Machine-code area window works too. Until now it said "The machine-code area cannot be read from the RAM now" and did not open.
 
+### Changed
+
+- The Windows program is now the same Avalonia program as the Linux one (the Windows-only program written with WinForms is gone). The buttons, menu, windows, keys, settings and data folder are as before, and the ROMs, RAM, states, settings and controller bindings carry on as they are. The packages now hold the libraries the window is drawn with (`libSkiaSharp.dll`, `libHarfBuzzSharp.dll`, `av_libglesv2.dll`) and their licenses.
+- Being one program, what only the Windows program had works on Linux too:
+  - The 11-pin SIO window's COM port (to a real machine on a USB serial cable). On Linux, choose `/dev/ttyUSB0` and the like.
+  - Machine code (`.bin`, `.hex`, `.ihx`) sent as the Intel HEX the monitor's `R` takes, and received Intel HEX saved as a BIN.
+  - The right-click menu on the toolbar and the status bar, the draggable line between the Z80 and the memory in Debug, and the column names in the Controller window.
+  - A message cut short on the status bar can be read whole by hovering over it. Reading the screen again in the text window keeps the selection.
+  - The address box in Debug does not turn the Japanese input method on.
+  - The settings and 11-pin SIO windows scroll when they do not fit on the screen.
+  - In the frameless views, the window's place is saved after every move.
+  - When the emulator cannot start, a window says why.
+  - The picture mode `--shot <ROM> <out.png> [steps...]` (the Windows program's form and steps), and the theme (`Light`, `Dark`) for `--manual-shots`.
+
 ### Fixed
 
 - With PC-E200 family and PC-G815 ROMs, the free RAM and the RAM map are read right. These models keep their variables from 7800h down, not from 7700h as the PC-G850 series does.

@@ -76,10 +76,14 @@ internal sealed partial class MainWindow : Window
     internal MainWindow(string[] args) {
         programRoot=AppFolders.Program();root=AppFolders.Data(programRoot);
         string? Option(string name){int i=Array.IndexOf(args,name);return i>=0 && i+1<args.Length?args[i+1]:null;}
-        string? shot=Option("--shot"),script=Option("--script");
-        // --smoke-test ROM folder, --manual-shots ROM folder [ja|en]: as the Windows program's (SmokeTest.cs, ManualShots.cs).
+        // --shot ROM out.png [steps...]: the Windows program's form (Shot.cs), driven as the tests are. --shot out.png with
+        // the ROM anywhere, and --script file: the older form, run in real time (RunScript).
+        // --shot ROM 出力.png [手順...] は Windows 版と同じ形（Shot.cs）。--shot 出力.png（ROM はどこでも）と --script は前からの形（RunScript）。
+        bool steps=args.Length>2 && args[0]=="--shot" && !args[1].EndsWith(".png",StringComparison.OrdinalIgnoreCase) && !args.Contains("--script");
+        string? shot=steps?null:Option("--shot"),script=Option("--script");
+        // --smoke-test ROM folder, --manual-shots ROM folder [ja|en] [Light|Dark]: as the Windows program's (SmokeTest.cs, ManualShots.cs).
         // --smoke-test・--manual-shots は Windows 版と同じ使い方（このフォルダの SmokeTest.cs・ManualShots.cs）。
-        string? job=args.Length>2 && args[0] is "--smoke-test" or "--manual-shots"?args[0]:null;
+        string? job=steps || args.Length>2 && args[0] is "--smoke-test" or "--manual-shots"?args[0]:null;
         driven=job is not null;
         testing=shot is not null || script is not null || driven;
         input=new(()=>core,()=>paused,surface.SetPressed);
@@ -109,8 +113,11 @@ internal sealed partial class MainWindow : Window
         frame.Children.AddRange([bar,status,surface]);
         Content=frame;
         // Built afresh each time, so its checks and its pause item say what is so now.
-        surface.ContextMenu=new ContextMenu();
-        surface.ContextMenu.Opening+=(_,_)=>FillMenu(surface.ContextMenu,commands);
+        // On the toolbar and the status bar too, as the Windows program's menu was on the whole window.
+        // ツールバーとステータスバーでも出す（WinForms 版はウィンドウ全体で出していた）。
+        foreach(var on in (Control[])[surface,bar,status]) {
+            var menu=new ContextMenu();menu.Opening+=(_,_)=>FillMenu(menu,commands);on.ContextMenu=menu;
+        }
         // 画面のキーのクリック：RESET 穴はリセット、SHIFT は押したままにする、ほかはキー入力の待ち行列へ。
         surface.KeyClicked+=(name,_)=>{
             if(core is null || paused)return;
@@ -119,6 +126,10 @@ internal sealed partial class MainWindow : Window
         };
         surface.BackgroundDoubleClicked+=CycleView;
         surface.BackgroundDragged+=e=>{if(view!=WindowView.Normal)BeginMoveDrag(e);};
+        // A frameless view is kept where it was moved to (the Windows program saved it at the end of every move).
+        // 枠のない表示は、動かした先を覚える（WinForms 版は移動のたびに保存していた）。
+        moved.Tick+=(_,_)=>{moved.Stop();if(view!=WindowView.Normal){RememberView();SaveSettings();}};
+        PositionChanged+=(_,_)=>{if(view==WindowView.Normal)return;moved.Stop();moved.Start();};
         surface.EdgeDragged+=StartSizing;
         // A file dropped on the window loads as "Load program" does.
         DragDrop.SetAllowDrop(this,true);
@@ -130,10 +141,30 @@ internal sealed partial class MainWindow : Window
         KeyUp+=(_,e)=>{downKeys.Remove(e.Key);input.Unhold(new(e.Key));};TextInput+=OnPcText;
         Deactivated+=(_,_)=>{input.UnholdAll();downKeys.Clear();};
         Closing+=OnClosing;
+        // Windows' own messages:
+        // - a device plugged in or pulled out: the pads are looked for again, so that the chosen one is found even
+        //   while another is in use, as the Windows program did on WM_DEVICECHANGE;
+        // - the session ending (log off, shut down) or the installer's Restart Manager closing the program: Avalonia
+        //   neither closes the window nor saves on these, so the RAM, state and settings are saved when asked, and
+        //   the window is closed (saving again) once the end is sure, as the Windows program's FormClosing did.
+        // Windows のメッセージ：機器の抜き差しではコントローラーを探し直す（WinForms 版の WM_DEVICECHANGE と同じ）。
+        // セッションの終わり（ログオフ・シャットダウン）やインストーラー（Restart Manager）が閉じるときは、Avalonia はウィンドウを閉じず
+        // 保存もしないので、聞かれた時点で RAM・状態・設定を保存し、終わりが決まったらウィンドウを閉じる（WinForms 版の FormClosing と同じ）。
+        if(OperatingSystem.IsWindows())Win32Properties.AddWndProcHookCallback(this,(IntPtr _,uint message,IntPtr wParam,IntPtr _,ref bool _)=>{
+            const uint WM_DEVICECHANGE=0x219,WM_QUERYENDSESSION=0x11,WM_ENDSESSION=0x16;
+            if(message==WM_DEVICECHANGE)padRescanAt=clock.Elapsed.TotalSeconds+0.5;
+            else if(message==WM_QUERYENDSESSION)SaveAtEnd();
+            // Saved once more, without the question a failed save asks at Close: nobody may be there to answer it.
+            // もう一度保存し、閉じるときの保存の失敗の質問は出さない（答える人がいないかもしれない）。
+            else if(message==WM_ENDSESSION && wParam!=IntPtr.Zero){SaveAtEnd();closing=true;Close();}
+            return IntPtr.Zero;
+        });
         Closed+=(_,_)=>{
-            timer.Stop();foreach(var w in windows.Values.ToArray())w.Close();audio.Dispose();core?.Dispose();
+            timer.Stop();foreach(var w in windows.Values.ToArray())w.Close();CloseCom();audio.Dispose();core?.Dispose();
             // The new one starts once this one has saved and let go of the machine's files.
-            if(startAfterClose is string program)try{var start=new ProcessStartInfo(program){UseShellExecute=false};start.Environment[Program.Restarted]="1";Process.Start(start);}catch(Exception){}
+            // Started with the same arguments (a ROM given on the command line, say), as the Windows program's Application.Restart did.
+            // 同じ引数で起動し直す（コマンドラインで渡した ROM など。WinForms 版の Application.Restart と同じ）。
+            if(startAfterClose is string program)try{var start=new ProcessStartInfo(program){UseShellExecute=false};foreach(var a in Program.Args)start.ArgumentList.Add(a);start.Environment[Program.Restarted]="1";Process.Start(start);}catch(Exception){}
         };
         // The machine runs between frames too, for the keys and the sound.
         timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw();};
@@ -146,7 +177,7 @@ internal sealed partial class MainWindow : Window
             if(rom is not null)await Try(()=>{SwitchRom(rom,!testing);return Task.CompletedTask;});else Notify(L.T($"ROM を {Path.Combine(root,"rom")} に置くか、「ROMを開く」で選んでください。",$"Put a ROM in {Path.Combine(root,"rom")}, or choose one with Open ROM."));
             if(splitProblem is not null)Notify(L.T("分割された ROM をつなげません: ","Cannot join the split ROM: ")+splitProblem);
             Topmost=settings.TopMost && !testing;
-            if(job is not null){_=job=="--smoke-test"?SmokeTest.Run(this,args[2]):ManualShots.Run(this,args[2]);return;}
+            if(job is not null){_=job switch{"--smoke-test"=>SmokeTest.Run(this,args[2]),"--shot"=>Shot.Run(this,args[2],args[3..]),_=>ManualShots.Run(this,args[2])};return;}
             timer.Start();NextFrame();
             if(!testing)await RestoreView();
             // Once a day at most, in the background; nothing is said if it fails.
@@ -258,8 +289,8 @@ internal sealed partial class MainWindow : Window
     }
     // The Windows program's help (src/desktop/Program.cs), for a copy without its manual folder.
     // manual フォルダのないときの使い方（Windows 版と同じ文）。
-    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。ほかのテキストはキー入力として送ります。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。\nプログラム書出：RAM の BASIC のプログラムをテキストで保存します。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。";
-    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. Other text is typed in as keys. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first.\nSave program: the BASIC program in RAM is saved as text.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.";
+    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。.c と .asm（本体の C・アセンブラのソース）は TEXT に入れます。ほかのテキストはキー入力として送ります。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。右クリックのメニューの「機械語の領域...」でも大きさを決められます。\n「読み込んだら実行する」に印を付けると、BASIC は RUN、機械語は CALL を打ちます（CALL する番地は、分からなければ中身から推定して聞きます）。種類ごとにするかどうかは「設定」で選べます。\n11ピン通信：右クリックのメニューの「11ピン通信（SIO）...」で、TEXT の Sio、モニタの R・W、OPEN \"COM:\" の相手になります。\nプログラム書出：RAM の BASIC のプログラムをテキストで保存します。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。\n\nPC-E200系（E200・E220・G802）、PC-G813、PC-G815 の ROM も開けます。外観は「設定」で、ROM が動かす液晶の作りに合うものから選び、ROM ごとに覚えます（ROM のない機種の外観は写真から描いたもの）。\nPCのキーは、G850 と同じ位置のキーに当たります（例：E220 では F1 が CAL、F2 が BASIC）。";
+    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. A .c or .asm (a source for the machine's C or assembler) goes into TEXT. Other text is typed in as keys. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first. \"Machine-code area...\" in the right-click menu sets its size too.\nWith \"Run after loading\" checked, RUN is typed for BASIC and CALL for machine code (where to CALL, when not known, is guessed from its bytes and asked). Settings chooses this for each kind.\n11-pin SIO: \"11-pin SIO...\" in the right-click menu plugs a PC into TEXT's Sio, the monitor's R and W, and OPEN \"COM:\".\nSave program: the BASIC program in RAM is saved as text.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.\n\nPC-E200 series (E200, E220, G802), PC-G813 and PC-G815 ROMs open too. In Settings, choose a case made for the glass the ROM drives; the choice is kept for each ROM (the looks of models with no ROM here are drawn from photos).\nThe PC keys reach the keys in the G850 places (on the E220, F1 is CAL and F2 is BASIC).";
     static FilePickerFileType RomType=>Ui.Type(L.T("PC-G850系・PC-E200系・PC-G813・PC-G815 の ROM","PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM"),"*.rom","*.bin");
     static FilePickerFileType SplitRomType=>Ui.Type(L.T("頁ごとに分かれた ROM の1枚（rom00.txt など）","One bank of a split ROM (rom00.txt ...)"),"rom*.txt","rom*.ihx","rom*.hex","rom*.bin","bank*.bin");
     Task OpenRom()=>Try(async ()=>{
@@ -367,6 +398,9 @@ internal sealed partial class MainWindow : Window
     async Task OpenUpdate() {
         if(available is null)return;
         var w=new UpdateWindow(available,UpdateCheck.Way(available,programRoot),programRoot);await w.ShowDialog(this);
+        // The new installer is up (Windows): this copy saves its state and gets out of its way.
+        // 新しいインストーラーが動いた（Windows）ので、このエミュレータは状態を保存して終わる。
+        if(w.Started){Close();return;}
         if(w.Updated) {
             // The new program is in place: this one saves its state, then starts it.
             // 新しいプログラムが入ったので、状態を保存して終わってから、それを起動する。
@@ -470,15 +504,33 @@ internal sealed partial class MainWindow : Window
     void RunCycles(int cycles) {
         if(core is null)return;
         input.Run(cycles);if(loader.Pending)loader.Finish();
-        if(sioWanted)sioReceived.AddRange(core.SioReceive());
+        if(sioWanted) {
+            var got=core.SioReceive();sioReceived.AddRange(got);
+            // A COM port in place of the PC (SioComBridge): what the machine sent goes out, what came in goes to it.
+            // PC の代わりの COM ポート（SioComBridge）：本体が送ったものを出し、入ってきたものを本体へ渡す。
+            if(com is not null){com.Send(got);var came=com.Take();if(came.Length>0)core.SioSend(came);}
+        }
     }
     // The 11-pin SIO's PC end (SioWindow): plugged in by the user, not kept in the settings (CTS up
     // would also answer the printer's ACK). What the machine sends is kept here until cleared.
     // 11 ピンの SIO の PC の側（SioWindow）。設定には残さない（CTS を上げたままだと、プリンタの ACK にも答えてしまう）。本体が送ったものはここにためる。
     bool sioWanted;
     readonly List<byte> sioReceived=[];
-    void SetSio(bool on){if(core is null)return;core.SioConnected=on;sioWanted=on;statusKey=default;ShowStatus();}
-    void ShowSio()=>ShowWindow("sio",()=>new SioWindow(()=>core,()=>core?.SioConnected??false,SetSio,()=>sioReceived));
+    void SetSio(bool on){if(core is null)return;core.SioConnected=on;sioWanted=on;if(!on)CloseCom();statusKey=default;ShowStatus();}
+    void ShowSio()=>ShowWindow("sio",()=>new SioWindow(()=>core,()=>core?.SioConnected??false,SetSio,()=>sioReceived,()=>com,OpenCom,CloseCom));
+    // The COM port that stands for the PC on the 11 pins (a real machine on the far end, say); it takes the
+    // machine's Format when opened.
+    // 11 ピンの PC の代わりにつなぐ COM ポート（先に実機など）。開いたときの本体の Format に合わせる。
+    SioComBridge? com;
+    SioComBridge OpenCom(string name,int? speed) {
+        if(core is null)throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
+        CloseCom();
+        if(!sioWanted)SetSio(true);
+        com=new SioComBridge(name,core,speed);
+        statusKey=default;ShowStatus();
+        return com;
+    }
+    void CloseCom(){var c=com;com=null;c?.Dispose();statusKey=default;}
     /// <summary>「機械語の領域」のウィンドウ：今の並びと大きさを見せ、適用でモニタの USER を打ち込む。</summary>
     void ShowMachineCode() {
         if(core is null)throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
@@ -509,7 +561,10 @@ internal sealed partial class MainWindow : Window
             :key.Off?new StatusStrip.Part("",L.T("電源OFF（EscでON）","Power OFF (Esc turns ON)"),Color.FromRgb(140,140,140))
             :paused?new StatusStrip.Part("",L.T("一時停止","Paused"),Color.FromRgb(232,160,0),TogglePause,L.T("押すと再開します","Click to resume"))
             :new StatusStrip.Part("",L.T("実行中","Running"),Color.FromRgb(16,160,60),TogglePause,L.T("押すと一時停止します","Click to pause"));
-        var message=notice is not null?new StatusStrip.Part(Icons.Info,notice):writer.Failure is {} failed?new StatusStrip.Part(Icons.Warning,L.T("自動保存できません: ","Autosave failed: ")+failed.Message,Warn:true):null;
+        // The whole message on hover, for one cut short by the width of the bar.
+        // 欄に収まらず切れた知らせも、マウスを乗せれば全部読める。
+        string? saveFailure=writer.Failure is {} failed?L.T("自動保存できません: ","Autosave failed: ")+failed.Message:null;
+        var message=notice is not null?new StatusStrip.Part(Icons.Info,notice,Tip:notice):saveFailure is not null?new StatusStrip.Part(Icons.Warning,saveFailure,Tip:saveFailure,Warn:true):null;
         if(core is null){status.SetParts(state,message,[]);return;}
         var fields=new List<StatusStrip.Part> {
             new(Icons.Chip,$"ROM {core.RomFamily} ({core.RomBanks}{L.T("頁"," banks")})",Tip:$"{core.RomBanks*16}KB\n{core.RomPath}",Short:core.RomFamily),
@@ -519,7 +574,7 @@ internal sealed partial class MainWindow : Window
                     +L.T("\n押すと「機械語の領域」を開きます","\nClick to open the Machine-code area window"),Short:ml is {Size:>0} b?RamLayout.Size(b.Size):"-")};
         // Every family has the SIO (the PC-E200 series, G813 and G815 too, with the same ports; sio.h).
         // SIO はどの系統にもある（PC-E200 系・G813・G815 も同じポート。sio.h）。
-        fields.Add(new(Icons.Serial,key.Sio?L.T("SIO 接続中","SIO plugged in"):L.T("SIO 未接続","SIO unplugged"),Click:()=>Try(ShowSio),
+        fields.Add(new(Icons.Serial,key.Sio?(com is not null?$"SIO {com.Name}":L.T("SIO 接続中","SIO plugged in")):L.T("SIO 未接続","SIO unplugged"),Click:()=>Try(ShowSio),
             Tip:(key.Sio?L.T("11 ピンに PC をつないでいます","A PC is on the 11 pins"):L.T("11 ピンには何もつないでいません","Nothing is on the 11 pins"))+L.T("\n押すと「11ピン通信」を開きます","\nClick to open the 11-pin SIO window"),
             Short:key.Sio?L.T("接続","on"):L.T("未接続","off")));
         fields.Add(
@@ -533,10 +588,14 @@ internal sealed partial class MainWindow : Window
         status.SetParts(state,message,fields);
     }
     bool closing;
+    /// <summary>終わる前の保存：RAM・状態・ウィンドウの表示・設定。</summary>
+    void SaveForExit(){ReleaseKeys();SavePersistent();if(view!=WindowView.Normal)RememberView();settings.Save(Path.Combine(root,"state","settings.json"));}
+    /// <summary>セッションの終わりを聞かれたときの保存（失敗しても止めない。終わりは Windows が決める）。</summary>
+    void SaveAtEnd(){if(core is null || testing)return;try{SaveForExit();}catch(Exception){}}
     async void OnClosing(object? sender,WindowClosingEventArgs e) {
         if(core is null || testing || closing)return;
         try {
-            ReleaseKeys();SavePersistent();if(view!=WindowView.Normal)RememberView();settings.Save(Path.Combine(root,"state","settings.json"));
+            SaveForExit();
         } catch(Exception ex) {
             e.Cancel=true;
             if(await Ask.YesNo(this,L.T("状態を保存できませんでした。終了しますか？\n","Could not save the state. Quit anyway?\n")+ex.Message,"PC-G850")){closing=true;Close();}
@@ -550,6 +609,8 @@ internal sealed partial class MainWindow : Window
     PadConfig padConfig=PadConfig.Defaults();
     PadDevice? padDevice;
     double padScanAt;
+    /// <summary>機器がつながった・外れたあとに探し直す時刻（Windows。0 なら予定なし）。</summary>
+    double padRescanAt;
     Task<List<PadDevice>>? padScan;
     readonly HashSet<string> padPressed=[],padWanted=[];
     string PadConfigPath=>Path.Combine(root,"state","controller.json");
@@ -571,7 +632,7 @@ internal sealed partial class MainWindow : Window
             var found=GamePad.Pick(padScan.IsCompletedSuccessfully?padScan.Result:[],padConfig.Device);padScan=null;padScanAt=now+3;
             if(found?.Id!=padDevice?.Id || found?.Index!=padDevice?.Index){ReleasePad();padDevice=found;statusKey=default;}
         }
-        if(padScan is null && padDevice is null && now>=padScanAt)padScan=Task.Run(GamePad.Scan);
+        if(padScan is null && (padRescanAt>0 && now>=padRescanAt || padDevice is null && now>=padScanAt)){padRescanAt=0;padScan=Task.Run(GamePad.Scan);}
         if(padDevice is null)return;
         if(!GamePad.Read(padDevice,padPressed)){padDevice=null;padScanAt=now+1;ReleasePad();statusKey=default;return;}
         if(!IsActive){ReleasePad();return;}
@@ -595,10 +656,13 @@ internal sealed partial class MainWindow : Window
     PcKey lastDown;
     bool charRepeats;
     void OnPcKeyDown(object? sender,KeyEventArgs e) {
-        if(e.KeyModifiers.HasFlag(KeyModifiers.Alt) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))return;
+        // On macOS the shortcuts are Command's (Cmd+C, Cmd+V, Cmd+D); elsewhere Ctrl's, and the Windows or Super key is left to the system.
+        // macOS ではショートカットは Command キー（Cmd+C・Cmd+V・Cmd+D）。ほかでは Ctrl で、Windows・Super キーはシステムに任せる。
+        bool mac=OperatingSystem.IsMacOS();
+        if(e.KeyModifiers.HasFlag(KeyModifiers.Alt) || !mac && e.KeyModifiers.HasFlag(KeyModifiers.Meta))return;
         charRepeats=!downKeys.Add(e.Key);
         if(!charRepeats)lastDown=e.Key;
-        bool ctrl=e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        bool ctrl=e.KeyModifiers.HasFlag(mac?KeyModifiers.Meta:KeyModifiers.Control);
         if(ctrl) {
             // Ctrl+C, Ctrl+V and Ctrl+D; the machine has no CTRL key, so Ctrl with another key does nothing.
             // Ctrl+C・Ctrl+V・Ctrl+D。本体に CTRL キーはないので、ほかのキーとの Ctrl は何もしない。
@@ -684,6 +748,8 @@ internal sealed partial class MainWindow : Window
         RememberView();SaveSettings();
     }
     int settleNumber;
+    /// <summary>枠のない表示を動かし終えてから位置を保存するまでの間。</summary>
+    readonly DispatcherTimer moved=new(){Interval=TimeSpan.FromMilliseconds(500)};
     void RememberView() {
         settings=view==WindowView.Normal?settings with{View=view}:settings with{View=view,ViewZoom=(float)surface.Zoom,ViewLeft=Position.X,ViewTop=Position.Y};
     }

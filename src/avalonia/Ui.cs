@@ -32,7 +32,7 @@ internal static class Ui
     internal static Color Warn=>Dark?Rgb(252,185,0):Rgb(157,93,0);
     internal static Color Mix(Color a,Color b,double t)=>Rgb((byte)(a.R+(b.R-a.R)*t),(byte)(a.G+(b.G-a.G)*t),(byte)(a.B+(b.B-a.B)*t));
     /// <summary>等幅の書体。</summary>
-    internal static readonly FontFamily Mono=new("Consolas, Liberation Mono, DejaVu Sans Mono, Noto Sans Mono, monospace");
+    internal static readonly FontFamily Mono=new("Consolas, Menlo, Liberation Mono, DejaVu Sans Mono, Noto Sans Mono, monospace");
 
     /// <summary>アイコン1つ（24×24 の線の絵）。</summary>
     internal static Control Icon(string data,double size=16,Color? color=null)=>new Viewbox{Width=size,Height=size,Child=new Canvas{Width=24,Height=24,Children={

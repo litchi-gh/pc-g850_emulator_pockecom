@@ -46,16 +46,18 @@ internal static class Paint
         return shape;
     }
     // The faces Windows has, then the ones Ubuntu has: Liberation Sans has Arial's
-    // own widths, and Noto Sans CJK is the Japanese face of the desktop.
+    // own widths, and Noto Sans CJK is the Japanese face of the desktop. macOS has
+    // Arial and the Hiragino faces.
+    // Windows の書体、次に Ubuntu の書体。macOS には Arial とヒラギノがある。
     internal static readonly FontFamily Latin=new("Arial, Liberation Sans, Noto Sans, DejaVu Sans, Ubuntu Sans"),
-        Kana=new("Yu Gothic UI, Noto Sans CJK JP, Noto Sans JP, IPAexGothic, IPAGothic, Takao Pゴシック, Droid Sans Fallback"),
+        Kana=new("Yu Gothic UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans CJK JP, Noto Sans JP, IPAexGothic, IPAGothic, Takao Pゴシック, Droid Sans Fallback"),
         // The faces of the keys and the logos (PocketSurface's Narrow, Heavy, Gothic), each with what Linux has instead.
         // キーとロゴの書体（PocketSurface の Narrow・Heavy・Gothic）。Linux にあるもので代える。
         Narrow=new("Arial Narrow, Liberation Sans Narrow, Bahnschrift SemiCondensed, DejaVu Sans Condensed, Arial, Liberation Sans"),
         Heavy=new("Arial Black, Liberation Sans, Arial, DejaVu Sans"),
         Gothic=new("Century Gothic, URW Gothic, TeX Gyre Adventor, Arial, Liberation Sans");
     /// <summary>ウィンドウの文字の書体（日本語を持つもの）。</summary>
-    internal static readonly FontFamily Ui=new("Yu Gothic UI, Noto Sans CJK JP, Noto Sans JP, IPAPGothic, Ubuntu Sans, Ubuntu, Noto Sans, DejaVu Sans");
+    internal static readonly FontFamily Ui=new("Yu Gothic UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans CJK JP, Noto Sans JP, IPAPGothic, Ubuntu Sans, Ubuntu, Noto Sans, DejaVu Sans");
     /// <summary>書体の太さ（Arial Black の代わりは、いちばん太いものにする）。</summary>
     static FontWeight Weight(FontFamily family,bool bold)=>!bold?FontWeight.Normal:family==Heavy?FontWeight.Black:FontWeight.Bold;
     static Typeface Face(FontFamily family,bool bold,bool italic=false)=>new(family,italic?FontStyle.Italic:FontStyle.Normal,Weight(family,bold));
