@@ -234,13 +234,23 @@ internal sealed class DebugWindow : AppWindow
         var maps=Ui.CardOf(L.T("メモリマップ（押すとその区画へ）","Memory map (click to go there)"),map);maps.Margin=new Thickness(0,4,0,8);
         map.RegionClicked+=r=>{memory.Jump(r.Start);Render();};
         var caption=Ui.Heading(L.T("スタック（SP から）","Stack (from SP)"));
-        var left=Ui.CardOf("Z80",new ScrollViewer{Content=new Border{Padding=new Thickness(0,0,16,0),Child=Ui.Stack(registers,caption,cpu)}});left.Width=430;left.Margin=new Thickness(0,4,8,0);
+        var left=Ui.CardOf("Z80",new ScrollViewer{Content=new Border{Padding=new Thickness(0,0,16,0),Child=Ui.Stack(registers,caption,cpu)}});left.Margin=new Thickness(0,4,0,0);
         var hex=new DockPanel();DockPanel.SetDock(scroll,Dock.Right);hex.Children.AddRange([scroll,memory]);
         var body=new DockPanel();
-        foreach(var (c,d) in new (Control,Dock)[]{(bar,Dock.Top),(maps,Dock.Top),(left,Dock.Left)}){DockPanel.SetDock(c,d);body.Children.Add(c);}
+        foreach(var (c,d) in new (Control,Dock)[]{(bar,Dock.Top),(maps,Dock.Top)}){DockPanel.SetDock(c,d);body.Children.Add(c);}
         var memoryCard=Ui.CardOf(L.T("メモリ","Memory"),hex);memoryCard.Margin=new Thickness(0,4,0,0);
-        body.Children.Add(memoryCard);
+        // The line between the Z80 and the memory can be dragged, as the Windows program's could.
+        // Z80 とメモリの境目はドラッグで動かせる（WinForms 版と同じ）。
+        var panes=new Grid{ColumnDefinitions=new ColumnDefinitions("430,8,*")};
+        panes.ColumnDefinitions[0].MinWidth=240;panes.ColumnDefinitions[2].MinWidth=240;
+        var splitter=new GridSplitter{ResizeDirection=GridResizeDirection.Columns,Background=Brushes.Transparent};
+        Grid.SetColumn(left,0);Grid.SetColumn(splitter,1);Grid.SetColumn(memoryCard,2);
+        panes.Children.AddRange([left,splitter,memoryCard]);
+        body.Children.Add(panes);
         Fill(body,Ui.Footer(Ui.Stack(note,region),Ui.Button(L.T("閉じる","Close"),Close)));
+        // The address is hex digits, not text: no input method (a Japanese IME would hold the keys back).
+        // 番地は16進の数字なので、入力方式（日本語の IME）を使わない。
+        InputMethod.SetIsInputMethodEnabled(addressBox,false);
         addressBox.KeyDown+=(_,e)=>{if(e.Key!=Key.Enter)return;e.Handled=true;if(TryParse(addressBox.Text??"",out int v))memory.Jump(v&0xffff);Render();};
         memory.Moved+=()=>{int at=memory.Caret>=0?memory.Caret:memory.Address;addressBox.Text=at.ToString("X4");ShowRegion();map.Marker=at;};
         memory.Note+=text=>note.Text=text;

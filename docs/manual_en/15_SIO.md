@@ -63,7 +63,8 @@ Choose one of the PC's COM ports in the window's "COM port" field and press "Ope
 - Flow control is RTS/CTS. The real machine waits for CTS (the PC's RTS) before sending, and raises RTS only while it is receiving.
 - How to connect a real machine (the cable, the levels and inverting them) is in the chapter on sending to a real machine in the tools' documents.
 - Example: `W100,1FF` in the emulator's monitor → `R` in the real machine's monitor (take the `USER` area on the real machine first and type `R`, then `W` on the emulator). The other way works too, and so do TEXT's Sio Save and Load, and BASIC's `OPEN "COM:"` on both sides.
-- Between two emulators (passing bytes between two cores instead of a COM port), the monitor's `W` on one was checked to be taken by `R` on the other (experiment). With a real machine too, connected with a USB serial cable, exchanging went through with the steps of `tests/sio_bridge` (checked by a user, 2026-12-03).
+- Between two emulators (passing bytes between two cores instead of a COM port), the monitor's `W` on one was checked to be taken by `R` on the other (experiment). With a real machine too, connected with a USB serial cable, exchanging went through with the steps of `tests/sio_bridge` (checked by a user, 2026-12-03). That was with the Windows program of the time (WinForms); the Windows program now (Avalonia) and the Linux one have not been tried with a real machine.
+- On Linux the ports have names such as `/dev/ttyUSB0` and `/dev/ttyACM0`. If one does not open, add the user to the `dialout` group (`sudo usermod -aG dialout $USER`) and log in again.
 
 ## Examples
 

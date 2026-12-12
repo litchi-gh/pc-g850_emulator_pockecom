@@ -111,7 +111,7 @@
 <tr><td>ソースからのビルド</td><td><code>app\PC-G850.exe</code></td><td><code>app</code> フォルダ（下の「ビルドとフォルダ」）</td></tr>
 </table>
 <p>インストーラーは最初に「自分だけ」（管理者の権限なし。既定）か「すべてのユーザー」かを選べます。プログラムは <code>%LocalAppData%\Programs\PockeComG850\</code>（すべてのユーザーなら <code>C:\Program Files\PockeComG850\</code>）に入ります。どちらでもデータフォルダは利用者ごとです。データフォルダはスタートメニューの <b>PC-G850 Emulator のデータフォルダ</b> や、右クリックのメニューの <b>データフォルダを開く</b> で開けます。途中で、デスクトップにアイコンを作るかも選べます（既定は作らない）。最後の画面で、<code>rom</code> フォルダを開く（まだ ROM がないときだけ）か、エミュレータを起動するかを選べます。アンインストールしても、データフォルダは残ります。</p>
-<p>インストーラーと zip には、エミュレータ（<code>PC-G850.exe</code>）、コマンドライン（<code>pokecom-g850.exe</code>、<a href="#cli">11章</a>）、コア（<code>g850core.dll</code>）、この説明書が入っています。コマンドラインだけの <code>pokecom-g850-&lt;バージョン&gt;-win-x64.zip</code> もあります。</p>
+<p>インストーラーと zip には、エミュレータ（<code>PC-G850.exe</code>）、コマンドライン（<code>pokecom-g850.exe</code>、<a href="#cli">11章</a>）、コア（<code>g850core.dll</code>）、画面を描くライブラリ（Avalonia。Linux 版と同じ作り）、この説明書が入っています。コマンドラインだけの <code>pokecom-g850-&lt;バージョン&gt;-win-x64.zip</code> もあります。</p>
 
 <h3 id="update">新しいバージョンのお知らせと更新</h3>
 <p>起動したとき、1日に1回まで、GitHub に新しいバージョンが出ていないかを問い合わせます。新しいバージョンがあると、ツールバーの右端に <b>新しいバージョン v0.1.1</b> のようなボタンが出ます（右クリックのメニューの先頭にも出ます）。押すと変更点が表示され、<b>ダウンロードのページを開く</b> でリリースのページを開けます。自動でダウンロードすることはありません。GitHub の公開 API へは、アカウントなしで問い合わせます。送るのは今のバージョンの番号だけです。</p>
@@ -151,7 +151,7 @@
 <tr><td><code>PC-G850.exe --manual-shots &lt;ROM&gt; &lt;出力先&gt; [ja か en]</code></td><td>この説明書の画像を決まった状態で撮って、出力先に書いて終わる（状態ファイルは読み書きしない）</td></tr>
 </table>
 <p>同じデータフォルダで動かせるエミュレータは1つだけです。2つ目を起動すると「PC-G850 エミュレータはすでに起動しています。」と出て、起動しません（2つ動くと、RAM と状態の自動保存が互いを上書きするため）。</p>
-<p>撮影モードの手順は <code>run:秒</code>、<code>tap:キー</code>、<code>type:文字</code>（<code>\n</code> は Enter）、<code>press:キー</code>、<code>model:外観</code>、<code>real</code>、<code>save:ファイル</code>、<code>load:ファイル</code>、<code>reset</code>、<code>program:ファイル</code>（BIN は <code>program:ファイル@番地</code>）、<code>programrun:ファイル</code>、<code>export:ファイル</code>、<code>ram:ファイル</code>、<code>sound:秒</code>、<code>text</code> です。ウィンドウ全体の PNG と、液晶を3倍にした <code>.lcd.png</code> を書きます。エラーは標準エラーに書き、終了コード 1 で終わります。</p>
+<p>撮影モードの手順は <code>run:秒</code>、<code>tap:キー</code>、<code>type:文字</code>（<code>\n</code> は Enter）、<code>press:キー</code>、<code>model:外観</code>、<code>real</code>、<code>save:ファイル</code>、<code>load:ファイル</code>、<code>reset</code>、<code>program:ファイル</code>（BIN は <code>program:ファイル@番地</code>）、<code>programrun:ファイル</code>、<code>export:ファイル</code>、<code>ram:ファイル</code>、<code>sound:秒</code>、<code>text</code> です。ウィンドウの中身（タイトルバーは入らない）の PNG と、液晶を3倍にした <code>.lcd.png</code> を書きます。エラーは標準エラーに書き、終了コード 1 で終わります。</p>
 <p>11 ピンの端子は、ROM のソフトウェアの SIO（<code>COM:</code>、TEXT の <code>Sio</code>、モニタの <code>R</code>・<code>W</code>）の相手になれます（PC-E200 系・PC-G813・PC-G815 の ROM でも。<a href="#sio">14章</a>）。プリンタ CE-126P、カセット、UART の SIO（<code>COM1:</code>）にはまだ対応していません。ライセンスは GPL-2.0-or-later です（<code>app\LICENSE</code>）。</p>
 </section>
 

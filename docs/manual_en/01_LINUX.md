@@ -136,6 +136,7 @@ These have not been checked yet:
 - That sound comes out (sound goes to ALSA's default output)
 - Working it with the PC's keyboard and mouse, the file choosers, moving and sizing the window
 - Controllers (read from Linux's joysticks `/dev/input/js*`)
+- The 11-pin SIO's COM port (a USB serial cable, say; [Chapter 15](15_SIO.md#connecting-a-com-port-to-a-real-machine))
 - The "As the system" theme, and the restart after changing the language or theme
 - Installing the `.deb` with `apt`
 - Fetching and installing from Releases (the line of [Installing](#installing)), and updating with "Install" in the notice

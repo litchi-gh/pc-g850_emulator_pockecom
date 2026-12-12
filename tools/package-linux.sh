@@ -16,8 +16,10 @@ for project in src/avalonia/*.csproj src/cli/*.csproj; do
 done
 OUT=$WORK/$NAME
 mkdir -p "$OUT" dist
-for f in PC-G850 pokecom-g850 libg850core.so libSkiaSharp.so libHarfBuzzSharp.so; do cp "$WORK/out/$f" "$OUT/"; done
-cp src/avalonia/pc-g850.png LICENSE THIRD_PARTY_NOTICES.md third_party/dotnet/DOTNET-*.txt third_party/avalonia/*.txt "$OUT/"
+# libSystem.IO.Ports.Native.so: the COM port of the 11-pin SIO window (src/ui/SioComBridge.cs).
+# libSystem.IO.Ports.Native.so は 11 ピンの SIO の COM ポート（src/ui/SioComBridge.cs）。
+for f in PC-G850 pokecom-g850 libg850core.so libSkiaSharp.so libHarfBuzzSharp.so libSystem.IO.Ports.Native.so; do cp "$WORK/out/$f" "$OUT/"; done
+cp src/avalonia/pc-g850.png LICENSE THIRD_PARTY_NOTICES.md third_party/dotnet/DOTNET-*.txt third_party/avalonia/AVALONIA-LICENSES.txt third_party/avalonia/SKIA-THIRD-PARTY-NOTICES.txt "$OUT/"
 sed "s/@VERSION@/$VERSION/" packaging/linux/README.txt > "$OUT/README.txt"
 # The manual (the HTML the Help button opens), when it is here; the program opens it, or says how, without it.
 # 使い方の HTML（「使い方」で開くもの）。なければ入れない（そのときプログラムは使い方を窓で見せる）。

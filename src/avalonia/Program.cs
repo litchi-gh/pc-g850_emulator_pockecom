@@ -8,11 +8,17 @@ using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 namespace PokeCom;
 
-/// <summary>Avalonia 版（Ubuntu・macOS 向け）の入口。</summary>
+/// <summary>Avalonia 版（Windows・Ubuntu・macOS 向け）の入口。</summary>
 internal static class Program
 {
-    /// <summary>起動の引数（ROM、--shot ファイル、--script ファイル、--smoke-test ROM フォルダ、--manual-shots ROM フォルダ [ja|en]）。</summary>
+    /// <summary>起動の引数（ROM、--shot ROM ファイル [手順...]、--shot ファイル、--script ファイル、--smoke-test ROM フォルダ、--manual-shots ROM フォルダ [ja|en] [Light|Dark]）。</summary>
     internal static string[] Args=[];
+    // As the Windows program (src/desktop/Program.cs): the tests and --shot draw in the light theme, the manual's
+    // pictures in the one given (light when left out). --script keeps the one saved.
+    // Windows 版と同じく、試験と --shot はライト、マニュアルの画像は指定したテーマ（省けばライト）で描く。--script は保存したテーマのまま。
+    /// <summary>試験の起動のテーマ（"Light" か "Dark"。試験でなければ null）。</summary>
+    internal static string? TestTheme()=>Args.Length>2 && Args[0]=="--manual-shots"?(Args.Length>4 && Args[4].Equals("Dark",StringComparison.OrdinalIgnoreCase)?"Dark":"Light")
+        :Args.Length>0 && (Args[0]=="--smoke-test" || Args.Contains("--shot"))?"Light":null;
     /// <summary>データのフォルダを使う権利（もう動いているものがあれば null。テストの起動では取らない）。</summary>
     internal static IDisposable? Hold;
     /// <summary>ほかのものが同じデータのフォルダで動いている。</summary>
@@ -83,10 +89,12 @@ internal static class Program
 internal sealed class App : Application
 {
     public override void Initialize() {
+        // The name macOS shows in its menu bar (Avalonia's own otherwise). macOS のメニューバーに出る名前。
+        Name="PC-G850";
         Styles.Add(new FluentTheme());
         // Menus and dialogs too: their own default has no Japanese face on Ubuntu.
         Resources["ContentControlThemeFontFamily"]=Paint.Ui;
-        RequestedThemeVariant=MainWindow.SavedTheme() switch{"Light"=>ThemeVariant.Light,"Dark"=>ThemeVariant.Dark,_=>SystemTheme.Read()};
+        RequestedThemeVariant=(Program.TestTheme()??MainWindow.SavedTheme()) switch{"Light"=>ThemeVariant.Light,"Dark"=>ThemeVariant.Dark,_=>SystemTheme.Read()};
     }
     public override void OnFrameworkInitializationCompleted() {
         if(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
@@ -98,6 +106,9 @@ internal sealed class App : Application
             if(notice is null)
                 try {main=new MainWindow(Program.Args);}
                 catch(AppFolders.Unwritable ex) {L.Set(L.Default);notice=ex.Message;Environment.ExitCode=1;}
+                // Anything else that stops the start is shown too: a program built as a window has no console to print it on.
+                // ほかの理由で起動できないときも見せる（ウィンドウのプログラムには、書き出すコンソールがない）。
+                catch(Exception ex) {L.Set(L.Default);notice=L.T("起動できませんでした。\n","The emulator could not start.\n")+ex.Message;Console.Error.WriteLine(ex);Environment.ExitCode=1;}
             // The lifetime sets Environment.ExitCode to its own code (0) on the way out: a test's failure is passed on.
             // ライフタイムは終わるときに Environment.ExitCode を自分のコード（0）にする。試験の失敗はここで引き継ぐ。
             desktop.Exit+=(_,e)=>{if(e.ApplicationExitCode==0)e.ApplicationExitCode=Environment.ExitCode;};

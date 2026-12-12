@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Moved from src/desktop (2026-12-12) so that every front end can open a COM port.
 // The port settings (Latin1, DTR on, RTS/CTS) and the gap after a line follow pc-g850_tools Transfer
 // (src/G850Transfer.Gui/SerialPortLink.cs, src/G850Transfer.Core/Link.cs, MIT, 2026-12-03).
 using System.Collections.Concurrent;

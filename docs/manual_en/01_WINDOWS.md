@@ -14,6 +14,7 @@ Both hold these:
 | `PC-G850.exe` | The emulator (with a window) |
 | `pokecom-g850.exe` | The command line and MCP server, with no window ([Chapter 11](11_CLI.md)) |
 | `g850core.dll` | The core of the machine (the Z80, the LCD, the keys, the buzzer and so on), shared by the two above |
+| `libSkiaSharp.dll`, `libHarfBuzzSharp.dll`, `av_libglesv2.dll` | The libraries the emulator draws its window with (Avalonia, as on Linux) |
 | `manual\` | This manual in HTML. Help on the toolbar opens it |
 
 Both exe files carry the .NET runtime with them (self-contained). To run them, nothing else needs installing. No ROM comes with them.
@@ -86,7 +87,7 @@ The Visual Studio C++ x64 build tools and the .NET 10 SDK are used. Run these fr
 ./test.ps1    # tests of the core, the command line and the window, and the bench of the guess of where to CALL
 ```
 
-- `build.ps1` makes the core with `tools\build-native.cmd`, and puts the Windows program and the command line in `app` with `dotnet publish`. At the end it shows `Ready: app\PC-G850.exe, app\pokecom-g850.exe`.
+- `build.ps1` makes the core with `tools\build-native.cmd`, and puts the emulator (`src/avalonia`) and the command line in `app` with `dotnet publish`. At the end it shows `Ready: app\PC-G850.exe, app\pokecom-g850.exe`.
 - `test.ps1` does the following in order, and stops at the first that fails.
   1. Starts with a ROM in `app\rom` whose name contains `G850`, answers the memory clear and computes 1+2 (the core test).
   2. When `app\pokecom-g850.exe` is there, checks that `exec 'PRINT 1+2'` answers `3.`.
@@ -119,7 +120,7 @@ With `--shot`, the emulator runs without showing its window, follows the steps, 
 app\PC-G850.exe --shot app\rom\PC-G850V.ROM out.png tap:Y run:1 tap:CLS "type:PRINT 1+2\n" text
 ```
 
-Besides `out.png` (the whole window), it writes `out.lcd.png`, the LCD three times as large. The `text` step writes the LCD's text to standard output and to `out.txt`.
+Besides `out.png` (the window's inside, without the title bar), it writes `out.lcd.png`, the LCD three times as large. The `text` step writes the LCD's text to standard output and to `out.txt`.
 
 | Step | What it does |
 |---|---|

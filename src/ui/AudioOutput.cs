@@ -1,4 +1,5 @@
 ﻿// SPDX-License-Identifier: GPL-2.0-or-later
+// Moved from src/desktop (2026-12-12); the Avalonia front end plays through it on Windows (Sound.cs).
 using System.Runtime.InteropServices;
 namespace PokeCom;
 

@@ -7,8 +7,6 @@
 !/app/rom/.gitkeep
 /bin/
 /tmp/
-/src/desktop/bin/
-/src/desktop/obj/
 *.pdb
 *.exp
 *.lib

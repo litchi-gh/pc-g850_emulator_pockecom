@@ -2,20 +2,30 @@
 // The Windows program's --smoke-test and --manual-shots (src/desktop/SmokeTest.cs, ManualShots.cs), for this program:
 // the same steps and checks on the real window, results in smoke-result.txt or the pictures in the folder given.
 // What the ROM draws stays in that folder (a temporary one): nothing of it goes in the repository or a package.
+// The new-version checks are offline, with made-up answers from GitHub: nothing is fetched.
 // Windows 版の --smoke-test と --manual-shots（src/desktop/SmokeTest.cs・ManualShots.cs）を、このプログラム用にしたもの。
 // 手順と確かめることは同じ。ROM が描いたものは指定したフォルダ（一時フォルダ）に書き、リポジトリや配布物には入れない。
+// 新しい版の確認は、作った GitHub の答えで確かめる（ネットにはつながない）。
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.TextInput;
+using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
+using PcKey=Avalonia.Input.Key;
 namespace PokeCom;
 
 /// <summary>
 /// 自動テスト（PC-G850 --smoke-test ROM 出力先）。実際のウィンドウと ROM を動かして、起動、プログラム読込（機械語の CALL する番地の推定）、
-/// 機械語の領域、デバッグ（メモリマップ、BIN・Intel HEX の書込み・書出し）、11 ピンの SIO を確かめ、結果を出力先の smoke-result.txt に書く。失敗したら終了コード 1。
+/// 機械語の領域、デバッグ（メモリマップ、BIN・Intel HEX の書込み・書出し、メモリの書き換え）、落としたファイル、11 ピンの SIO、
+/// インストーラーの目印と新しい版を確かめ、結果を出力先の smoke-result.txt に書く。失敗したら終了コード 1。
 /// </summary>
 internal static class SmokeTest
 {
+    /// <summary>ウィンドウの中の文字（TextBlock の文と、文字のボタン）。</summary>
+    static List<string> Words(Window w)=>[..w.GetLogicalDescendants().Select(c=>c switch{TextBlock t=>t.Text,Button{Content:string s}=>s,_=>null}).OfType<string>()];
+    static bool HasButton(Window w,string text)=>w.GetLogicalDescendants().OfType<Button>().Any(b=>b.Content as string==text);
     /// <summary>テストを実行し、終わったらメインウィンドウを閉じる。</summary>
     /// <param name="form">試験の起動のメインウィンドウ（ROM を開いたもの）</param>
     /// <param name="output">結果を書くフォルダ（一時フォルダにする。ROM の画面を含む）</param>
@@ -46,6 +56,20 @@ internal static class SmokeTest
             string bin=Path.Combine(scratch,"smoke.bin");File.WriteAllBytes(bin,code);
             string said=await form.TestLoad(bin,true,0x100);form.TestSettle(3);
             Check("Load program: BIN reserved, guessed and CALLed",said.Contains("0100",StringComparison.Ordinal) && MachineCodeArea.End(core)>0x110 && Screen().Contains("SMOKE",StringComparison.Ordinal),said+" / "+Screen().Replace("\n"," / "));
+            // "Run after loading" by kind (the Settings window): with CALL off the code goes in but is not run.
+            // 「読み込んだら実行する」の種類ごとの設定：CALL を切ると、書き込むが実行しない。
+            form.TestSettings(s=>s with{LoadCallCode=false});
+            form.TestTap("CLS");form.TestSettle(0.5);
+            core.Write(0x100,new byte[code.Length]);
+            said=await form.TestLoad(bin,true,0x100);form.TestSettle(3);
+            Check("Load program: CALL off in the settings",!Screen().Contains("SMOKE",StringComparison.Ordinal) && core.Dump(0x100,code.Length).SequenceEqual(code),said+" / "+Screen().Replace("\n"," / "));
+            form.TestSettings(s=>s with{LoadCallCode=true});
+            // The settings are kept: saved and read back; a file from before has them all on.
+            // 設定は残る：書いて読み直せる。前の版のファイルでは、どれも入。
+            string kept=Path.Combine(scratch,"settings.json");(new HardwareSettings() with{LoadCallCode=false,LoadAskCall=false}).Save(kept);
+            var back=HardwareSettings.Load(kept);
+            File.WriteAllText(kept,"{\"LoadRun\":true}");var older=HardwareSettings.Load(kept);
+            Check("Settings: load-and-run items kept",!back.LoadCallCode && !back.LoadAskCall && back.LoadRunBasic && older.LoadRun && older.LoadRunBasic && older.LoadCallCode && older.LoadAskCall && older.LoadRunSource);
             // An Intel HEX with a start address (05) is sure.
             string hexText=Record(0,0x100,code)+"\r\n"+Record(5,0,[0,0,0x01,0x05])+"\r\n:00000001FF\r\n";
             var blocks=IntelHex.Read(hexText,out int? start);
@@ -63,9 +87,10 @@ internal static class SmokeTest
             Check("Machine-code area window opens",true);
             Check("Status bar: the machine-code area",form.TestStatus.Contains("機械語 512B",StringComparison.Ordinal),form.TestStatus);
 
-            // ---- the debugger: the map, and BIN / Intel HEX out and back ----
+            // ---- the debugger: the map, BIN / Intel HEX out and back, and editing the memory ----
             var debugger=(DebugWindow)form.TestWindow("debug");await Task.Delay(500);debugger.Render();
             Check("Debugger renders",true);
+            Check("Sub-windows show the program's icon",AppWindow.AppIcon is not null && ReferenceEquals(debugger.Icon,AppWindow.AppIcon) && ReferenceEquals(form.Icon,AppWindow.AppIcon));
             string hexFile=Path.Combine(scratch,"0100.hex");
             File.WriteAllBytes(hexFile,BinaryTransfer.Save(core,0x100,code.Length,true));
             core.Write(0x100,new byte[code.Length]);
@@ -74,19 +99,34 @@ internal static class SmokeTest
             string binFile=Path.Combine(scratch,"7000.bin");
             var save=new BinWindow(()=>core,true,0x100);save.Show(form);save.TestSet(binFile,"0100",false,code.Length.ToString("X"));save.TestRun();save.Close();
             Check("Debugger: BIN saved",File.Exists(binFile) && File.ReadAllBytes(binFile).SequenceEqual(code));
+            // Editing in the memory view: two hex digits write one byte of RAM; ROM is refused. The view takes no text
+            // from an input method (it is no text-input client), so the IME stays off there.
+            // メモリの欄の書き換え：16 進 2 桁で RAM の 1 バイトを書く。ROM は書かない。欄は文字入力の相手にならないので、日本語入力は働かない。
+            void Press(PcKey key)=>debugger.Memory.RaiseEvent(new KeyEventArgs{RoutedEvent=InputElement.KeyDownEvent,Key=key});
+            core.Write(0x6100,[0x00,0x00]);
+            debugger.Memory.Jump(0x6100);
+            Press(PcKey.A);Press(PcKey.D5);Press(PcKey.NumPad3);Press(PcKey.C);
+            Check("Debugger: memory edited by hex keys",core.Dump(0x6100,2).SequenceEqual(new byte[]{0xa5,0x3c}) && debugger.Memory.Caret==0x6102,Convert.ToHexString(core.Dump(0x6100,2)));
+            byte romByte=core.Dump(0x8000,1)[0];
+            debugger.Memory.Jump(0x8000);Press(PcKey.D1);Press(PcKey.D2);
+            Check("Debugger: ROM is not edited",core.Dump(0x8000,1)[0]==romByte);
+            var ime=new TextInputMethodClientRequestedEventArgs{RoutedEvent=InputElement.TextInputMethodClientRequestedEvent};
+            debugger.Memory.RaiseEvent(ime);
+            Check("Debugger: the IME is off in the memory view",ime.Client is null);
             debugger.Close();
-            // A dropped state is loaded, as on Windows; a picture is not typed in.
-            // 落とした状態ファイルは読み込む（Windows 版と同じ）。画像はキー入力にしない。
-            string stateFile=Path.Combine(scratch,"drop.g850state");core.Save(stateFile);
-            byte before=core.Dump(0x6200,1)[0];core.Write(0x6200,[(byte)(before^0xff)]);
-            await form.Drop(stateFile);
-            Check("Drop: a state is loaded",core.Dump(0x6200,1)[0]==before);
-            string picture=Path.Combine(scratch,"drop.png");File.WriteAllBytes(picture,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0]);
+
+            // ---- files dropped on the window: only the kinds known; a state is loaded ----
             // On a test run a refusal goes to the standard error with exit code 1 (Try), so that is what is looked at.
+            // ---- ウィンドウに落としたファイル：知っている種類だけ。状態は読み込む ----
             // 試験の起動では断りは標準エラーと終了コード 1 になる（Try）ので、それを見る。
-            int exitCode=Environment.ExitCode;Environment.ExitCode=0;
-            await form.Drop(picture);
-            Check("Drop: a picture is refused",Environment.ExitCode==1);Environment.ExitCode=exitCode;
+            async Task<bool> Refused(string path){int was=Environment.ExitCode;Environment.ExitCode=0;await form.Drop(path);bool refused=Environment.ExitCode==1;Environment.ExitCode=was;return refused;}
+            string image=Path.Combine(scratch,"picture.png");File.WriteAllBytes(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0x0d]);
+            Check("Drop: an image is refused",await Refused(image));
+            string notText=Path.Combine(scratch,"data.txt");File.WriteAllBytes(notText,[0x41,0x00,0x42,0x03]);
+            Check("Drop: a .txt that is not text is refused",await Refused(notText));
+            string stateFile=Path.Combine(scratch,"drop.g850state");core.Write(0x6200,[0x11]);core.Save(stateFile);core.Write(0x6200,[0x77]);
+            await form.Drop(stateFile);
+            Check("Drop: a state is loaded",core.Dump(0x6200,1)[0]==0x11);
 
             // ---- the 11-pin SIO ----
             form.TestSio(true);
@@ -96,12 +136,33 @@ internal static class SmokeTest
             string got=Encoding.ASCII.GetString(form.TestSioReceived.ToArray());
             Check("SIO: machine → PC (OPEN \"COM:\", PRINT #1)",got.Contains("HELLO SIO\r\n",StringComparison.Ordinal),got.Replace("\r","\\r").Replace("\n","\\n"));
             var sio=(SioWindow)form.TestWindow("sio");await Task.Delay(300);sio.TestRefresh();
-            Check("SIO window shows it",sio.TestReceived.Contains("HELLO SIO",StringComparison.Ordinal));sio.Close();
+            Check("SIO window shows it",sio.TestReceived.Contains("HELLO SIO",StringComparison.Ordinal));
+            // The COM-port card lists the system's ports (there may be none) and has none open at first.
+            // COM ポートの欄：システムのポートを並べ（ないこともある）、初めは何も開いていない。
+            int ports=System.IO.Ports.SerialPort.GetPortNames().Distinct().Count();
+            Check("SIO window: the COM-port card lists the ports, none open",sio.TestCom.Ports==ports && !sio.TestCom.Open && sio.TestCom.State.Contains(L.T("COM ポートにはつないでいません","No COM port is open"),StringComparison.Ordinal),$"{sio.TestCom.Ports}/{ports} {sio.TestCom.State}");
+            sio.Close();
             // PC → machine: the monitor's R takes an Intel HEX.
             byte[] data=[0x3e,0x41,0xc9,0x12,0x34];
             core.SioSend(Encoding.ASCII.GetBytes(Record(0,0x6000,data)+"\r\n:00000001FF\r\n\x1a"));
             form.TestPaste("MON\n");form.TestPaste("R\n");form.TestSettle(6);
             Check("SIO: PC → machine (monitor R, Intel HEX)",core.Dump(0x6000,data.Length).SequenceEqual(data) && Screen().Contains("6000-6004",StringComparison.Ordinal),Screen().Replace("\n"," / "));
+            // The SIO window sends machine code as the Intel HEX the monitor's R takes (a BIN at the address in the window, 100).
+            // SIO の窓は機械語を、モニタの R が受ける Intel HEX にして送る（BIN は窓の番地 100 に置く）。
+            core.Write(0x100,new byte[code.Length]);
+            var sender=(SioWindow)form.TestWindow("sio");await Task.Delay(300);
+            await sender.SendPath(bin);
+            string guide=sender.TestGuide;
+            form.TestPaste("R\n");form.TestSettle(6);sender.TestRefresh();
+            Check("SIO window: machine code sent as Intel HEX (monitor R)",guide.Contains("Intel HEX",StringComparison.Ordinal) && core.Dump(0x100,code.Length).SequenceEqual(code) && Screen().Contains("0100-0110",StringComparison.Ordinal) && sender.TestGuide!=guide,
+                guide+" / "+Screen().Replace("\n"," / "));
+            sender.Close();
+            // Machine → PC as a BIN: the monitor's W sends Intel HEX, which "Save..." makes a BIN of (SioMachineCode.ToBin).
+            // 本体 → PC の BIN：モニタの W が送る Intel HEX を、「保存...」が BIN にする（SioMachineCode.ToBin）。
+            form.TestSioReceived.Clear();
+            form.TestPaste("W6000,6004\n");form.TestSettle(4);
+            var (from,bytes)=SioMachineCode.ToBin(form.TestSioReceived.ToArray());
+            Check("SIO: machine → PC as a BIN (monitor W, Intel HEX)",from==0x6000 && bytes.SequenceEqual(data),$"{from:X4} {Convert.ToHexString(bytes)} / "+Screen().Replace("\n"," / "));
             form.TestTap("BASIC");form.TestSettle(1);
             form.TestSio(false);
 
@@ -109,6 +170,25 @@ internal static class SmokeTest
             var items=form.TestMenu();
             Check("Menu: machine-code area and SIO",items.Contains("機械語の領域...") && items.Contains("11ピン通信（SIO）..."),string.Join(", ",items));
             Check("Menu: check for a new version",items.Contains("新しいバージョンを確認..."),string.Join(", ",items));
+
+            // ---- the installer's marker and the data folder ----
+            // ---- インストーラーの目印とデータのフォルダ ----
+            {
+                // A zip copy keeps its data beside itself; an installed one (the marker) per user.
+                // zip 版はデータを自分の横に、インストール版（目印あり）はユーザーごとに置く。
+                string program=Path.Combine(scratch,"program"),local=Path.Combine(scratch,"local");
+                Directory.CreateDirectory(program);
+                bool zipCopy=!AppFolders.IsInstalled(program) && AppFolders.Data(program,local)==program;
+                File.WriteAllText(Path.Combine(program,AppFolders.Marker),"");
+                string perUser=AppFolders.Data(program,local);
+                Check("Installer marker: data per user",zipCopy && AppFolders.IsInstalled(program) && perUser==Path.Combine(local,"PockeComG850") && AppFolders.Marker=="PockeComG850.installed",perUser);
+                // This build itself: run from an installed copy, its data is per user.
+                // このビルドそのもの：インストール版から動かせば、データはユーザーごと。
+                string dataRoot=AppFolders.Installed?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PockeComG850"):AppFolders.Program();
+                Check("Data folder of this build",Path.TrimEndingDirectorySeparator(form.TestRoot)==Path.TrimEndingDirectorySeparator(dataRoot),$"{form.TestRoot} / {dataRoot} (installed: {AppFolders.Installed})");
+            }
+            string title=form.Title??"";
+            Check("Title names the version",title.EndsWith(" Emulator v"+UpdateCheck.Current+" | PokeComG850",StringComparison.Ordinal) && title==MainWindow.TestTitle(title.Split(' ')[0]),title);
 
             // ---- the way to update (offline): on Linux, install.sh's folder ~/pockecom/Emulator-G850 with pokecom-g850 in it
             // updates itself; a .deb (the marker) gets the command; any other folder the page. Elsewhere the Windows rules.
@@ -127,6 +207,92 @@ internal static class SmokeTest
                     Check("Update: the way on Linux (install.sh copy, other folder, source build, .deb)",plain==UpdateWay.Script && elsewhere==UpdateWay.Page && source==UpdateWay.Page && marked==UpdateWay.DebCommand,$"{plain} {elsewhere} {source} {marked}");
                 else Check("Update: the way off Linux (no install.sh update)",plain==UpdateWay.Page && elsewhere==UpdateWay.Page && source==UpdateWay.Page && marked==(OperatingSystem.IsWindows()?UpdateWay.Installer:UpdateWay.Page),$"{plain} {elsewhere} {source} {marked}");
                 Check("Update: the .deb command is this repository's",UpdateCheck.DebCommand.Contains("/litchi-gh/pc-g850_emulator_pockecom/main/install.sh",StringComparison.Ordinal) && UpdateCheck.DebCommand.EndsWith("--deb",StringComparison.Ordinal));
+            }
+
+            // ---- new versions (as the Windows program's checks; offline) ----
+            // ---- 新しい版（Windows 版と同じ確かめ。ネットにはつながない） ----
+            {
+                string Answer(string tag,string url="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases/tag/TAG",bool pre=false)=>
+                    $$"""{"tag_name":"{{tag}}","name":"PC-G850 Emulator","html_url":"{{url.Replace("TAG",tag)}}","prerelease":{{(pre?"true":"false")}},"draft":false,"body":"## Changes\n- one"}""";
+                var newer=UpdateCheck.Parse(Answer("v99.1.2"));
+                // The notes come with Windows line breaks, for the text box.
+                // 変更点は Windows の改行で来る（テキストの欄のため）。
+                Check("Update: a newer release is read",newer is not null && newer.Version==new Version(99,1,2) && UpdateCheck.IsNewer(newer) && newer.Notes.Contains("## Changes\r\n- one",StringComparison.Ordinal) && newer.Url.EndsWith("/v99.1.2",StringComparison.Ordinal),newer?.ToString()??"null");
+                var same=UpdateCheck.Parse(Answer("v"+UpdateCheck.Current));
+                Check("Update: this version, a prerelease or a tag that is no version is no update",same is not null && !UpdateCheck.IsNewer(same) && UpdateCheck.Parse(Answer("v99.0.0",pre:true)) is null && UpdateCheck.Parse(Answer("nightly")) is null);
+                Check("Update: only this repository's release page is opened",UpdateCheck.Releases=="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases" && UpdateCheck.Parse(Answer("v99.0.0","https://example.com/TAG"))!.Url==UpdateCheck.Releases);
+                // Dot segments are no way out of the repository either.
+                // 「..」でもほかのリポジトリへは出ない。
+                Check("Update: no other repository through ../",UpdateCheck.Parse(Answer("v99.0.0",UpdateCheck.Releases+"/../../../other/repo/releases"))!.Url==UpdateCheck.Releases);
+                Check("Update: nothing announced before a check",!form.TestUpdateNotice.Visible && !form.TestUpdateNotice.InMenu);
+                form.TestShowUpdate(newer!);await Task.Delay(100);
+                var notice=form.TestUpdateNotice;
+                Check("Update: announced on the toolbar and in the menu",notice.Visible && notice.InMenu && notice.Text.Contains("v99.1.2",StringComparison.Ordinal),notice.ToString());
+                // The installed copy (Windows) updates by its new installer, with Install; the zip copy is told how to unpack it.
+                // インストール版（Windows）は新しいインストーラーで更新し「インストール」がある。zip 版には展開のしかたを見せる。
+                var installed=new UpdateWindow(newer!,UpdateWay.Installer);installed.Show(form);await Task.Delay(200);
+                Check("Update: the installed copy is told of the -setup.exe",Words(installed).Any(t=>t.Contains("setup.exe",StringComparison.Ordinal)));
+                Check("Update: the installed copy has Install",HasButton(installed,L.T("インストール","Install")));
+                installed.Close();
+                Check("Update: closed, no installer was started",!installed.Started && !installed.Skip);
+                var zip=new UpdateWindow(newer!);zip.Show(form);await Task.Delay(200);
+                Check(OperatingSystem.IsWindows()?"Update: the zip copy does not offer to install, and names PC-G850.exe":"Update: the copy unpacked by hand does not offer to install",
+                    !HasButton(zip,L.T("インストール","Install")) && (!OperatingSystem.IsWindows() || Words(zip).Any(t=>t.Contains("PC-G850.exe",StringComparison.Ordinal))));
+                await Task.Delay(200);
+                using(var picture=Shot.Picture(zip))picture.Save(Path.Combine(output,"update.png"),PngBitmapEncoderOptions.Default);
+                zip.Close();
+                // Release files: only this repository's downloads, with GitHub's SHA-256.
+                // リリースのファイル：このリポジトリのダウンロードだけを、GitHub の SHA-256 と一緒に。
+                string hash=new('a',64);
+                string Asset(string name,string url,string digest)=>$$"""{"name":"{{name}}","browser_download_url":"{{url}}","size":5,"digest":"{{digest}}"}""";
+                string withFiles=Answer("v99.1.2").TrimEnd('}')+",\"assets\":["+string.Join(",",
+                    Asset("PC-G850-Emulator-99.1.2-win-x64-setup.exe",UpdateCheck.Releases+"/download/v99.1.2/PC-G850-Emulator-99.1.2-win-x64-setup.exe","sha256:"+hash.ToUpperInvariant()),
+                    Asset("PC-G850-Emulator-99.1.2-linux-x64.tar.gz",UpdateCheck.Releases+"/download/v99.1.2/PC-G850-Emulator-99.1.2-linux-x64.tar.gz",""),
+                    Asset("evil-win-x64-setup.exe","https://example.com/evil-win-x64-setup.exe","sha256:"+hash),
+                    Asset("dots-win-x64-setup.exe",UpdateCheck.Releases+"/download/../../../../other/repo/releases/download/x/dots-win-x64-setup.exe","sha256:"+hash))+"]}";
+                var r=UpdateCheck.Parse(withFiles)!;
+                Check("Update: release files of this repository only, with their SHA-256",r.Files is {Count:2} && r.File(UpdateCheck.WindowsSetup) is {Sha256:var setupSha,Size:5} && setupSha==hash && r.File(UpdateCheck.LinuxArchive)?.Sha256 is null,string.Join(", ",r.Files?.Select(f=>f.Url)??[]));
+                // A tag that is not a plain version is not taken: it also names the install.sh fetched.
+                // ただの版でないタグは取らない（取ってくる install.sh の名前にもなる）。
+                Check("Update: a tag with a path in it is not taken",UpdateCheck.Parse(Answer("v1.2.3/../../main")) is null);
+                string sums=$"{hash} *PC-G850-Emulator-99.1.2-win-x64.zip\n{new string('b',64)} *PC-G850-Emulator-99.1.2-linux-x64.tar.gz\n";
+                Check("Update: the SHA-256 list is read",UpdateCheck.HashIn("PC-G850-Emulator-99.1.2-linux-x64.tar.gz",sums)==new string('b',64) && UpdateCheck.HashIn("other.zip",sums) is null);
+                // A download is kept only when its size and SHA-256 match.
+                // ダウンロードは、大きさと SHA-256 が合うときだけ残す。
+                string folder=Path.Combine(scratch,"update");Directory.CreateDirectory(folder);
+                byte[] content="hello"u8.ToArray();string good=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content)).ToLowerInvariant();
+                string target=Path.Combine(folder,"x.bin");
+                await UpdateCheck.SaveVerified(new MemoryStream(content),content.Length,good,target,null,CancellationToken.None);
+                Check("Update: a matching download is kept",File.Exists(target) && File.ReadAllBytes(target).SequenceEqual(content));
+                foreach(var (size,sha) in new[]{(5L,new string('0',64)),(6L,good)}) {
+                    string bad=Path.Combine(folder,"bad.bin");bool refused=false;
+                    try{await UpdateCheck.SaveVerified(new MemoryStream(content),size,sha,bad,null,CancellationToken.None);}
+                    catch(InvalidDataException){refused=true;}
+                    Check($"Update: a download that does not match is refused and removed (size {size})",refused && !File.Exists(bad) && !File.Exists(bad+".part"));
+                }
+                // Installer only for the installed copy that is this program (Windows); a source build never updates itself.
+                // インストーラーは、このプログラムであるインストール版だけ（Windows）。ソースからのビルドは自分で更新しない。
+                string copy=Path.Combine(folder,"program");Directory.CreateDirectory(copy);
+                var zipWay=UpdateCheck.Way(r,copy,copy);
+                File.WriteAllText(Path.Combine(copy,AppFolders.Marker),"");
+                if(OperatingSystem.IsWindows())
+                    Check("Update: the way to update (zip page, installed installer, other process or no setup page)",zipWay==UpdateWay.Page && UpdateCheck.Way(r,copy,copy)==UpdateWay.Installer && UpdateCheck.Way(r,copy,folder)==UpdateWay.Page && UpdateCheck.Way(newer!,copy,copy)==UpdateWay.Page,zipWay.ToString());
+                // A new download folder each time, for this user only, under the PC-G850's own name.
+                // ダウンロードのフォルダは毎回新しく、このユーザーだけのもの。名前は PC-G850 のもの。
+                string made=UpdateCheck.NewDownloadFolder();
+                Check("Update: download folder",Path.GetFileName(made).StartsWith("PockeComG850-update-",StringComparison.Ordinal) && Directory.Exists(made),made);
+                try{Directory.Delete(made,true);}catch(IOException){}
+                // Skipped, it stays quiet on the next automatic check.
+                // 「通知しない」にした版は、次の自動の確認で知らせない。
+                form.TestSkipUpdate();
+                Check("Update: skipped, no longer announced",!form.TestUpdateNotice.Visible && !form.TestUpdateNotice.InMenu && form.TestCurrentSettings.SkippedUpdate=="v99.1.2");
+                form.TestShowUpdate(newer!);
+                Check("Update: a skipped version is not announced again",!form.TestUpdateNotice.Visible);
+                // A check time in the future (a clock once wrong) is dropped, or it would hold off the daily check.
+                // 未来の確認の時刻（時計が狂っていたとき）は捨てる（残すと毎日の確認が止まる）。
+                string later=Path.Combine(scratch,"settings-future.json");
+                (new HardwareSettings{UpdateCheckedAt=DateTime.UtcNow.AddYears(3)}).Save(later);
+                Check("Settings: a check time in the future is dropped",HardwareSettings.Load(later).UpdateCheckedAt==default && HardwareSettings.Load(later).CheckUpdates);
             }
 
             // Give the machine-code area back.
@@ -149,18 +315,15 @@ internal static class SmokeTest
     }
 }
 
-// `PC-G850 --manual-shots <rom> <folder> [ja|en]`: the pictures the Windows program makes for the HTML manual, made with
-// this program's windows. The pictures show what the ROM draws, so they stay in the folder given.
-// HTML のマニュアル用の画像を、このプログラムの窓で撮る（Windows 版の --manual-shots と同じ名前）。ROM が描いたものが入るので、指定したフォルダに置く。
+// `PC-G850 --manual-shots <rom> <folder> [ja|en] [Light|Dark]`: the pictures the Windows program makes for the HTML manual
+// and the README, with the same names, made with this program's windows: the main window, the LCD, the case-only and
+// screen-only views, the text I/O, display and controller windows, the right-click menu, the debugger, the BIN windows,
+// the machine-code area, the 11-pin SIO, the new-version notice and the settings. The pictures show what the ROM draws,
+// so they stay in the folder given.
+// HTML のマニュアルと README 用の画像を、このプログラムの窓で撮る（Windows 版の --manual-shots と同じ名前）。ROM が描いたものが入るので、指定したフォルダに置く。
 /// <summary>マニュアル用の画像を撮る。</summary>
 internal static class ManualShots
 {
-    /// <summary>窓の絵（見えている大きさ、画面の実際のピクセル）。</summary>
-    static RenderTargetBitmap Picture(Window w) {
-        var size=new PixelSize(Math.Max(1,(int)(w.ClientSize.Width*w.RenderScaling)),Math.Max(1,(int)(w.ClientSize.Height*w.RenderScaling)));
-        var bitmap=new RenderTargetBitmap(size,new Vector(96*w.RenderScaling,96*w.RenderScaling));
-        bitmap.Render(w);return bitmap;
-    }
     /// <summary>画像を撮る。終わったら manual-shots.txt に OK（失敗なら理由）を書き、メインウィンドウを閉じる。</summary>
     internal static async Task Run(MainWindow form,string output) {
         Directory.CreateDirectory(output);
@@ -168,50 +331,72 @@ internal static class ManualShots
         Directory.CreateDirectory(scratch);
         try {
             var core=form.TestCore;
+            form.Width=1180;form.Height=725;await Task.Delay(300);
             async Task Settle(){form.TestClearNotice();await Task.Delay(400);}
-            async Task Shot(Window w,string name){await Task.Delay(400);using var b=Picture(w);b.Save(Path.Combine(output,name+".png"),PngBitmapEncoderOptions.Default);}
+            async Task Take(TopLevel w,string name){await Task.Delay(400);using var b=Shot.Picture(w);b.Save(Path.Combine(output,name+".png"),PngBitmapEncoderOptions.Default);}
             async Task Lcd(string name) {
                 await Task.Delay(400);
-                using var whole=Picture(form);
-                double s=form.RenderScaling;var area=form.TestSurface.LcdArea;
-                var at=form.TestSurface.TranslatePoint(area.TopLeft,form)??area.TopLeft;
-                var part=new PixelRect((int)(at.X*s),(int)(at.Y*s),(int)(area.Width*s),(int)(area.Height*s)).Intersect(new PixelRect(whole.PixelSize));
-                using var crop=new RenderTargetBitmap(part.Size,new Vector(96,96));
-                using(var g=crop.CreateDrawingContext())g.DrawImage(whole,new Rect(part.X,part.Y,part.Width,part.Height),new Rect(0,0,part.Width,part.Height));
-                crop.Save(Path.Combine(output,name+".png"),PngBitmapEncoderOptions.Default);
+                using var whole=Shot.Picture(form);
+                using var part=Shot.Lcd(form,whole,1)??throw new InvalidOperationException("The LCD is not in the window.");
+                part.Save(Path.Combine(output,name+".png"),PngBitmapEncoderOptions.Default);
             }
+            // A new view takes the window manager a while (MainWindow.Settle).
+            // 表示を変えたら、ウィンドウが落ち着くまで待つ。
+            async Task View(string name){form.TestView(name);await Task.Delay(900);await Settle();}
             form.TestSettle(1.5);await Settle();
             await Lcd("lcd-memory-clear");
             form.TestTap("Y");form.TestSettle(1);
             if((core.Symbols&1)==0){form.TestTap("BASIC");form.TestSettle(1);}
             form.TestTap("CLS");form.TestSettle(0.5);
             form.TestPaste("PRINT 1+2\n");await Settle();
-            await Lcd("lcd-run");await Shot(form,"main-g850v");
+            await Lcd("lcd-run");await Take(form,"main-g850v");
+            // The case-only and screen-only views (double-click on the case), and the windows the README shows.
+            // 本体だけ・画面だけの表示（本体のダブルクリック）と、README に載せるウィンドウ。
+            await View("Body");await Take(form,"window-body");
+            await View("Screen");await Take(form,"window-screen");
+            await View("Normal");
+            var text=form.TestWindow("text");await Take(text,"text-transfer");text.Close();
+            var display=form.TestWindow("display");await Take(display,"display");display.Close();
+            var pad=form.TestWindow("controller");await Take(pad,"controller");pad.Close();
             // Machine code with a message before it, loaded and run (its entry guessed).
             // 文字列のあとにコードがある機械語を、読み込んで実行する（入口は推定）。
             byte[] code=[(byte)'H',(byte)'E',(byte)'L',(byte)'L',(byte)'O',0x21,0x00,0x01,0x06,0x05,0x11,0x00,0x00,0xcd,0xf1,0xbf,0xc9];
             string bin=Path.Combine(scratch,"hello.bin");File.WriteAllBytes(bin,code);
             form.TestTap("CLS");await form.TestLoad(bin,true,0x100);form.TestSettle(3);await Settle();
             await Lcd("lcd-machine-code");
+            // The right-click menu is a window of its own (a popup).
+            // 右クリックのメニューは、それだけのウィンドウ（ポップアップ）になる。
+            var menu=form.TestOpenMenu();await Task.Delay(300);
+            if(TopLevel.GetTopLevel(menu) is not {} popup || popup==form)throw new InvalidOperationException("The right-click menu did not open in a popup.");
+            await Take(popup,"context-menu");menu.Close();
             var debugger=(DebugWindow)form.TestWindow("debug");await Task.Delay(500);
-            debugger.Memory.Jump(0x100);debugger.Render();await Shot(debugger,"debugger");
+            debugger.Memory.Jump(0x100);debugger.Render();await Take(debugger,"debugger");
             // The files by name alone (the folder is the scratch one): no path of this PC in the pictures.
             // ファイルは名前だけで見せる（フォルダは一時フォルダ）。この PC のパスを画像に入れない。
             string here=Directory.GetCurrentDirectory();
             Directory.SetCurrentDirectory(scratch);
             try {
                 File.WriteAllBytes("PROGRAM.HEX",BinaryTransfer.Save(core,0x100,code.Length,true));
-                var load=new BinWindow(()=>core,false,0x100);load.Show(form);load.TestSet("PROGRAM.HEX","0100",true);await Shot(load,"bin-load");load.Close();
-                var save=new BinWindow(()=>core,true,0x100);save.Show(form);save.TestSet("0100.hex","0100",true,"11");await Shot(save,"bin-save");save.Close();
+                var load=new BinWindow(()=>core,false,0x100);load.Show(form);load.TestSet("PROGRAM.HEX","0100",true);await Take(load,"bin-load");load.Close();
+                var save=new BinWindow(()=>core,true,0x100);save.Show(form);save.TestSet("0100.hex","0100",true,"11");await Take(save,"bin-save");save.Close();
             } finally {Directory.SetCurrentDirectory(here);}
             debugger.Close();
-            var ml=(MachineCodeWindow)form.TestWindow("machine-code");ml.TestSet(0x400);await Shot(ml,"machine-code");ml.Close();
+            var ml=(MachineCodeWindow)form.TestWindow("machine-code");ml.TestSet(0x400);await Take(ml,"machine-code");ml.Close();
             // The SIO window after the machine has sent a line.
             form.TestSio(true);
             core.Basic.Load(core,"10 OPEN \"COM:\":PRINT #1,\"HELLO PC\":CLOSE\n");
             form.TestPaste("RUN\n");form.TestSettle(4);
-            var sio=(SioWindow)form.TestWindow("sio");await Task.Delay(300);sio.TestRefresh();await Shot(sio,"sio");sio.Close();
+            var sio=(SioWindow)form.TestWindow("sio");await Task.Delay(300);sio.TestRefresh();await Take(sio,"sio");sio.Close();
             form.TestSio(false);
+            // The new-version notice, for a release one past this one, as most see it: the installed copy, with Install.
+            // Nothing of the ROM is in it.
+            // 新しい版のお知らせ（今の版の次の版）。多くの人が見るインストール版の形（「インストール」あり）。ROM のものは写らない。
+            var next=new Version(UpdateCheck.Current.Major,UpdateCheck.Current.Minor,UpdateCheck.Current.Build+1);
+            var sample=new Release(next,"v"+next,"PC-G850 Emulator "+next,UpdateCheck.Releases,L.T("## 変更点\r\n- （リリースの本文がここに表示されます）","## Changes\r\n- (the release notes show here)"));
+            var update=new UpdateWindow(sample,UpdateWay.Installer);update.Show(form);await Take(update,"update");update.Close();
+            // The Settings window (with its Load program card).
+            // 設定のウィンドウ（プログラム読込の欄を含む）。
+            var settings=form.TestWindow("settings");await Take(settings,"settings");settings.Close();
             File.WriteAllText(Path.Combine(output,"manual-shots.txt"),"OK\n");
         } catch(Exception ex) {File.WriteAllText(Path.Combine(output,"manual-shots.txt"),ex.ToString());Environment.ExitCode=1;}
         finally {try{Directory.Delete(scratch,true);}catch(IOException){}}

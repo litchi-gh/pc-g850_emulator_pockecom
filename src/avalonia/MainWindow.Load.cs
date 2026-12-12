@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // "Load program" and "Save program", as the PC-G850 Windows program does them: the loading itself is
 // src/ui/ProgramLoader.cs, shared with the Windows program; its questions are answered here with this
-// program's windows. The system's file window has no room for the Windows program's check box "Run after
-// loading", so it is asked after.
-// 「プログラム読込」と「プログラム書出」。読み込みそのものは Windows 版と共通の src/ui/ProgramLoader.cs で、その質問にこのプログラムの窓で答える。
-// システムのファイルを選ぶ窓には Windows 版の「読み込んだら実行する」のチェックを置けないので、選んだあとで聞く。
+// program's windows. Off Windows the system's file window has no room for the check box "Run after loading",
+// so it is asked after.
+// 「プログラム読込」と「プログラム書出」。読み込みそのものは共通の src/ui/ProgramLoader.cs で、その質問にこのプログラムの窓で答える。
+// Windows 以外のファイルを選ぶ窓には「読み込んだら実行する」のチェックを置けないので、選んだあとで聞く。
 using Avalonia.Platform.Storage;
 namespace PokeCom;
 
@@ -16,6 +16,17 @@ internal sealed partial class MainWindow
     // 答えは設定に残し、ウィンドウに落としたファイルも同じにする。
     Task LoadFile()=>Try(async ()=>{
         if(core is null)throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
+        // On Windows the check box sits in the system's own file window, next to Open (src/ui/FileDialogs.cs), as before.
+        // Windows では、チェックをシステムのファイルの窓の「開く」の横に置く（src/ui/FileDialogs.cs。WinForms 版と同じ）。
+        if(OperatingSystem.IsWindows() && TryGetPlatformHandle() is {} handle) {
+            bool check=settings.LoadRun;
+            string? picked=FileDialogs.OpenWithCheck(handle.Handle,[(L.T("BASIC・機械語・C・アセンブラ・テキスト (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm)","BASIC, machine code, C, assembler and text (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm)"),"*.bas;*.txt;*.bin;*.hex;*.ihx;*.c;*.asm"),(L.T("すべてのファイル","All files"),"*.*")],
+                settings.LoadFolder,L.T("読み込んだら実行する（BASIC は RUN、機械語は CALL）","Run after loading (RUN for BASIC, CALL for machine code)"),ref check);
+            string kept=picked is null?settings.LoadFolder:Path.GetDirectoryName(picked)??"";
+            if(check!=settings.LoadRun || kept!=settings.LoadFolder){settings=settings with{LoadRun=check,LoadFolder=kept};SaveSettings();}
+            if(picked is not null)await Load(picked,check);
+            return;
+        }
         string? folder=Directory.Exists(settings.LoadFolder)?settings.LoadFolder:null;
         if(await Ui.OpenFile(this,folder,ProgramType) is not string path)return;
         bool run=await Ask.YesNo(this,L.T($"{Path.GetFileName(path)} を読み込んだあと、実行しますか？（BASIC は RUN、機械語は CALL）",$"Run {Path.GetFileName(path)} after loading it? (RUN for BASIC, CALL for machine code)"),L.T("プログラム読込","Load program"));

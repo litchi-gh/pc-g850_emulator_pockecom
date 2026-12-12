@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The hooks the Windows program gives its --shot, --smoke-test and --manual-shots (src/desktop/Program.cs, MainForm's
+// Test... members), for this window: Shot.cs and SmokeTest.cs (this folder) use them. Nothing here saves settings or state.
+// Windows 版が --shot・--smoke-test・--manual-shots に用意しているもの（src/desktop/Program.cs の MainForm の Test...）を、このウィンドウ用にした。
+// このフォルダの Shot.cs・SmokeTest.cs が使う。設定や状態は保存しない。
+using Avalonia.Controls;
+namespace PokeCom;
+
+internal sealed partial class MainWindow
+{
+    /// <summary>試験用：本体を seconds 秒分まとめて動かし、描き直す（Windows 版の TestRun）。</summary>
+    internal void TestRun(double seconds){RunCycles((int)(KeyInput<HoldBy>.CpuHz*seconds));Draw();}
+    // The sound check: frames of a 60th of a second, as the window runs them; the samples made should
+    // be 48,000 a second (more means the machine ran ahead of real time and the surplus is cut).
+    // 音の確認：1/60 秒ずつ動かし、作られたサンプル数を数える（1秒に 48,000 のはず。多ければ本体が実時間より先に進み、余りが捨てられる）。
+    /// <summary>試験用：seconds 秒分動かして、作られたサンプル数と進んだサイクル数を返す。</summary>
+    internal (long Samples,ulong Cycles) TestSound(double seconds) {
+        var core=TestCore;long samples=0;ulong start=core.Cycles;
+        // What the steps before left in the queue is not counted.
+        // 前の手順でたまった分は数えない。
+        while(Native.g850_audio(core.Handle,soundBuffer,soundBuffer.Length)>0){}
+        int count=(int)(seconds*60);
+        for(int i=0;i<count;i++){RunCycles(core.ClockHz/60);samples+=Native.g850_audio(core.Handle,soundBuffer,soundBuffer.Length);}
+        Draw();return (samples,core.Cycles-start);
+    }
+    internal void TestPressed(string key,bool down)=>surface.SetPressed(key,down);
+    internal void TestView(string name)=>SetView(Enum.Parse<WindowView>(name,true));
+    internal void TestModel(string model)=>SetAppearance(model);
+    internal void TestAfterimage(bool on)=>surface.SetAfterimage(on);
+    internal void TestResetPin()=>ResetPin();
+    internal string TestExport(string path)=>WriteProgram(path,TestCore.Basic.List(TestCore));
+    /// <summary>試験用：設定を変えて適用する（「設定」の窓の適用と同じ。試験では保存しない）。</summary>
+    internal void TestSettings(Func<HardwareSettings,HardwareSettings> edit){ReleaseKeys();ApplySettings(edit(settings));}
+    internal HardwareSettings TestCurrentSettings=>settings;
+    /// <summary>試験用：データのフォルダ。</summary>
+    internal string TestRoot=>root;
+    /// <summary>試験用：その外観のときのウィンドウのタイトル。</summary>
+    internal static string TestTitle(string model)=>TitleOf(model);
+    // The new version as an automatic check finds it (CheckForUpdate without the network): a skipped one is passed over.
+    // 自動の確認で見つけた新しい版として知らせる（CheckForUpdate のネットにつながない部分）。通知しないことにした版は知らせない。
+    /// <summary>試験用：新しい版をツールバーとメニューに知らせる。</summary>
+    internal void TestShowUpdate(Release release) {
+        if(release.Tag==settings.SkippedUpdate)return;
+        available=release;
+        if(updateNotice?.Content is StackPanel row && row.Children[1] is TextBlock label){label.Text=L.T($"新しいバージョン {release.Tag}",$"New version {release.Tag}");updateNotice.IsVisible=true;}
+    }
+    /// <summary>試験用：お知らせの「このバージョンは通知しない」（OpenUpdate の Skip のあとと同じ）。</summary>
+    internal void TestSkipUpdate() {
+        if(available is null)return;
+        settings=settings with{SkippedUpdate=available.Tag};SaveSettings();available=null;if(updateNotice is not null)updateNotice.IsVisible=false;
+    }
+    /// <summary>試験用：ツールバーのお知らせが見えているか、その文字、右クリックのメニューにあるか。</summary>
+    internal (bool Visible,string Text,bool InMenu) TestUpdateNotice=>(updateNotice?.IsVisible==true,
+        updateNotice?.Content is StackPanel row && row.Children[1] is TextBlock label?label.Text??"":"",
+        available is {} a && TestMenu().Contains(L.T($"新しいバージョン {a.Tag}",$"New version {a.Tag}")));
+    /// <summary>試験用：右クリックのメニューを作って開く（マニュアルの画像用）。</summary>
+    internal ContextMenu TestOpenMenu() {
+        var menu=surface.ContextMenu??=new ContextMenu();
+        FillMenu(menu,commands);menu.Open(surface);return menu;
+    }
+}

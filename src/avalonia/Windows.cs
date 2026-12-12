@@ -20,7 +20,10 @@ internal sealed class SettingsWindow : AppWindow
         checkUpdates=new(){Content=L.T("起動時に新しいバージョンを確認する（1日に1回）","Check for a new version at start-up (once a day)")};
     // "Load program": run after loading, and what it does for each kind (as the Windows window).
     // 「プログラム読込」：読み込んだら実行する、と種類ごとにすること（Windows 版と同じ）。
-    readonly CheckBox loadRun=new(){Content=L.T("読み込んだら実行する（ファイルを選ぶウィンドウのチェックと同じ）","Run after loading (the same as the check box in the file window)")},
+    // On Windows the same check box is in the file window; elsewhere "Load program" asks after the file is chosen.
+    // Windows ではファイルを選ぶウィンドウに同じチェックがある。ほかのシステムでは、選んだあとに聞く。
+    readonly CheckBox loadRun=new(){Content=OperatingSystem.IsWindows()?L.T("読み込んだら実行する（ファイルを選ぶウィンドウのチェックと同じ）","Run after loading (the same as the check box in the file window)")
+            :L.T("読み込んだら実行する（「プログラム読込」では、ファイルを選んだあとに聞きます）","Run after loading (\"Load program\" asks after the file is chosen)")},
         runBasic=new(){Content=L.T("BASIC は RUN する","RUN BASIC"),Margin=new(20,0,0,0)},
         callCode=new(){Content=L.T("機械語は CALL する","CALL machine code"),Margin=new(20,0,0,0)},
         askCall=new(){Content=L.T("CALL する番地が中身からの推定のときは、先に聞く","Ask first when the address to CALL is a guess from the bytes"),Margin=new(40,0,0,0)},
@@ -56,23 +59,28 @@ internal sealed class SettingsWindow : AppWindow
         loadRun.IsChecked=settings.LoadRun;runBasic.IsChecked=settings.LoadRunBasic;callCode.IsChecked=settings.LoadCallCode;askCall.IsChecked=settings.LoadAskCall;runSource.IsChecked=settings.LoadRunSource;
         void Enable(){runBasic.IsEnabled=callCode.IsEnabled=runSource.IsEnabled=loadRun.IsChecked==true;askCall.IsEnabled=loadRun.IsChecked==true && callCode.IsChecked==true;}
         loadRun.IsCheckedChanged+=(_,_)=>Enable();callCode.IsCheckedChanged+=(_,_)=>Enable();Enable();
-        body.Children.Add(Ui.CardOf(L.T("プログラム読込","Load program"),Ui.Stack(loadRun,runBasic,callCode,askCall,runSource)));
+        body.Children.Add(Ui.CardOf(L.T("プログラム読込","Load program"),Ui.Stack(loadRun,runBasic,callCode,askCall,runSource,
+            Ui.Note(L.T("ウィンドウにファイルを落としたときも同じです。","The same for a file dropped on the window."),520))));
         muted.IsChecked=settings.Muted;topMost.IsChecked=settings.TopMost;checkUpdates.IsChecked=settings.CheckUpdates;volume.Value=settings.Volume;
         body.Children.Add(Ui.CardOf(L.T("音・その他","Sound and more"),Ui.Stack(Ui.Row(Ui.Label(L.T("音量 (%)","Volume (%)"),W),volume,muted),topMost,checkUpdates)));
         var ok=Ui.Button(L.T("適用","Apply"),async ()=>{if(Apply is null || await Apply(Over))Close();},true);ok.IsDefault=true;
-        Fill(body,Ui.Footer(null,ok,Ui.Button(L.T("閉じる","Close"),Close)));
+        // Scrolled on a screen too low for it all, as the Windows program's window was.
+        // 画面に収まらないときはスクロールする（WinForms 版と同じ）。
+        Fill(body,Ui.Footer(null,ok,Ui.Button(L.T("閉じる","Close"),Close)),true);
     }
 }
 
 // Made after PockeCom_PC-E500/Emulator/src/avalonia/Windows.cs (2026-12-04): the new-version notice, as there.
 // 新しい版のお知らせは PC-E500 のものと同じ（2026-12-04）。
-/// <summary>新しい版のお知らせ（変更点、ダウンロードのページ。install.sh で入れたものはここから更新でき、.deb は更新のコマンドを見せる）。</summary>
+/// <summary>新しい版のお知らせ（変更点、ダウンロードのページ。Windows のインストール版はインストーラーを、install.sh で入れたものは install.sh を起動でき、.deb は更新のコマンドを見せる）。</summary>
 internal sealed class UpdateWindow : AppWindow
 {
     /// <summary>「この版は通知しない」を押したか。</summary>
     internal bool Skip {get;private set;}
     /// <summary>新しい版を入れ終えたか（エミュレータを起動し直す）。</summary>
     internal bool Updated {get;private set;}
+    /// <summary>新しいインストーラーを起動したか（Windows。エミュレータは状態を保存して終わる）。</summary>
+    internal bool Started {get;private set;}
     CancellationTokenSource? download;
     bool busy,installing;
     /// <summary>ウィンドウを作る。</summary>
@@ -84,6 +92,10 @@ internal sealed class UpdateWindow : AppWindow
         var notes=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,BorderThickness=new Thickness(0),Text=(release.Notes.Length>0?release.Notes:release.Name).Replace("\r\n","\n")};
         var how=Ui.Note(way switch {
             UpdateWay.Script=>L.T("「インストール」を押すと、新しいバージョンをダウンロードして、リリースのものと同じか（SHA-256）を確かめ、install.sh で今のフォルダに上書きしてから起動し直します。ROM・RAM・設定はそのまま残ります。","Install downloads the new version, checks that it is the release's own (SHA-256), puts it over this folder with install.sh and starts the emulator again. ROMs, RAM and settings stay."),
+            // The installed copy on Windows updates by running the new installer, the zip copy by unpacking over itself.
+            // Windows のインストール版は新しいインストーラーで、zip 版は上書きの展開で更新する。
+            UpdateWay.Installer=>L.T("「インストール」を押すと、新しいインストーラー（-setup.exe）をダウンロードして、リリースのものと同じか（SHA-256）を確かめてから起動します。エミュレータは状態を保存して終わります。ROM・RAM・設定はそのまま残ります。","Install downloads the new installer (-setup.exe), checks that it is the release's own (SHA-256) and starts it. The emulator saves its state and quits. ROMs, RAM and settings stay."),
+            _ when OperatingSystem.IsWindows()=>L.T("更新：エミュレータを終了して、ダウンロードした zip を今の PC-G850.exe のフォルダに上書きで展開します。ROM・RAM・設定はそのまま残ります。インストーラー版（-setup.exe）なら、次からはこの画面から更新できます。","To update: quit the emulator and unpack the downloaded zip over the folder of PC-G850.exe. ROMs, RAM and settings stay. With the installer version (-setup.exe), updates can be started from here."),
             UpdateWay.DebCommand=>L.T("更新：エミュレータを終了して、端末で次のコマンドを実行します（.deb で入れたときのもの）。ROM・RAM・設定はそのまま残ります。","To update: quit the emulator and run this command in a terminal (for a copy put in with the .deb). ROMs, RAM and settings stay."),
             _=>L.T("更新：エミュレータを終了して、ダウンロードしたものを今のフォルダに上書きで展開します。ROM・RAM・設定はそのまま残ります。","To update: quit the emulator and unpack the download over its folder. ROMs, RAM and settings stay.")});
         how.Margin=new Thickness(0,8,0,0);
@@ -112,6 +124,25 @@ internal sealed class UpdateWindow : AppWindow
                 } finally {
                     download.Dispose();download=null;busy=installing=false;
                     if(!Updated){main.Content=label;main.IsEnabled=open.IsEnabled=skip.IsEnabled=true;}
+                }
+            },true);
+        } else if(way==UpdateWay.Installer) {
+            string label=L.T("インストール","Install");
+            main=Ui.Button(label,async ()=>{
+                if(busy)return;
+                busy=true;main!.IsEnabled=open.IsEnabled=skip.IsEnabled=false;
+                download=new CancellationTokenSource();
+                // The button shows how far the download is.
+                var progress=new Progress<double>(p=>main.Content=$"{p:P0}");
+                try {
+                    await UpdateCheck.StartInstallerAsync(release,progress,download.Token);
+                    Started=true;busy=false;Close();
+                } catch(OperationCanceledException) {
+                } catch(Exception ex) {
+                    await Ask.Message(this,ex.Message);
+                } finally {
+                    download.Dispose();download=null;busy=false;
+                    if(!Started){main.Content=label;main.IsEnabled=open.IsEnabled=skip.IsEnabled=true;}
                 }
             },true);
         } else if(way==UpdateWay.DebCommand) {
@@ -168,7 +199,9 @@ internal sealed class TextWindow : AppWindow
     readonly TextBlock result=new(){FontSize=12,VerticalAlignment=VerticalAlignment.Center,Foreground=Paint.Solid(Ui.SubText)};
     internal TextWindow(Func<string> read,Func<string,string> paste) : base(L.T("LCD文字のコピー・貼り付け","LCD text copy and paste"),760,400) {
         MinWidth=600;MinHeight=320;
-        void Refresh(){text.Text=read();result.Text=L.T("画面を読み取りました。","Screen read.");}
+        // The selection is kept where it can be, as in the Windows program.
+        // 選択範囲はできるだけ保つ（WinForms 版と同じ）。
+        void Refresh(){int start=Math.Min(text.SelectionStart,text.SelectionEnd),end=Math.Max(text.SelectionStart,text.SelectionEnd);text.Text=read();int length=(text.Text??"").Length;text.SelectionStart=Math.Min(start,length);text.SelectionEnd=Math.Min(end,length);result.Text=L.T("画面を読み取りました。","Screen read.");}
         var tools=Ui.Row(Ui.Button(L.T("画面を更新","Refresh"),Refresh),Ui.Button(L.T("全選択","Select all"),()=>{text.Focus();text.SelectAll();}),
             Ui.Button(L.T("選択範囲をコピー","Copy selection"),async ()=>{
                 string value=text.SelectedText is {Length:>0} s?s:text.Text??"";

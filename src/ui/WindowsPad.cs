@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Moved from src/desktop/GamePad.cs (2026-12-12) so that every front end reads pads on Windows.
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 namespace PokeCom;
 
@@ -67,6 +69,7 @@ internal static partial class GamePad
     // winmm names nearly every pad "Microsoft PC-joystick driver"; the product's
     // own name is kept per VID and PID under MediaProperties.
     /// <summary>コントローラーの製品名（レジストリの OEMName。なければ winmm の名前）。</summary>
+    [SupportedOSPlatform("windows")]
     static string ProductName(JoyCaps caps) {
         string key=$@"System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_{caps.Mid:X4}&PID_{caps.Pid:X4}";
         foreach(var hive in new[]{Registry.CurrentUser,Registry.LocalMachine}) {
@@ -77,7 +80,8 @@ internal static partial class GamePad
     }
 
     /// <summary>今つながっているコントローラーの一覧（XInput が先）。</summary>
-    internal static List<PadDevice> Scan() {
+    [SupportedOSPlatform("windows")]
+    static List<PadDevice> ScanWindows() {
         var list=new List<PadDevice>();
         for(int i=0;i<4;i++) {
             try {if(XInputGetState(i,out _)==0)list.Add(new($"xinput:{i}",L.T($"Xbox 系コントローラー {i+1}（XInput）",$"Xbox-style controller {i+1} (XInput)"),PadKind.XInput,i));}
@@ -110,7 +114,8 @@ internal static partial class GamePad
     /// <param name="pressed">押されている操作を入れる（先に空にする）</param>
     /// <param name="axes">スティックとトリガーの量を入れる（要らなければ null）</param>
     /// <returns>読めたか（外されていれば false）</returns>
-    internal static bool Read(PadDevice device,HashSet<string> pressed,PadAxes? axes=null) {
+    [SupportedOSPlatform("windows")]
+    static bool ReadWindows(PadDevice device,HashSet<string> pressed,PadAxes? axes=null) {
         pressed.Clear();axes?.Clear();
         try {
             if(device.Kind==PadKind.XInput) {

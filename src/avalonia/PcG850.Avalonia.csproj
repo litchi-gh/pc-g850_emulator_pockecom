@@ -11,6 +11,10 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Version>0.1.0</Version>
     <Product>PC-G850 Emulator (PokeComG850)</Product>
+    <!-- The exe's icon and manifest, used on Windows (the shortcuts, the installer's uninstall entry).
+         exe のアイコンとマニフェスト（Windows で使う。ショートカット、アンインストールの一覧）。 -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <!-- The core of the system built for: named by the runtime identifier, or the one building.
        作る先のシステムのコア（ランタイム識別子、なければビルドしているシステムで決める）。 -->
@@ -28,14 +32,15 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
     <!-- It only reports builds to Avalonia's makers; nothing here needs it. -->
     <PackageReference Include="Avalonia.BuildServices" Version="12.0.0" ExcludeAssets="all" PrivateAssets="all" />
+    <!-- The COM port for the 11-pin SIO (src/ui/SioComBridge.cs). 11 ピンの SIO の COM ポート。 -->
+    <PackageReference Include="System.IO.Ports" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../shared/*.cs" LinkBase="shared" />
     <Compile Include="../ui/*.cs" LinkBase="ui" />
-    <Compile Include="../desktop/AudioOutput.cs" LinkBase="desktop" />
-    <!-- The lettering pictures the Windows program draws the case with (SHARP, C-LANGUAGE, PROGRAM FILE).
-         Windows 版がケースに使う文字の絵（SHARP・C-LANGUAGE・PROGRAM FILE）。 -->
-    <EmbeddedResource Include="../desktop/Assets/*.png" LogicalName="%(Filename)%(Extension)" LinkBase="Assets" />
+    <!-- The lettering pictures the case is drawn with (SHARP, C-LANGUAGE, PROGRAM FILE).
+         ケースに使う文字の絵（SHARP・C-LANGUAGE・PROGRAM FILE）。 -->
+    <EmbeddedResource Include="../ui/Assets/*.png" LogicalName="%(Filename)%(Extension)" LinkBase="Assets" />
     <EmbeddedResource Include="pc-g850.png" LogicalName="pc-g850.png" />
     <None Include="$(CoreFile)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>

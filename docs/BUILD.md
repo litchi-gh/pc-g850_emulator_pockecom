@@ -7,11 +7,9 @@ PokeComG850 を、ソースからビルドして試し、配布物を作る手�
 ```mermaid
 %%{init: {"htmlLabels": false}}%%
 flowchart TB
-  D["src/desktop
-  Windows の画面（WinForms）"] --> U["src/ui
-  画面のある 2 つで共通の部品"]
   A["src/avalonia
-  Linux・macOS の画面（Avalonia）"] --> U
+  Windows・Linux の画面（Avalonia）"] --> U["src/ui
+  画面の部品（システムごとの部分を含む）"]
   C["src/cli
   pokecom-g850（コマンド・MCP）"] --> S
   U --> S["src/shared
@@ -24,16 +22,17 @@ flowchart TB
 |---|---|
 | `src/native/` | Z80 と本体（C++）。C の呼び出しで使う共有ライブラリにする（Windows は `g850core.dll`、Linux は `libg850core.so`、macOS は `libg850core.dylib`） |
 | `src/shared/` | コアの呼び出し（`Core.cs`）、キーの表、液晶の文字の読み取り、BASIC の読み書き、Intel HEX、フォルダ。全部のプログラムで使う |
-| `src/ui/` | 本体の配置、表示シンボル、液晶の残像とリアル表示、キー入力、設定、コントローラーの割り当て。画面のある 2 つのプログラムで使う |
-| `src/desktop/` | Windows の画面（WinForms） |
-| `src/avalonia/` | Linux・macOS の画面（Avalonia）。ボタン・メニュー・設定・デバッグ・プログラム読込などの動きは `src/desktop` に合わせている |
+| `src/ui/` | 本体の配置、表示シンボル、液晶の残像とリアル表示、キー入力、設定、コントローラーの割り当て。システムごとの部分（Windows と Linux のコントローラー、Windows の音声とファイルの窓、COM ポート）もここに置く |
+| `src/avalonia/` | Windows・Linux の画面（Avalonia）。macOS 用の画面はまだ配っていない |
 | `src/cli/` | `pokecom-g850`（コマンドラインと MCP サーバー） |
 | `tests/` | コアの試験（`test_core.cpp` ほか） |
 | `tools/` | コアのビルド・試験のスクリプト、配布物を作るスクリプト |
 | `packaging/` | 配布物に入れる説明（README.txt）、.deb の定義、Linux のアプリの一覧の項目 |
 | `third_party/` | 配布物に入れる .NET・Avalonia のライセンス |
 
-画面のある 2 つのプログラムは、ウィンドウやダイアログを別々に書いています。片方の動きを変えたら、もう片方も見てください。
+Windows の画面は、2026-12-12 まで WinForms で別に書いていました（`src/desktop`。今はなく、git の履歴にある）。コードのコメントにある `src/desktop/…` は、そこから移した元のファイルを指します。
+
+システムによって違う所は、`OperatingSystem.IsWindows()`・`IsLinux()`・`IsMacOS()` で分け、Windows と Linux だけを前提にしない書き方にしています（macOS の画面を足すとき、音声とコントローラーは `src/ui/GamePad.cs`・`src/avalonia/Sound.cs` の分かれ目に足す）。
 
 `src/avalonia` は `src/ui/GraphicLogo.cs` をそのまま使います。このファイルは GDI+ の `GraphicsPath` を使うので、`src/avalonia/LogoPath.cs` に、多角形を持つだけの同じ名前の型を置いています。
 
@@ -41,17 +40,16 @@ flowchart TB
 
 - `src/native/`：Z80 と本体（C++）。PC-G850・E200 系・G815 の液晶とポート、11 ピンの SIO の相手（sio.h）。`api.cpp` が DLL の公開 API（g850_*。pc-g850_tools の g850dbg が使うデバッグ用の g850_debug_* も）
 - `src/shared/`：DLL の呼び出し（Core.cs）、キーの表、液晶の文字の読み取り、BASIC の直接読込と書出（BasicImage.cs）、Intel HEX（IntelHex.cs）、CALL する番地の推定（EntryFinder.cs）、RAM の並び（RamLayout.cs）、機械語の領域（MachineCodeArea.cs）、BIN の読み書き（BinaryTransfer.cs）、SIO の文字（SioText.cs）、フォルダ
-- `src/ui/`：本体の配置（PocketLayout.cs）、表示シンボル（LcdGlass.cs）、液晶の残像・リアル表示、キー入力、設定、プログラム読込（ProgramLoader.cs）、メモリマップの色（RamColours.cs）
-- `src/desktop/`：Windows の画面（WinForms）
-- `src/avalonia/`：Linux・macOS の画面（Avalonia）
+- `src/ui/`：本体の配置（PocketLayout.cs）、表示シンボル（LcdGlass.cs）、液晶の残像・リアル表示、キー入力、設定、プログラム読込（ProgramLoader.cs）、メモリマップの色（RamColours.cs）、コントローラー（GamePad.cs と、システムごとの WindowsPad.cs・LinuxPad.cs）、Windows の音声（AudioOutput.cs）と「読み込んだら実行する」のチェック付きのファイルの窓（FileDialogs.cs）、11 ピンの COM ポート（SioComBridge.cs）、ケースの文字の絵（Assets）
+- `src/avalonia/`：Windows・Linux の画面（Avalonia）。Windows の exe のアイコン（app.ico）とマニフェスト（app.manifest）
 - `installer/`：Windows のインストーラー（Inno Setup）。`package.ps1` が配布物の zip と一緒に作る
 - `src/cli/`：コマンドラインと MCP サーバー（`pokecom-g850`）。PC-E500 エミュレータの `src/cli` から写したもの
 - `tests/test_core.cpp`：コアの試験
 - `tests/test_e200.cpp`：E200 系・G813・G815 のコアの試験（環境変数 KIND で系統を選ぶ。`tools/build-test-e200.cmd` で作る）
 - `tests/probe_basic.cpp`：BASIC のプログラムが RAM にどう入るかを調べる試験（`tools/build-probe-basic.cmd` で作る）
 - `tests/entry_bench/`：CALL する番地の推定のベンチ（`programs/` の Z80 のプログラムを g850asm でアセンブルして測る。`dotnet run --project tests/entry_bench -c Release`）
-- `src/desktop/SmokeTest.cs`、`ManualShots.cs`：ウィンドウの試験（`--smoke-test`）とマニュアルの画像（`--manual-shots`）
-- `tools/TraceLogo/`：写真から白い印刷のロゴを取り出し、書体で文字を描く（`src/desktop/Assets` の絵を作る）
+- `src/avalonia/SmokeTest.cs`：ウィンドウの試験（`--smoke-test`）とマニュアルの画像（`--manual-shots`）。`src/avalonia/Shot.cs`：確認用の撮影モード（`--shot`）
+- `tools/TraceLogo/`：写真から白い印刷のロゴを取り出し、書体で文字を描く（`src/ui/Assets` の絵を作る）
 
 ## Windows
 
@@ -67,19 +65,19 @@ Visual Studio の C++ x64 ビルドツールと .NET 10 SDK を使います。`E
 
 | ファイル | 中身 |
 |---|---|
-| `PC-G850-Emulator-<版>-win-x64.zip` | `PC-G850.exe`、`pokecom-g850.exe`、`g850core.dll`、ライセンス、`README.txt`、`manual`（`app\manual` があれば）、空の `rom` |
+| `PC-G850-Emulator-<版>-win-x64.zip` | `PC-G850.exe`、`pokecom-g850.exe`、`g850core.dll`、Avalonia が使う `libSkiaSharp.dll`・`libHarfBuzzSharp.dll`・`av_libglesv2.dll`、ライセンス（`third_party` のもの）、`README.txt`、`manual`（`app\manual` があれば）、空の `rom` |
 | `PC-G850-Emulator-<版>-win-x64-setup.exe` | インストーラー。中身は上の zip と同じ |
 | `pokecom-g850-<版>-win-x64.zip` | コマンドラインだけ（`tools\package-pokecom-g850.ps1` だけでも作れる） |
 | `PC-G850-Emulator-<版>-win-x64-SHA256.txt` | 上の 3 つの SHA-256（`sha256sum -c` で読める形）。リリースの本文にも貼る |
 
-- 版は `src/desktop/PcG850.csproj` の `<Version>` です。
+- 版は `src/avalonia/PcG850.Avalonia.csproj` の `<Version>` です。
 - ROM、`app\state` の設定・RAM・状態は入れません。入っていれば止まります。
 - インストーラーは、配布するファイルを集めたフォルダ（zip と同じ中身）から、[Inno Setup 6](https://jrsoftware.org/isinfo.php) で作ります。定義は `installer\PockeComG850.iss` です。`ISCC.exe` は Inno Setup を入れたときの場所から探します（`winget install JRSoftware.InnoSetup`）。別の場所なら `-Iscc <パス>` で渡します。見つからなければ止まります。
 - インストーラーは、exe の横に目印のファイル `PockeComG850.installed` を置きます。エミュレータはこれでインストール版と分かり、データを `%LocalAppData%\PockeComG850` に置きます（`src/shared/AppFolders.cs`）。
 
 ### リリースする
 
-1. `src/desktop/PcG850.csproj`、`src/avalonia/PcG850.Avalonia.csproj`、`src/cli/PokeCom.Cli.csproj` の `<Version>` をそろえて上げます。`docs/CHANGELOG.md` と `docs/CHANGELOG_en.md` の「未リリース」の見出しを、版と日付（例「0.2.0（2026-12-20）」）に変えます。
+1. `src/avalonia/PcG850.Avalonia.csproj` と `src/cli/PokeCom.Cli.csproj` の `<Version>` をそろえて上げます。`docs/CHANGELOG.md` と `docs/CHANGELOG_en.md` の「未リリース」の見出しを、版と日付（例「0.2.0（2026-12-20）」）に変えます。
 2. `package.ps1`（Windows）と `tools/package-linux.sh`（Linux）で配布物を作ります。macOS の `pokecom-g850` は、GitHub の Actions の「macOS command line」（`.github/workflows/macos-cli.yml`）を手で動かして作り、できたもの（Artifacts）を取ってきます。
 3. [GitHub のリポジトリ](https://github.com/litchi-gh/pc-g850_emulator_pockecom)で、タグ `v<版>`（例 `v0.1.0`）のリリースを作り、`dist` の `-setup.exe`、`-win-x64.zip`、`pokecom-g850-…-win-x64.zip`、`-SHA256.txt`、`-linux-x64.tar.gz`、`.deb`、macOS の `pokecom-g850-…-osx-arm64.tar.gz`・`-osx-x64.tar.gz` を付けます。`-SHA256.txt` は全部のファイルの SHA-256 を 1 つにまとめたものにし（Linux の更新もここから探すため）、同じ内容を「## SHA-256」の節としてリリースの本文に貼ります。
 
@@ -101,7 +99,7 @@ sh tools/package-linux.sh                 # dist/ に tar.gz と .deb
 
 - `tools/test-native.sh` は、引数の ROM か、`app/rom` の名前に `G850` を含む ROM で試します。ROM がなければ試験を飛ばします。`dotnet build src/cli -c Release` のあとなら、`pokecom-g850 exec 'PRINT 1+2'` の答えが `3.` になるかも確かめます。
 - 開発中の `PC-G850` は、上のフォルダをたどって `app/rom` を探し、そこをデータのフォルダにします（Windows 版と同じ）。
-- 画面のあるもので、Windows 版と同じ `--smoke-test` が使えます。結果は指定したフォルダの `smoke-result.txt` に書き、失敗があれば終了コード 1 です。ROM が描いたものを含むので、一時フォルダに書きます。`--manual-shots <ROM> <フォルダ> [ja|en]` は、マニュアル用の画像を撮ります。
+- 画面のあるもので、Windows 版と同じ `--smoke-test` が使えます（同じプログラムなので、Windows だけの項目のほかは同じ試験）。結果は指定したフォルダの `smoke-result.txt` に書き、失敗があれば終了コード 1 です。ROM が描いたものを含むので、一時フォルダに書きます。`--manual-shots <ROM> <フォルダ> [ja|en] [Light|Dark]` は、マニュアル用の画像を撮ります。
 
   ```sh
   src/avalonia/bin/Release/net10.0/PC-G850 --smoke-test app/rom/PC-G850V.ROM /tmp/pcg850-smoke
@@ -112,7 +110,7 @@ sh tools/package-linux.sh                 # dist/ に tar.gz と .deb
 
 ## macOS
 
-macOS 用は、コマンドラインの `pokecom-g850` だけを作ります（PC-E500 エミュレータと同じ）。Xcode のコマンドラインツールと .NET 10 SDK を使います。**Mac の実機ではまだ試していません。**
+macOS 用は、コマンドラインの `pokecom-g850` だけを作ります（PC-E500 エミュレータと同じ）。画面のあるもの（`src/avalonia`）は macOS でもビルドできる作りですが、音声とコントローラーの読み取り、`.app` の形にすることがまだなので、配っていません。Xcode のコマンドラインツールと .NET 10 SDK を使います。**Mac の実機ではまだ試していません。**
 
 ```sh
 sh tools/package-macos.sh

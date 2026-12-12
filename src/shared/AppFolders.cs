@@ -21,7 +21,7 @@ internal static class AppFolders
     internal static bool Installed=>IsInstalled(AppContext.BaseDirectory);
     /// <summary>フォルダに目印のファイルがあるか。</summary>
     internal static bool IsInstalled(string programFolder)=>File.Exists(Path.Combine(programFolder,Marker));
-    // A development build runs from src/desktop/bin, so it walks up to the
+    // A development build runs from src/avalonia/bin, so it walks up to the
     // folder that holds rom/ - or the app/ folder that does.
     /// <summary>プログラムのフォルダ（manual がある）。インストール版は exe のフォルダ、それ以外は rom フォルダを持つフォルダか app フォルダ。</summary>
     internal static string Program() {
