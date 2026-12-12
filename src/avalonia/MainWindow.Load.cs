@@ -37,7 +37,7 @@ internal sealed partial class MainWindow
     // UTF-8（BOM なし）、行の終わりは CR LF。「プログラム読込」で読み直すと同じバイトになる。
     /// <summary>BASIC のプログラムのテキストをファイルに書き、知らせるメッセージを返す。</summary>
     static string WriteProgram(string path,(string Text,int Lines,int Unknown) listing) {
-        File.WriteAllText(path,listing.Text,new System.Text.UTF8Encoding(false));
+        AtomicFile.Write(path,new System.Text.UTF8Encoding(false).GetBytes(listing.Text));
         string done=L.T($"BASIC のプログラム {listing.Lines} 行を {Path.GetFileName(path)} に書き出しました。",$"Saved {listing.Lines} lines of the BASIC program to {Path.GetFileName(path)}.");
         return listing.Unknown==0?done:done+L.T($" PC の文字にない {listing.Unknown} 文字は「?」にしました。",$" {listing.Unknown} characters with no PC character became '?'.");
     }

@@ -4,7 +4,7 @@ Every command of [Chapter 11](11_CLI.md). `pokecom-g850 help <command>` shows th
 
 - `<...>` is required and `[...]` may be left out. Arguments that can be written without a name can also be written as `--name value`.
 - A number in brackets is the value when left out. Seconds are the emulator's own time.
-- Addresses and byte counts are hex (`100`, `&H100`, `0x100`, `$100`, `100H`).
+- Addresses and byte counts are hex (`100`, `&H100`, `0x100`, `$100`, `100H`). Only the byte count of `memory` is decimal.
 
 ## Options for every command
 
@@ -361,7 +361,7 @@ Shows memory as the CPU sees it, in hex (RAM 0000-7FFF, ROM above).
 | Argument | What it is |
 |---|---|
 | `address` | The first address (hex) |
-| `length` | Bytes, up to 4096 (64) |
+| `length` | Bytes (decimal), up to 4096 (64) |
 
 ### poke
 

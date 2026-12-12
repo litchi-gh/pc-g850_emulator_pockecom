@@ -31,7 +31,10 @@ internal static class Mcp
             try {
                 if(!o.TryGetPropertyValue("id",out id) || id is null)continue;
                 Send(output,Answer(ops,o,id.DeepClone()));
-            } catch(ArgumentException e) {Send(output,Error(null,-32600,"Invalid request: "+e.Message));}
+            }
+            // InvalidOperationException: a lone UTF-16 surrogate (\ud800) in the id, the method or a name cannot be read as text.
+            // InvalidOperationException は、id・method・名前にある片割れのサロゲート（\ud800）を文字にできないとき。
+            catch(Exception e) when (e is ArgumentException or InvalidOperationException or JsonException or FormatException) {Send(output,Error(null,-32600,"Invalid request: "+e.Message));}
         }
         return 0;
     }

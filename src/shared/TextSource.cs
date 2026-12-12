@@ -23,6 +23,10 @@ internal static class TextSource
     /// <summary>TEXT・RAM ディスク・BASIC の場所を指すポインタ（解析資料 20 章 §20.1）。</summary>
     const int FileTop=0x7ffe,DataTop=0x77b9,TextTop=0x7973,TextEnd=0x7975,BasicStart=0x79e1,BasicEnd=0x79e3,VariableBottom=0x79fc,Step=0x78e3;
     static readonly int[] Moved=[FileTop,DataTop,TextTop,TextEnd,BasicStart,BasicEnd];
+    // Only the PC-G850 family has the RAM disk and the data-file pointer at 77B9h: on the E200, G802, G813 and
+    // G815 TEXT starts right at the user area's end, and 77B9h holds something else.
+    // RAM ディスクと 77B9h のポインタは PC-G850 系だけ。ほかの機種では TEXT がユーザー領域の終わりのすぐ上から始まり、77B9h は別のもの。
+    static int[] MovedOf(Core core)=>core.Family==PocketLayout.Family.G850?Moved:[FileTop,TextTop,TextEnd,BasicStart,BasicEnd];
     const byte ProgramFile=0xfb;
     const int Header=34,MaxLineNumber=65279,MaxLineLength=254;
 
@@ -146,13 +150,14 @@ internal static class TextSource
     // ---- RAM ----
     static int Word(Core core,int at){var b=core.Dump(at,2);return b[0]|b[1]<<8;}
     sealed record Layout(int FileTop,int DataTop,int TextTop,int TextEnd,int BasicStart,int BasicEnd,int Variables) {
-        internal bool Sane=>FileTop>=0x100 && FileTop<DataTop && DataTop<=TextTop && TextTop<TextEnd && TextEnd<BasicStart && BasicStart<BasicEnd && BasicEnd<Variables && Variables<=0x7800;
+        internal bool Sane=>FileTop>=0x100 && FileTop<=DataTop && DataTop<=TextTop && TextTop<TextEnd && TextEnd<BasicStart && BasicStart<BasicEnd && BasicEnd<Variables && Variables<=0x7800;
         internal int Free=>Variables-BasicEnd-1;
     }
-    static Layout Read(Core core)=>new(Word(core,FileTop),Word(core,DataTop),Word(core,TextTop),Word(core,TextEnd),Word(core,BasicStart),Word(core,BasicEnd),Word(core,VariableBottom));
+    static Layout Read(Core core)=>new(Word(core,FileTop),core.Family==PocketLayout.Family.G850?Word(core,DataTop):Word(core,TextTop),Word(core,TextTop),Word(core,TextEnd),Word(core,BasicStart),Word(core,BasicEnd),Word(core,VariableBottom));
     /// <summary>RAM ディスクのプログラムファイル（番地、名前、長さ）。</summary>
     static List<(int Address,byte[] Name,int Length)> Files(Core core) {
         var r=Read(core);var files=new List<(int,byte[],int)>();
+        if(core.Family!=PocketLayout.Family.G850)return files;
         int at=r.FileTop+Word(core,r.FileTop+0x12);
         while(at<r.DataTop && files.Count<255) {
             var head=core.Dump(at,0x13);int length=head[0x11]|head[0x12]<<8;
@@ -171,7 +176,7 @@ internal static class TextSource
         if(delta>0 && r.BasicEnd+delta>=r.Variables)throw new InvalidDataException(L.T($"空きが足りません（{delta} バイト必要、空き {r.Free} バイト）。",$"Not enough free memory ({delta} bytes needed, {r.Free} free)."));
         var moving=core.Dump(from,r.BasicEnd-from+1);
         core.Write(from+delta,moving);
-        foreach(int p in Moved) {
+        foreach(int p in MovedOf(core)) {
             int v=Word(core,p);
             int now=delta>0?(v>=at?v+delta:v):(v>=from?v+delta:v>=at?at:v);
             if(now!=v)core.Write(p,[(byte)now,(byte)(now>>8)]);
@@ -181,7 +186,7 @@ internal static class TextSource
         int length=Header+lines.Length;
         var old=Files(core).FirstOrDefault(f=>f.Name.AsSpan().SequenceEqual(name));
         int address;
-        if(old.Name is not null){address=old.Address;Shift(core,address+old.Length,length-old.Length);}
+        if(old.Name is not null){address=old.Address;Shift(core,address+Math.Min(old.Length,length),length-old.Length);}
         else{address=Read(core).DataTop;Shift(core,address,length);}
         var head=new byte[Header];head[0]=ProgramFile;name.CopyTo(head,1);head[0x11]=(byte)length;head[0x12]=(byte)(length>>8);
         core.Write(address,head);
@@ -198,6 +203,8 @@ internal static class TextSource
     /// <exception cref="InvalidDataException">形が違う、空きが足りない、RAM が初期化されていない</exception>
     internal static string Load(Core core,string path) {
         var (main,includes,notes)=Program(path);
+        if(includes.Count>0 && core.Family!=PocketLayout.Family.G850)throw new InvalidDataException(L.T($"この機種には RAM ディスクがないので、#include のファイル（{string.Join("、",includes.Select(s=>Path.GetFileName(s.Path)))}）は入れられません。",
+            $"This model has no RAM disk: the #include files ({string.Join(", ",includes.Select(s=>Path.GetFileName(s.Path)))}) cannot be put on it."));
         var r=Read(core);
         if(!r.Sane)throw new InvalidDataException(L.T("RAM の中の TEXT や RAM ディスクの場所が分かりません（RAM が初期化されていないようです）。","The TEXT area and the RAM disk were not found (RAM does not seem to be set up)."));
         int step=Word(core,Step);if(step==0)step=10;

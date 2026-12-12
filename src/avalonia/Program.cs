@@ -46,10 +46,15 @@ internal static class Program
         string folder=Path.Combine(data,"state"),path=Path.Combine(folder,"running.lock");
         var until=DateTime.UtcNow+wait;
         while(true) {
-            try {Directory.CreateDirectory(folder);return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
-            // A folder this user cannot write starts without the lock.
-            // 書けないフォルダは、ロックなしで起動する。
+            // A folder that cannot be made or written (read-only, a file named state) starts without the lock:
+            // AppFolders.Prepare then says why. Only a lock file that is there and held is another copy running.
+            // 作れない・書けないフォルダ（読み取り専用、state という名前のファイルがある）はロックなしで起動し、わけは
+            // AppFolders.Prepare が出す。ほかが動いているのは、ロックのファイルがあって開けないときだけ。
+            try {Directory.CreateDirectory(folder);}
+            catch(Exception e) when (e is IOException or UnauthorizedAccessException) {return new Unlocked();}
+            try {return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
             catch(UnauthorizedAccessException) {return new Unlocked();}
+            catch(IOException) when(!File.Exists(path)) {return new Unlocked();}
             catch(IOException) when(DateTime.UtcNow<until) {Thread.Sleep(200);}
             catch(IOException) {return null;}
         }
@@ -86,10 +91,18 @@ internal sealed class App : Application
     public override void OnFrameworkInitializationCompleted() {
         if(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
             if(Program.Busy)L.Set(L.Default);
-            desktop.MainWindow=Program.Busy
-                ?new Avalonia.Controls.Window{Title="PC-G850",SizeToContent=Avalonia.Controls.SizeToContent.WidthAndHeight,CanResize=false,
-                    Content=new Avalonia.Controls.TextBlock{Text=Program.AlreadyRunning,Margin=new Thickness(24),MaxWidth=460,TextWrapping=Avalonia.Media.TextWrapping.Wrap}}
-                :new MainWindow(Program.Args);
+            // A data folder that cannot be made or written says so in a window, instead of ending with nothing shown.
+            // データのフォルダを作れない・書けないときは、何も出さずに終わらず、ウィンドウで知らせる。
+            string? notice=Program.Busy?Program.AlreadyRunning:null;
+            Avalonia.Controls.Window? main=null;
+            if(notice is null)
+                try {main=new MainWindow(Program.Args);}
+                catch(AppFolders.Unwritable ex) {L.Set(L.Default);notice=ex.Message;Environment.ExitCode=1;}
+            // The lifetime sets Environment.ExitCode to its own code (0) on the way out: a test's failure is passed on.
+            // ライフタイムは終わるときに Environment.ExitCode を自分のコード（0）にする。試験の失敗はここで引き継ぐ。
+            desktop.Exit+=(_,e)=>{if(e.ApplicationExitCode==0)e.ApplicationExitCode=Environment.ExitCode;};
+            desktop.MainWindow=main ?? new Avalonia.Controls.Window{Title="PC-G850",SizeToContent=Avalonia.Controls.SizeToContent.WidthAndHeight,CanResize=false,
+                    Content=new Avalonia.Controls.TextBlock{Text=notice,Margin=new Thickness(24),MaxWidth=460,TextWrapping=Avalonia.Media.TextWrapping.Wrap}};
         }
         base.OnFrameworkInitializationCompleted();
     }

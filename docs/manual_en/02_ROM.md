@@ -18,7 +18,7 @@
 | PC-G850 | 18 banks | 8MHz | 144×48 dots and 17 symbols |
 | PC-G850S | 19 banks | 8MHz | The same |
 | PC-G850V, PC-G850VS | 22 banks | 8MHz | The same |
-| PC-E200, PC-E220 | 8 banks | 4MHz | 24 characters × 4 lines, with gaps between the character cells |
+| PC-E200, PC-E220 | 5 banks (PC-E200), 8 banks (PC-E220) | 4MHz | 24 characters × 4 lines, with gaps between the character cells |
 | PC-G802, PC-G813 | 16 banks | 4MHz | 24 characters × 4 lines, with gaps between the character cells |
 | PC-G815 | 16 banks | 4MHz | 144×32 dots with no gaps |
 
@@ -31,6 +31,25 @@ Every model has 32KB of RAM. The ROM's family and its number of banks show in th
 - The extension is `.rom` or `.bin` (Open ROM also offers "All files").
 
 A file in another format brings up "Choose a PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM image (16KB pages in order, optionally with the 64-byte RAM image in front)."
+
+### A ROM split into banks (as g800 keeps it)
+
+The files of one bank each, as g800 uses them, work as they are. Put them in the `rom` folder, and at start-up the banks are joined into `joined.rom` in the same folder, which is opened.
+
+| Files | What they hold |
+|---|---|
+| `rom00.txt`, `rom01.txt`, … (`.ihx` and `.hex` too) | One bank each (16KB) in Intel HEX, numbered in two hex digits (as g800; dumped with the monitor's `W`) |
+| `rom00-c000.ihx` to `rom00-f000.ihx`, … | Dumped 4KB at a time on a machine with 8KB of RAM (as [readrom](https://github.com/fu-sen/readrom) does). The four make one bank, with no need for hexfile_merger |
+| `rom00.bin`, `rom01.bin`, … | One bank each (16KB) in binary |
+| `bank0.bin`, `bank1.bin`, … | One bank each (16KB) in binary, numbered in decimal |
+| `base.txt` (`.ihx`, `.hex`, `.bin` too; may be left out) | The 64-byte RAM image (the monitor's `W0,3F`), put in front of `joined.rom` |
+
+Intel HEX is read from the `:` of each line on (a line number or the like may come in front).
+
+- The banks start at 0 with none missing, and there are 5, 8, 16, 18, 19 or 22 of them (the table in [Supported ROMs](#supported-roms)). When one is missing or of the wrong size, the reason is shown and nothing opens.
+- The bank files themselves are not taken as ROMs. `joined.rom` is made again at every start (not written when it is the same).
+- Choosing a bank file (`rom00.txt` and so on) with Open ROM opens the `joined.rom` of its folder too; so does `--rom` on the command line.
+- To use `joined.rom` under another name (`PC-G850V.ROM` and so on), move the bank files out of the `rom` folder.
 
 ## The ROM opened at start-up
 

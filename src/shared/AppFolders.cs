@@ -49,10 +49,17 @@ internal static class AppFolders
     // at once, so that the rom folder is there to put a ROM in.
     /// <summary>データのフォルダと、その中の rom・ram・drive-x・state を作る（なければ）。</summary>
     /// <returns>データのフォルダ</returns>
+    /// <exception cref="Unwritable">作れない・書けない</exception>
     internal static string Prepare(string data) {
-        foreach(var folder in Folders)Directory.CreateDirectory(Path.Combine(data,folder));
+        try {foreach(var folder in Folders)Directory.CreateDirectory(Path.Combine(data,folder));}
+        catch(Exception e) when (e is IOException or UnauthorizedAccessException) {
+            throw new Unwritable(L.T($"データのフォルダを作れません: {data}\n{e.Message}\n\nzip・tar.gz の版は、プログラムのフォルダに rom・state のフォルダを作ります。その版なら、書ける場所（ドキュメントやデスクトップなど）にプログラムを置いてください。",
+                $"The data folder cannot be made: {data}\n{e.Message}\n\nThe zip and tar.gz copies keep their rom and state folders in the program's folder: put such a copy where you can write (Documents, the desktop and so on)."),e);
+        }
         return data;
     }
+    /// <summary>データのフォルダを作れない・書けない。</summary>
+    internal sealed class Unwritable(string message,Exception inner) : IOException(message,inner);
     // For the Start menu's "data folder" shortcut and the installer's last page:
     // the folder of whoever runs it, even when installed for all users.
     /// <summary>データのフォルダ（または、その中の rom などのフォルダ）をエクスプローラーで開く。</summary>

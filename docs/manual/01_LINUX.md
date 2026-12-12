@@ -8,7 +8,7 @@ Linux では、Windows 版と同じ画面・同じ操作のエミュレータ（
 
 | 項目 | 内容 |
 |---|---|
-| OS | Ubuntu（x86-64）。確かめたのは WSL の Ubuntu 26.04 |
+| OS | Ubuntu 24.04 以降（x86-64）。それより古いもの（22.04 など）では、エミュレータの中核が要る glibc がなく、ROM を開けません。確かめたのは WSL の Ubuntu 26.04 |
 | .NET | 配布物に入っているので、入れなくてかまいません |
 | ライブラリ | X11 の `libICE.so.6` と `libSM.so.6` が要ります。WSL の Ubuntu 26.04 には入っておらず、ないと `PC-G850` は起動しません。`sudo apt install libice6 libsm6` で入れます（`pokecom-g850` には要りません） |
 | フォント | 日本語の表示に、日本語のフォント（Noto Sans CJK JP か IPA ゴシック）を使います。ないと、日本語が「□」になります |

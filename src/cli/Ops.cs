@@ -166,7 +166,7 @@ internal sealed class Ops : IDisposable
         Line("Emulated time",$"{c.Cycles/(double)c.ClockHz:0.0} s");
         return b.ToString().TrimEnd('\n');
     }
-    static void Save(string path,byte[] data)=>File.WriteAllBytes(path,data);
+    static void Save(string path,byte[] data)=>AtomicFile.Write(path,data);
     string Ran(Session s,EntryFinder.Entry e,int? given,string said,double seconds,out Reply? reply) {
         reply=null;
         int? call=given ?? (e.Sure?e.Address:null);
@@ -233,6 +233,9 @@ internal sealed class Ops : IDisposable
             // PC の文字にない字（グラフィック、制御コード）は「?」になる。読み直すと違うプログラムになるので、そう知らせる。
             string lost=unknown==0?"":L.T($"\n注意: PC の文字にない {unknown} 文字を「?」にしました（読み直すと元のプログラムとは違います）。",$"\nNote: {unknown} characters with no PC character became '?' (loading it back gives a different program).");
             if(v.Text("to") is not string to)return new((text.Length>0?text:L.T("（プログラムはありません）","(no program)"))+lost,false);
+            // No program: the file is left as it is (each command starts a new machine, so without --state there is none).
+            // プログラムがないときはファイルをそのままにする（コマンドごとに本体は新しく、--state がなければ空なので）。
+            if(text.Length==0)return new(L.T($"プログラムがないので {to} に書きませんでした（続きの本体は --state で渡します）。",$"There is no program, so {to} was not written (pass the machine on with --state)."),false,1);
             Save(to,Encoding.UTF8.GetBytes(text.Replace("\n","\r\n")+"\r\n"));return new(L.T("保存しました: ","Saved ")+to+lost,false);
         }),
         new("exec","Runs one line of BASIC at the RUN prompt (PRINT 12*34, RUN ...; LIST is for PRO mode), stopping a program that is running.",[F("line",Kind.Text,"The line, without ENTER",true,1),Seconds("Emulated seconds to wait for it to end (60)")],v=>

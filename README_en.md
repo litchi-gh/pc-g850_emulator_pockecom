@@ -12,7 +12,7 @@ ROMs of the PC-E200 family (PC-E200, E220, G802), the PC-G813 and the PC-G815 ru
 | Model | ROM | CPU (Z80) clock | LCD |
 |---|---|---|---|
 | PC-G850, G850S, G850V, G850VS | 288KB to 352KB (18 to 22 banks) | 8MHz | 144×48 dots and 17 symbols |
-| PC-E200, E220, G802, G813 | 128KB, 256KB (8, 16 banks) | 4MHz | 24 characters × 4 lines, with gaps between the character cells |
+| PC-E200, E220, G802, G813 | 80KB, 128KB, 256KB (5, 8, 16 banks) | 4MHz | 24 characters × 4 lines, with gaps between the character cells |
 | PC-G815 | 256KB (16 banks) | 4MHz | 144×32 dots with no gaps |
 
 **No ROM is included.** Dump it from your own machine and put it in the `rom` folder of the data folder (see [ROM](#rom) below).
@@ -137,7 +137,7 @@ Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the
 - Run after loading: the check box of the file chooser types RUN for BASIC and CALL for machine code, compiles and runs the machine's C and assembles an assembler source (each kind chosen in Settings). The address to CALL is the start address of the Intel HEX, the one `CALL &H…` into its range in the BASIC program when there is one, or else an address guessed from its contents (chosen by following the Z80 instructions; you are asked before it is run)
 - Save program: saves the BASIC program in RAM as text with line numbers (UTF-8). Loaded back with Load program, the RAM is the same
 - Debug: the Z80's registers, flags and stack, a memory map of the RAM (machine-code area, files, TEXT, BASIC, free, variables, work area), viewing and changing the 64KB of memory (RAM only), loading and saving BIN and Intel HEX
-- The 11-pin SIO: plugs a PC into the 11 pins and exchanges with TEXT's Sio Save and Load, the monitor's R and W, and `PRINT #` and `INPUT #` after `OPEN "COM:"`. A COM port of the PC can take its place, to exchange with a real machine (the window with the PC-G850 series only; the command line and MCP with the PC-E200 family and the PC-G815 too)
+- The 11-pin SIO: plugs a PC into the 11 pins and exchanges with TEXT's Sio Save and Load, the monitor's R and W, and `PRINT #` and `INPUT #` after `OPEN "COM:"`. A COM port of the PC can take its place, to exchange with a real machine (with PC-E200 family, PC-G813 and PC-G815 ROMs too)
 - Controllers (gamepads), speed 0.5 to 4 times, Case only and Screen only windows, Japanese and English, light and dark
 
 - The command line and MCP: `app\pokecom-g850.exe` runs the machine with no window ("The command line and MCP" below)
@@ -190,8 +190,9 @@ The PC-G801, G803, G805, G811, G820 and G830 have no ROM, so their cases are dra
 
 **ROM images are not included.** Dump the ROM from your own machine and put it in the data folder's `rom` (beside `PC-G850.exe` with the zip or a build, `%LocalAppData%\PockeComG850\rom` when installed).
 At start-up the ROM last opened with Open ROM is opened. Without it, of the `.rom` and `.bin` files in `app\rom`, the first of `PC-G850VS.ROM`, `PC-G850V.ROM`, `PC-G850S.ROM` and `PC-G850.ROM` (the newest model first) is opened, else the first by name in character-code order (the command line and the VS Code extension pick in the same order).
-The format is the 16KB banks in order (18 banks on the PC-G850, 19 on the PC-G850S, 22 on the PC-G850V and G850VS, 8 on the PC-E200 and E220, 16 on the PC-G802, G813 and G815).
+The format is the 16KB banks in order (18 banks on the PC-G850, 19 on the PC-G850S, 22 on the PC-G850V and G850VS, 5 on the PC-E200, 8 on the PC-E220, 16 on the PC-G802, G813 and G815).
 g800's 64-byte RAM image (base.bin) may come in front. On the G850 series it is skipped, and the ROM's start-up code makes the start of RAM. On the E200 family, the G813 and the G815 it is copied to the start of RAM at every start, as g800 does (without it, the same values as g800's are copied).
+g800's files of one bank each (`rom00.txt`, `rom01.txt`, … or `.ihx`, `.bin`) are joined into one at start-up when put in the `rom` folder ([chapter 2](docs/manual_en/02_ROM.md#a-rom-split-into-banks-as-g800-keeps-it)).
 A ROM of the PC-E500 series is told to be not for this emulator.
 
 ## PC keys
@@ -200,7 +201,7 @@ A ROM of the PC-E500 series is told to be not for this emulator.
 |---|---|
 | Letters, digits, symbols | That key (symbols are sent with SHIFT) |
 | Enter, BackSpace, Insert, Tab, arrows | ↵, BS, INS, TAB, cursor keys |
-| Delete | DEL (SHIFT+BS) |
+| Delete | DEL (SHIFT+INS; on the PC-E220 the key at CONST's place) |
 | Esc | ON (BREAK) |
 | F1 / F2 | BASIC / TEXT |
 | F3, Home | CLS |
@@ -255,6 +256,7 @@ The steps are run:seconds, tap:key, type:text, press:key, model:case, real, save
 | [docs/manual_en/README.md](docs/manual_en/README.md) | The manual's contents (Windows, Linux, macOS, using it, the command line, MCP, troubleshooting, the 11-pin SIO) |
 | [app/manual/index_en.html](app/manual/index_en.html) | The manual with pictures (Help on the toolbar opens it) |
 | [docs/BUILD.md](docs/BUILD.md) | Building, testing, making the packages, and how the code is laid out (in Japanese) |
+| [docs/CHANGELOG_en.md](docs/CHANGELOG_en.md) | What changed in each version |
 
 ## Licence
 

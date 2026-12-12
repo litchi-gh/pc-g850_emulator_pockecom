@@ -21,10 +21,12 @@ internal sealed record Region(int Start,int End,RegionKind Kind,string Name)
 // 32KB の RAM の並びを本体から読む（解析資料 3 章、10 章、20 章）。下から、見出し（RST・割り込み）、[7FFEh] までの機械語の領域、
 // ファイル（25 バイトの見出しと、34 バイトの見出しの付いたファイル）、[7973h]〜[7975h] の TEXT、[79E1h]〜[79E3h] の BASIC、空き、
 // [79FCh]〜76FFh の変数、7700h からの ROM のワーク（7800h〜78CFh が変数 A〜Z、スタックは 7FFDh から下へ最大 178 バイト）。
+// The PC-E200 series, G813 and G815 have the same pointers, with the variables up to 77FFh and the work area from 7800h
+// (MachineCodeArea). PC-E200 系・G813・G815 もポインタは同じで、変数は 77FFh まで、ワークは 7800h から（MachineCodeArea）。
 /// <summary>RAM の区画の並びを読む。</summary>
 internal static partial class RamLayout
 {
-    const int UserEnd=0x7ffe,TextStart=0x7973,TextEnd=0x7975,BasicStart=0x79e1,BasicEnd=0x79e3,VariableBottom=0x79fc,WorkStart=0x7700;
+    const int UserEnd=0x7ffe,TextStart=0x7973,TextEnd=0x7975,BasicStart=0x79e1,BasicEnd=0x79e3,VariableBottom=0x79fc;
     static int Word(byte[] ram,int at)=>ram[at]|ram[at+1]<<8;
     /// <summary>内蔵 RAM（32KB）の並び（ポインタが読めないときは「不明」の1区画にする）。</summary>
     internal static List<Region> Read(Core core)=>Read(core.Dump(0,0x8000),core.Family==PocketLayout.Family.G850);
@@ -32,10 +34,11 @@ internal static partial class RamLayout
     /// <param name="ram">32KB の RAM</param>
     /// <param name="g850">PC-G850 系か（ワークエリアの中の区分は、PC-G850 系で調べたものだけ描く）</param>
     internal static List<Region> Read(byte[] ram,bool g850) {
+        int work=MachineCodeArea.VariableTop(g850);
         int user=Word(ram,UserEnd),text=Word(ram,TextStart),textEnd=Word(ram,TextEnd),basic=Word(ram,BasicStart),basicEnd=Word(ram,BasicEnd),variables=Word(ram,VariableBottom);
         var regions=new List<Region>{new(0,0x100,RegionKind.Header,L.T("見出し（RST・割り込み）","Header (RST, interrupt)"))};
-        bool ordered=user>=0x100 && user<=text && text<=textEnd && textEnd<basic && basic<=basicEnd && basicEnd<variables && variables<=WorkStart;
-        if(!ordered)regions.Add(new(0x100,WorkStart,RegionKind.Header,L.T("不明（ポインタが読めません）","Unknown (pointers unreadable)")));
+        bool ordered=user>=0x100 && user<=text && text<=textEnd && textEnd<basic && basic<=basicEnd && basicEnd<variables && variables<=work;
+        if(!ordered)regions.Add(new(0x100,work,RegionKind.Header,L.T("不明（ポインタが読めません）","Unknown (pointers unreadable)")));
         else {
             regions.Add(new(0x100,user,RegionKind.MachineCode,L.T("機械語の領域","Machine code")));
             Files(ram,user,text,regions);
@@ -43,16 +46,16 @@ internal static partial class RamLayout
             if(basic>textEnd+1)regions.Add(new(textEnd+1,basic,RegionKind.Header,L.T("不明","Unknown")));
             regions.Add(new(basic,basicEnd+1,RegionKind.Program,L.T("BASIC のプログラム","BASIC program")));
             regions.Add(new(basicEnd+1,variables,RegionKind.Free,L.T("空き","Free")));
-            regions.Add(new(variables,WorkStart,RegionKind.Variables,L.T("変数","Variables")));
+            regions.Add(new(variables,work,RegionKind.Variables,L.T("変数","Variables")));
         }
         if(g850) {
-            regions.Add(new(WorkStart,0x7800,RegionKind.Work,L.T("ワーク","Work area")));
+            regions.Add(new(work,0x7800,RegionKind.Work,L.T("ワーク","Work area")));
             regions.Add(new(0x7800,0x78d0,RegionKind.Variables,L.T("変数 A〜Z","Variables A-Z")));
             regions.Add(new(0x78d0,0x7f4c,RegionKind.Work,L.T("ワーク","Work area")));
             regions.Add(new(0x7f4c,0x7ffe,RegionKind.Stack,L.T("スタック","Stack")));
             regions.Add(new(0x7ffe,0x8000,RegionKind.Work,L.T("ワーク（FILETOP）","Work (FILETOP)")));
         }
-        else regions.Add(new(WorkStart,0x8000,RegionKind.Work,L.T("ワーク・スタック","Work area and stack")));
+        else regions.Add(new(work,0x8000,RegionKind.Work,L.T("ワーク・スタック","Work area and stack")));
         // Empty ones (the machine-code area before any is taken) are not drawn at all.
         return regions.Where(r=>r.Size>0).ToList();
     }

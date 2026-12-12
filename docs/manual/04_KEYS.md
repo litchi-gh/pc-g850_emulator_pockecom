@@ -10,7 +10,7 @@
 | 記号（`!` `"` `#` `$` `%` `&` `'` `<` `>` `@` `[` `]` `{` `}` `\` `\|` `~` `_` `:` `?` など） | 本体でその記号が印字されたキーを、SHIFT 付きで送ります |
 | Enter・BackSpace・Insert・Tab | ↵（ENTER）・BS・INS・TAB |
 | 矢印 | カーソル |
-| Delete | DEL（SHIFT+BS） |
+| Delete | DEL（SHIFT+INS。PC-E220 は CONST の位置のキー） |
 | Esc | ON（BREAK） |
 | F1 / F2 | BASIC / TEXT |
 | F3・Home | CLS |

@@ -230,9 +230,18 @@ void Machine::slice(uint32_t cycles) {
 
 // 1 ミリ秒の区切りの終わり：キー・タイマの割り込み、液晶の濃さを数える
 void Machine::slice_tail(uint32_t cycles, bool debugging) {
+    // キーの割り込みは、受け付けられるまで残す（キーが押されたままで、マスクされていない間）。
+    // 区切りの終わりで一度だけ渡して捨てると、ROM が DI のあいだに押されたキーが読まれず、4 MHz の機種でときどき
+    // 打ったキーが抜けた（行番号の数字が抜けて別の行を上書きするなど）
     if (int_ia_) {
-        if (interrupt_mask_ & INTERRUPT_IA) { interrupt_type_ |= INTERRUPT_IA; int1(); }
-        int_ia_ = false;
+        bool down = false;
+        for (int i = 0; i < 10; i++) if (key_matrix_[i]) down = true;
+        if (!(interrupt_mask_ & INTERRUPT_IA) || !down) int_ia_ = int_ia_told_ = false;
+        else {
+            // 要因のビットは 1 回だけ立てる（待っているあいだに OUT (16h) で消されても、立て直さない）
+            if (!int_ia_told_) { interrupt_type_ |= INTERRUPT_IA; int_ia_told_ = true; }
+            if (z_.interrupt_mode == 1 && z_.iff1 && z_.iff_delay == 0) { int1(); int_ia_ = int_ia_told_ = false; }
+        }
     }
     if (int_kon_) {
         if (interrupt_mask_ & INTERRUPT_KON) { interrupt_type_ |= INTERRUPT_KON; int1(); }
@@ -274,7 +283,7 @@ void Machine::key_press(int k) {
     if (k >= GK_OFF && k <= GK_CLS) {
         int i = k - 1;
         if (key_matrix_[i / 8] & (1 << (i % 8))) return;
-        int_ia_ = true;
+        int_ia_ = true; int_ia_told_ = false;   // 新しく押されたキーは、要因のビットを立て直す
         key_matrix_[i / 8] |= 1 << (i % 8);
     } else if (k == GK_BREAK) {
         if (key_break_) return;
@@ -453,7 +462,9 @@ int Machine::inport_e200(int a) {
     switch (a) {
     case 0x51: case 0x59: return 0;
     case 0x57: case 0x5b:
-        if (lcd_x_ > 0 && lcd_x_ < 0x3d && lcd_y_ < 8) return vram_[e200_off(lcd_x_++ - 1, lcd_y_, lcd_begin_)];
+        // 読み出しは 1 列前の値を返して列を進める。列 0 の空読みも列を進める（進めないと列 0 が読めない）
+        if (lcd_x_ == 0) { lcd_x_++; return 0; }
+        if (lcd_x_ < 0x3d && lcd_y_ < 8) return vram_[e200_off(lcd_x_++ - 1, lcd_y_, lcd_begin_)];
         return 0;
     }
     return -1;
@@ -500,9 +511,12 @@ int Machine::inport_g815(int a) {
     switch (a) {
     case 0x51: case 0x55: case 0x59: return 0;
     case 0x57:
-        if (lcd_x2_ - 1 < 0x3c && lcd_x2_ > 0 && lcd_y2_ < 8) return vram_[g815_off(lcd_x2_++ - 1, lcd_y2_, lcd_begin_)];
+        // 列 0 の空読みも列を進める（inport_e200 と同じ）
+        if (lcd_x2_ == 0) { lcd_x2_++; return 0; }
+        if (lcd_x2_ - 1 < 0x3c && lcd_y2_ < 8) return vram_[g815_off(lcd_x2_++ - 1, lcd_y2_, lcd_begin_)];
         return 0;
     case 0x5b:
+        if (lcd_x_ == 0) { lcd_x_++; return 0; }
         if (0x3c + lcd_x_ - 1 < 0x49 && lcd_y_ < 8) return vram_[g815_off(0x3c + lcd_x_++ - 1, lcd_y_, lcd_begin_)];
         return 0;
     }
@@ -606,14 +620,15 @@ void Machine::outport(int a, int v) {
     switch (a) {
     case 0x11:
         if (cyc_ - key_strobe_last_cyc_ > key_strobe_clear_) key_strobe_ = 0;
-        key_strobe_last_ = v;
+        // 11h（行 0〜7）と 12h（行 8・9）は別のラッチ。片方を書いても、もう片方の行は残す
+        key_strobe_last_ = (key_strobe_last_ & 0x300) | v;
         key_strobe_ |= key_strobe_last_;
         key_strobe_last_cyc_ = cyc_;
         if (v & 0x10) interrupt_type_ |= INTERRUPT_IA;
         break;
     case 0x12:
         if (cyc_ - key_strobe_last_cyc_ > key_strobe_clear_) key_strobe_ = 0;
-        key_strobe_last_ = v << 8;
+        key_strobe_last_ = (key_strobe_last_ & 0xff) | ((v & 0x03) << 8);
         key_strobe_ |= key_strobe_last_;
         key_strobe_last_cyc_ = cyc_;
         break;
@@ -851,6 +866,7 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     lcd_x_ &= 0xff; lcd_x2_ &= 0xff; lcd_y_ &= 0x0f; lcd_y2_ &= 0x0f;
     lcd_begin_ &= 0x07; lcd_top_ &= 0x3f;
     if (cyc_ >= (uint64_t(1) << 62)) cyc_ = key_strobe_last_cyc_ = 0;
+    if (z_.interrupt_mode > 2) z_.interrupt_mode = 2;   // z80.c は 3 以上で割り込みのたびに stderr へ書く
     attach();
     zcyc_ = z_.cyc;
     page_[0] = ram_;
@@ -860,7 +876,11 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     std::memset(key_matrix_, 0, sizeof key_matrix_);
     key_break_ = key_shift_ = 0;
     std::memset(down_, 0, sizeof down_);
-    int_ia_ = int_kon_ = false;
+    int_ia_ = int_ia_told_ = int_kon_ = false;
+    // SIO は状態に入れない（つないだまま）。途中の 1 文字の時刻は前の時間のものなので消す。
+    // 消さないと、前の時刻に戻った状態では rx_next が未来に残り、時間が追いつくまで受信が止まる
+    sio_.reset();
+    sio_.rx_read = cyc_;
     audio_cyc_ = cyc_;
     audio_phase_ = 0;
     aw_ = ar_ = 0;

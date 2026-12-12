@@ -55,19 +55,19 @@ API uint32_t g850_reg(Machine *m, int id) { return m->reg(id); }
 API void g850_set_reg(Machine *m, int id, uint32_t value) { m->set_reg(id, value); }
 /// 今の番地の割り当てでメモリを読む（I/O には触れない）。
 API int g850_dump(Machine *m, int address, uint8_t *out, int length) {
-    if (address < 0 || length < 0 || address + length > 0x10000) return 0;
+    if (address < 0 || length < 0 || length > 0x10000 || address > 0x10000 - length) return 0;   // 引き算で比べる（足すとあふれる）
     for (int i = 0; i < length; i++) out[i] = m->peek(uint16_t(address + i));
     return 1;
 }
 /// RAM（0000〜7FFF）に書く。範囲が RAM でなければ何もしない（0）。
 API int g850_write(Machine *m, int address, const uint8_t *data, int length) {
-    if (address < 0 || length < 0 || address + length > Machine::RamSize) return 0;
+    if (address < 0 || length < 0 || length > Machine::RamSize || address > Machine::RamSize - length) return 0;   // 7FFFFFFFh などで足し算があふれて通らないように
     std::memcpy(m->ram() + address, data, size_t(length));
     return 1;
 }
 /// ROM の頁 bank の offset から読む。
 API int g850_rom(Machine *m, int bank, int offset, uint8_t *out, int length) {
-    if (bank < 0 || bank >= m->rom_banks() || offset < 0 || length < 0 || offset + length > 0x4000) return 0;
+    if (bank < 0 || bank >= m->rom_banks() || offset < 0 || length < 0 || length > 0x4000 || offset > 0x4000 - length) return 0;
     for (int i = 0; i < length; i++) out[i] = m->rom_byte(bank, offset + i);
     return 1;
 }

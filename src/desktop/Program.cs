@@ -45,7 +45,11 @@ internal static class Program
             Theme.Init(MainForm.SavedTheme());
             Application.Run(new MainForm(args.FirstOrDefault()));
             single.ReleaseMutex();
-        } catch(Exception ex) {MessageBox.Show(ex.ToString(),"PC-G850",MessageBoxButtons.OK,MessageBoxIcon.Error);Environment.ExitCode=1;}
+        }
+        // A data folder that cannot be made or written (a zip put under Program Files) says so plainly.
+        // データのフォルダを作れない・書けない（Program Files に zip を展開したなど）ときは、わけを分かる言葉で出す。
+        catch(AppFolders.Unwritable ex) {MessageBox.Show(ex.Message,"PC-G850",MessageBoxButtons.OK,MessageBoxIcon.Error);Environment.ExitCode=1;}
+        catch(Exception ex) {MessageBox.Show(ex.ToString(),"PC-G850",MessageBoxButtons.OK,MessageBoxIcon.Error);Environment.ExitCode=1;}
     }
 }
 
@@ -126,10 +130,7 @@ internal sealed class MainForm : Form
         if(!testing) {
             settings=HardwareSettings.LoadOrReset(Path.Combine(root,"state","settings.json"),out string? problem,out string? kept);
             L.Set(settings.Language);
-            if(problem is not null)MessageBox.Show(L.T("設定ファイルを読めなかったため、既定の設定で起動します。\n","The settings file could not be read, so the emulator starts with the default settings.\n")+problem+"\n\n"+
-                (kept is not null?L.T("元のファイルは別名で残しました: ","The file was kept under another name: ")+kept
-                    :L.T("元のファイルを別名にできませんでした。次に設定を保存すると上書きされます。","The file could not be renamed; it will be overwritten when the settings are next saved.")),
-                "PC-G850",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            if(problem is not null)MessageBox.Show(HardwareSettings.StartNote(problem,kept,settings.Unread),"PC-G850",MessageBoxButtons.OK,MessageBoxIcon.Warning);
             audio=new AudioOutput();audio.Muted=settings.Muted;audio.Volume=settings.Volume/100f;
             padConfig=PadConfig.Load(PadConfigPath);
         }
@@ -183,8 +184,15 @@ internal sealed class MainForm : Form
             }
         };
         FormClosed+=(_,_)=>{foreach(var window in windows.Values.ToArray())window.Close();CloseCom();pacer?.Dispose();timer.Dispose();audio?.Dispose();core?.Dispose();};
-        romPath??=StartRom(root,settings);
-        if(romPath is not null)TryAction(()=>SwitchRom(romPath,!testing));
+        string? splitProblem=null;
+        TryAction(()=>{romPath??=StartRom(root,settings,out splitProblem);if(romPath is not null)SwitchRom(romPath,!testing);});
+        // On the status bar with a machine; with none there is no status bar, so a message once the window is up.
+        // 本体があればステータスバーに、なければ（ステータスバーがないので）ウィンドウが出てからメッセージで。
+        if(splitProblem is not null) {
+            string split=L.T("分割された ROM をつなげません: ","Cannot join the split ROM: ")+splitProblem;
+            if(core is not null)Notify(split);
+            else if(!testing)Shown+=(_,_)=>MessageBox.Show(this,split,"PC-G850",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+        }
         if(!testing){timer.Start();pacer=new FramePacer(this,Frame);}
         TopMost=settings.TopMost && !testing;
         if(!testing)Shown+=(_,_)=>TryAction(()=>RestoreView(settings));
@@ -201,10 +209,15 @@ internal sealed class MainForm : Form
     /// <summary>ROM ファイルらしい大きさか（16KB の頁を並べたもの。先頭に 64 バイトが付いていてもよい）。</summary>
     static bool RomSized(string path) {long n=new FileInfo(path).Length;return n>=0x4000 && n<=64*0x4000+64 && n%0x4000 is 0 or 64;}
     /// <summary>起動時に開く ROM：「ROMを開く」で最後に開いたもの、なければ rom フォルダの G850 の ROM。</summary>
-    internal static string? StartRom(string root,HardwareSettings s) {
+    /// <param name="splitProblem">rom フォルダの分割された ROM をつなげなかったわけ（なければ null。ほかの ROM は探す）</param>
+    internal static string? StartRom(string root,HardwareSettings s,out string? splitProblem) {
+        splitProblem=null;
         if(s.RomFile.Length>0 && File.Exists(s.RomFile))return s.RomFile;
         string directory=Path.Combine(root,"rom");
-        var candidates=Directory.Exists(directory)?Directory.GetFiles(directory).Where(x=>x.EndsWith(".rom",StringComparison.OrdinalIgnoreCase)||x.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)).Where(RomSized).ToArray():[];
+        // Pages dumped one by one (g800's rom00.bin ...) are joined into joined.rom beside them; the pages are not ROMs.
+        // 頁ごとの ROM（g800 の rom00.bin …）は、横に joined.rom としてつなぐ。頁のファイルは候補にしない。
+        if(SplitRom.TryJoin(directory,out string? problem) is null)splitProblem=problem;
+        var candidates=Directory.Exists(directory)?Directory.GetFiles(directory).Where(x=>x.EndsWith(".rom",StringComparison.OrdinalIgnoreCase)||x.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)).Where(x=>!SplitRom.IsPart(x)).Where(RomSized).ToArray():[];
         // The newest model first (PC-G850VS.ROM, PC-G850V.ROM, PC-G850S.ROM, PC-G850.ROM), else the first by name in
         // character-code order: as pokecom-g850 and the VS Code extension's g850 pick.
         // 新しい機種から（PC-G850VS.ROM、PC-G850V.ROM、PC-G850S.ROM、PC-G850.ROM）、なければ名前の文字コードの順で最初（pokecom-g850、VS Code 拡張の g850 と同じ）。
@@ -467,8 +480,8 @@ internal sealed class MainForm : Form
         if((keyData&(Keys.Alt|Keys.Control))==0 && (code==Keys.Delete || Keyboard.Special.ContainsKey(code))) {
             bool repeat=!downKeys.Add(code);
             if(!repeat) {
-                // DEL is SHIFT+BS on the G850, as printed over INS... and over BS.
-                if(code==Keys.Delete)Hold(code,Keyboard.Codes["BS"],Keyboard.Codes["SHIFT"]);
+                // DEL: SHIFT+INS (the E220: the key at CONST's place). Keyboard.Delete.
+                if(code==Keys.Delete){var (key,with)=Keyboard.Delete(Keyboard.PowerOnSqrt);Hold(code,key,with);}
                 else Hold(code,Keyboard.Codes[Keyboard.Special[code]],(keyData&Keys.Shift)!=0?Keyboard.Codes["SHIFT"]:-1);
             }
             return true;
@@ -590,9 +603,9 @@ internal sealed class MainForm : Form
         var pad=key.Pad is null?null:new StatusBar.Part(Theme.Icons.Game,key.Pad,Click:()=>TryAction(ShowPad),
             Tip:(padDevice is not null?padDevice.Name+L.T($"\nプリセット: {padConfig.Current.Name}",$"\nPreset: {padConfig.Current.Name}"):L.T("コントローラーが見つかりません","No controller found"))+L.T("\n押すと「コントローラー」を開きます","\nClick to open the Controller window"),
             Short:padDevice is not null?L.T("接続中","on"):L.T("未接続","off"));
-        // The SIO is shown on the PC-G850 series only, which has it.
-        // SIO は、それを持つ PC-G850 系のときだけ出す。
-        var sio=core.Family!=PocketLayout.Family.G850?null:new StatusBar.Part(Theme.Icons.Serial,key.Sio?(com is not null?$"SIO {com.Name}":L.T("SIO 接続中","SIO plugged in")):L.T("SIO 未接続","SIO unplugged"),Click:()=>TryAction(ShowSio),
+        // Every family has the SIO (the PC-E200 series, G813 and G815 too, with the same ports; sio.h).
+        // SIO はどの系統にもある（PC-E200 系・G813・G815 も同じポート。sio.h）。
+        var sio=new StatusBar.Part(Theme.Icons.Serial,key.Sio?(com is not null?$"SIO {com.Name}":L.T("SIO 接続中","SIO plugged in")):L.T("SIO 未接続","SIO unplugged"),Click:()=>TryAction(ShowSio),
             Tip:(key.Sio?L.T("11 ピンに PC をつないでいます","A PC is on the 11 pins"):L.T("11 ピンには何もつないでいません","Nothing is on the 11 pins"))+L.T("\n押すと「11ピン通信」を開きます","\nClick to open the 11-pin SIO window"),
             Short:key.Sio?L.T("接続","on"):L.T("未接続","off"));
         StatusBar.Part[] parts=[
@@ -630,9 +643,8 @@ internal sealed class MainForm : Form
         }
         catch {next.Dispose();throw;}
         core?.Dispose();core=next;surface.Core=core;audio?.Flush();Keyboard.EqualsOnL=core.EqualsOnL;Keyboard.PowerOnSqrt=core.PowerOnSqrt;
-        // The PC stays plugged into the new machine, when it has the SIO.
-        // PC はつないだまま（新しい本体に SIO があれば）。
-        if(sioWanted){if(core.Family==PocketLayout.Family.G850)core.SioConnected=true;else{sioWanted=false;CloseCom();}}
+        // The PC stays plugged into the new machine. PC はつないだまま。
+        if(sioWanted)core.SioConnected=true;
         // The look follows the ROM's family (PC-G850 or PC-E200 series).
         // 外観は ROM の系統（PC-G850 系か PC-E200 系）に合わせる。
         SetAppearance(CurrentLook);
@@ -750,7 +762,7 @@ internal sealed class MainForm : Form
     void ReleasePad(){foreach(var by in input.Holding.Keys.Where(h=>h.Binding is not null).ToArray())Unhold(by);}
     /// <summary>ROM ファイルを選んで開く。</summary>
     void OpenRom() {
-        using var d=new OpenFileDialog{Filter=L.T("PC-G850系・PC-E200系・PC-G813・PC-G815 の ROM (*.rom;*.bin)|*.rom;*.bin|すべてのファイル|*.*","PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM (*.rom;*.bin)|*.rom;*.bin|All files|*.*"),InitialDirectory=Path.Combine(root,"rom")};
+        using var d=new OpenFileDialog{Filter=L.T("PC-G850系・PC-E200系・PC-G813・PC-G815 の ROM (*.rom;*.bin)|*.rom;*.bin|頁ごとに分かれた ROM の1枚 (rom00.txt など)|rom*.txt;rom*.ihx;rom*.hex;rom*.bin;bank*.bin|すべてのファイル|*.*","PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM (*.rom;*.bin)|*.rom;*.bin|One bank of a split ROM (rom00.txt ...)|rom*.txt;rom*.ihx;rom*.hex;rom*.bin;bank*.bin|All files|*.*"),InitialDirectory=Path.Combine(root,"rom")};
         if(d.ShowDialog(this)!=DialogResult.OK)return;
         OpenRomFile(d.FileName);
     }
@@ -798,7 +810,7 @@ internal sealed class MainForm : Form
     // UTF-8（BOM なし）、行の終わりは CR LF。「プログラム読込」で読み直すと同じバイトになる。
     /// <summary>BASIC のプログラムのテキストをファイルに書き、知らせるメッセージを返す。</summary>
     static string WriteProgram(string path,(string Text,int Lines,int Unknown) listing) {
-        File.WriteAllText(path,listing.Text,new System.Text.UTF8Encoding(false));
+        AtomicFile.Write(path,new System.Text.UTF8Encoding(false).GetBytes(listing.Text));
         string done=L.T($"BASIC のプログラム {listing.Lines} 行を {Path.GetFileName(path)} に書き出しました。",$"Saved {listing.Lines} lines of the BASIC program to {Path.GetFileName(path)}.");
         return listing.Unknown==0?done:done+L.T($" PC の文字にない {listing.Unknown} 文字は「?」にしました。",$" {listing.Unknown} characters with no PC character became '?'.");
     }
@@ -860,8 +872,8 @@ internal sealed class MainForm : Form
         if(File.Exists(manual)){Process.Start(new ProcessStartInfo(manual){UseShellExecute=true});return;}
         MessageBox.Show(L.En?HelpEnglish:HelpJapanese,L.T($"使い方 / PC-G850系・PC-E200系・PC-G813・PC-G815 v{UpdateCheck.Current}",$"Help / PC-G850, PC-E200 series, PC-G813 and PC-G815 v{UpdateCheck.Current}"));
     }
-    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+BS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。.c と .asm（本体の C・アセンブラのソース）は TEXT に入れます。ほかのテキストはキー入力として送ります。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。右クリックのメニューの「機械語の領域...」でも大きさを決められます。\n「読み込んだら実行する」に印を付けると、BASIC は RUN、機械語は CALL を打ちます（CALL する番地は、分からなければ中身から推定して聞きます）。種類ごとにするかどうかは「設定」で選べます。\n11ピン通信：右クリックのメニューの「11ピン通信（SIO）...」で、TEXT の Sio、モニタの R・W、OPEN \"COM:\" の相手になります。\nプログラム書出：RAM の BASIC のプログラムをテキストで保存します。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。\n\nPC-E200系（E200・E220・G802）、PC-G813、PC-G815 の ROM も開けます。外観は「設定」で、ROM が動かす液晶の作りに合うものから選び、ROM ごとに覚えます（ROM のない機種の外観は写真から描いたもの）。\nPCのキーは、G850 と同じ位置のキーに当たります（例：E220 では F1 が CAL、F2 が BASIC）。";
-    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+BS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. A .c or .asm (a source for the machine's C or assembler) goes into TEXT. Other text is typed in as keys. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first. \"Machine-code area...\" in the right-click menu sets its size too.\nWith \"Run after loading\" checked, RUN is typed for BASIC and CALL for machine code (where to CALL, when not known, is guessed from its bytes and asked). Settings chooses this for each kind.\n11-pin SIO: \"11-pin SIO...\" in the right-click menu plugs a PC into TEXT's Sio, the monitor's R and W, and OPEN \"COM:\".\nSave program: the BASIC program in RAM is saved as text.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.\n\nPC-E200 series (E200, E220, G802), PC-G813 and PC-G815 ROMs open too. In Settings, choose a case made for the glass the ROM drives; the choice is kept for each ROM (the looks of models with no ROM here are drawn from photos).\nThe PC keys reach the keys in the G850 places (on the E220, F1 is CAL and F2 is BASIC).";
+    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。.c と .asm（本体の C・アセンブラのソース）は TEXT に入れます。ほかのテキストはキー入力として送ります。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。右クリックのメニューの「機械語の領域...」でも大きさを決められます。\n「読み込んだら実行する」に印を付けると、BASIC は RUN、機械語は CALL を打ちます（CALL する番地は、分からなければ中身から推定して聞きます）。種類ごとにするかどうかは「設定」で選べます。\n11ピン通信：右クリックのメニューの「11ピン通信（SIO）...」で、TEXT の Sio、モニタの R・W、OPEN \"COM:\" の相手になります。\nプログラム書出：RAM の BASIC のプログラムをテキストで保存します。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。\n\nPC-E200系（E200・E220・G802）、PC-G813、PC-G815 の ROM も開けます。外観は「設定」で、ROM が動かす液晶の作りに合うものから選び、ROM ごとに覚えます（ROM のない機種の外観は写真から描いたもの）。\nPCのキーは、G850 と同じ位置のキーに当たります（例：E220 では F1 が CAL、F2 が BASIC）。";
+    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. A .c or .asm (a source for the machine's C or assembler) goes into TEXT. Other text is typed in as keys. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first. \"Machine-code area...\" in the right-click menu sets its size too.\nWith \"Run after loading\" checked, RUN is typed for BASIC and CALL for machine code (where to CALL, when not known, is guessed from its bytes and asked). Settings chooses this for each kind.\n11-pin SIO: \"11-pin SIO...\" in the right-click menu plugs a PC into TEXT's Sio, the monitor's R and W, and OPEN \"COM:\".\nSave program: the BASIC program in RAM is saved as text.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.\n\nPC-E200 series (E200, E220, G802), PC-G813 and PC-G815 ROMs open too. In Settings, choose a case made for the glass the ROM drives; the choice is kept for each ROM (the looks of models with no ROM here are drawn from photos).\nThe PC keys reach the keys in the G850 places (on the E220, F1 is CAL and F2 is BASIC).";
     /// <summary>キーを離してから action を実行し、例外はメッセージで示す。</summary>
     void TryAction(Action action) {
         ReleaseKeys(true);

@@ -64,7 +64,13 @@ internal sealed class Core : IDisposable
 {
     readonly LcdTextDecoder textDecoder;
     /// <summary>ネイティブの本体へのハンドル。</summary>
-    internal IntPtr Handle {get;private set;}
+    IntPtr handle;
+    // A disposed machine throws here rather than handing the native code a null pointer, which would end the
+    // program (Avalonia can take a ROM dropped while a question of Load program is open, switching the machine
+    // under it): the managed exception reaches the Try around it.
+    // 破棄した本体ではここで例外にする（ネイティブに null を渡すと本体ごと落ちる。Avalonia では「プログラム読込」の質問中にも
+    // ROM のドロップが届き、本体が替わることがある）。.NET の例外なら、まわりの Try が受ける。
+    internal IntPtr Handle=>handle!=IntPtr.Zero?handle:throw new ObjectDisposedException(nameof(Core),L.T("この本体はもう閉じています（ROM が替わりました）。","This machine is closed (the ROM was changed)."));
     /// <summary>ROM ファイルの絶対パス。</summary>
     internal string RomPath {get;}
     /// <summary>ROM の SHA-256（16進）。状態保存ファイルと自動保存の名前に使う。</summary>
@@ -141,17 +147,20 @@ internal sealed class Core : IDisposable
     /// <param name="path">ROM ファイル</param>
     /// <exception cref="InvalidDataException">ROM の大きさ・形式が正しくない</exception>
     internal Core(string path) {
+        // One page of a split ROM (g800's rom00.bin ...) opens the pages of its folder, joined.
+        // 分割された ROM の1枚（g800 の rom00.bin など）なら、そのフォルダの頁をつないだものを開く。
+        if(SplitRom.IsPart(path) && SplitRom.Join(Path.GetDirectoryName(Path.GetFullPath(path))!) is string joined)path=joined;
         long length=new FileInfo(path).Length;
         if(length is 0x40000 or 0x60000 or 0x40010 or 0x60010 && IsE500Rom(File.ReadAllBytes(path)))throw new InvalidDataException(E500Rom);
         if(length>64*0x4000+64 || length<0x4000 || length%0x4000 is not (0 or 64))throw new InvalidDataException(WrongRom);
         var rom=File.ReadAllBytes(path);
         Family=FamilyOfRom(rom);
-        Handle=Native.g850_create(rom,rom.Length,Family switch {PocketLayout.Family.G850=>0,PocketLayout.Family.G815=>2,_=>1});
+        handle=Native.g850_create(rom,rom.Length,Family switch {PocketLayout.Family.G850=>0,PocketLayout.Family.G815=>2,_=>1});
         SuggestedAppearance=Family switch {
             PocketLayout.Family.G813=>"PC-G813",PocketLayout.Family.G815=>"PC-G815",
             PocketLayout.Family.E200=>rom.Length/0x4000>8?"PC-G802":rom.AsSpan().IndexOf("PC-E220"u8)>=0?"PC-E220":null,
             _=>null};
-        if(Handle==IntPtr.Zero)throw new InvalidDataException(WrongRom);
+        if(handle==IntPtr.Zero)throw new InvalidDataException(WrongRom);
         BasicKey=rom.AsSpan().IndexOf("<CAL>"u8)>=0?"TEXT":"BASIC";
         HasBuiltinC=rom.AsSpan().IndexOf("*** C ***"u8)>=0;HasAssembler=rom.AsSpan().IndexOf("ASSEMBLER"u8)>=0;
         RomPath=Path.GetFullPath(path);Hash=Convert.ToHexString(SHA256.HashData(rom));
@@ -191,7 +200,12 @@ internal sealed class Core : IDisposable
     /// <summary>すべてのキーを離す。</summary>
     internal void Release()=>Native.g850_release_keys(Handle);
     /// <summary>RESET ボタン（RAM は残る）。</summary>
-    internal void Reset()=>Native.g850_reset(Handle);
+    internal void Reset(){Native.g850_reset(Handle);Generation++;}
+    // The same Core can become another machine (a state loaded, the RAM read back, a reset): what was asked
+    // about the machine before is not done to it after (ProgramLoader).
+    // 同じ Core でも中身が別の本体になることがある（状態・RAM の読み込み、リセット）。その前に聞いたことは、あとの本体にはしない（ProgramLoader）。
+    /// <summary>中身が替わるたび（状態・RAM の読み込み、リセット）に増える数。</summary>
+    internal int Generation {get;private set;}
     /// <summary>11 ピンの SIO に PC をつないでいるか（どの系統も。src/native/sio.h）。</summary>
     internal bool SioConnected {
         get=>(Native.g850_sio_status(Handle)&1)!=0;
@@ -245,6 +259,7 @@ internal sealed class Core : IDisposable
            state.DataSha256!=Convert.ToHexString(SHA256.HashData(state.Data)) ||
            Native.g850_load(Handle,state.Data,state.Data.Length)==0)
             throw new InvalidDataException(L.T("保存ファイルが不正、またはROMが異なります。","The state file is invalid or belongs to another ROM."));
+        Generation++;
         Refresh();
     }
     /// <summary>内蔵 RAM を保存するファイル。</summary>
@@ -256,13 +271,14 @@ internal sealed class Core : IDisposable
         var data=File.ReadAllBytes(path);
         if(data.Length!=InternalKB*1024 || Native.g850_memory(Handle,data,data.Length,1)==0)
             throw new InvalidDataException(L.T("RAM保存ファイルのサイズが不正です: ","The RAM file has an invalid size: ")+path);
+        Generation++;
     }
     /// <summary>内蔵 RAM のファイルとその中身。</summary>
     internal PersistentWriter.Item InternalItem(string directory)=>new(InternalFile(directory),InternalImage());
     /// <summary>内蔵 RAM の今の中身。</summary>
     internal byte[] InternalImage() {var data=new byte[InternalKB*1024];Native.g850_memory(Handle,data,data.Length,0);return data;}
     /// <summary>ネイティブの本体を破棄する。</summary>
-    public void Dispose() {if(Handle!=IntPtr.Zero) {Native.g850_destroy(Handle);Handle=IntPtr.Zero;}}
+    public void Dispose() {if(handle!=IntPtr.Zero) {Native.g850_destroy(handle);handle=IntPtr.Zero;}}
 }
 
 // The machine's contents are taken on the UI thread (a copy that costs well under a

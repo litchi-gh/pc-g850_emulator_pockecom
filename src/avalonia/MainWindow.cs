@@ -139,11 +139,12 @@ internal sealed partial class MainWindow : Window
         timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw();};
         Opened+=async (_,_)=>{
             surface.Focus();
-            string? rom=job is not null?args[1]:args.FirstOrDefault(a=>!a.StartsWith('-') && a!=shot && a!=script)??StartRom(root,settings);
-            if(problem is not null)await Ask.Message(this,L.T("設定ファイルを読めなかったため、既定の設定で起動します。\n","The settings file could not be read, so the emulator starts with the default settings.\n")+problem+"\n\n"+
-                (kept is not null?L.T("元のファイルは別名で残しました: ","The file was kept under another name: ")+kept
-                    :L.T("元のファイルを別名にできませんでした。次に設定を保存すると上書きされます。","The file could not be renamed; it will be overwritten when the settings are next saved.")));
+            string? rom=job is not null?args[1]:args.FirstOrDefault(a=>!a.StartsWith('-') && a!=shot && a!=script);
+            string? splitProblem=null;
+            if(rom is null)await Try(()=>{rom=StartRom(root,settings,out splitProblem);return Task.CompletedTask;});
+            if(problem is not null)await Ask.Message(this,HardwareSettings.StartNote(problem,kept,settings.Unread));
             if(rom is not null)await Try(()=>{SwitchRom(rom,!testing);return Task.CompletedTask;});else Notify(L.T($"ROM を {Path.Combine(root,"rom")} に置くか、「ROMを開く」で選んでください。",$"Put a ROM in {Path.Combine(root,"rom")}, or choose one with Open ROM."));
+            if(splitProblem is not null)Notify(L.T("分割された ROM をつなげません: ","Cannot join the split ROM: ")+splitProblem);
             Topmost=settings.TopMost && !testing;
             if(job is not null){_=job=="--smoke-test"?SmokeTest.Run(this,args[2]):ManualShots.Run(this,args[2]);return;}
             timer.Start();NextFrame();
@@ -168,7 +169,7 @@ internal sealed partial class MainWindow : Window
         new(L.T("ステータス保存","Save state"),Icons.Save,()=>_=SaveState()),new(L.T("ステータス読込","Load state"),Icons.Load,()=>_=LoadState()),
         new(L.T("設定","Settings"),Icons.Settings,ShowSettings),new(L.T("画面","Display"),Icons.Display,ShowDisplay),
         new(L.T("文字入出力","Text I/O"),Icons.Text,ShowText),new(L.T("コントローラー","Controller"),Icons.Game,ShowPad),new(L.T("オールリセット","All Reset"),Icons.Reset,()=>Try(AllReset)),
-        new(L.T("デバッグ","Debug"),Icons.Bug,ShowDebugger),new(L.T("使い方","Help"),Icons.Help,()=>Try(Help))];
+        new(L.T("デバッグ","Debug"),Icons.Bug,ShowDebugger),new(L.T("使い方","Help"),Icons.Help,()=>_=Try(Help))];
     Button Tool(string text,string icon,Action action,out TextBlock label,out Viewbox picture) {
         label=new TextBlock{Text=text,VerticalAlignment=VerticalAlignment.Center};picture=(Viewbox)Ui.Icon(icon,16,Ui.Accent);
         var button=new Button{Content=Ui.Row(picture,label),Focusable=false,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(9,6),Margin=new Thickness(0,0,2,0)};
@@ -247,18 +248,22 @@ internal sealed partial class MainWindow : Window
         core.Reset();audio.Flush();core.Run(core.ClockHz);paused=false;ShowPause();Draw();
         Notify(L.T("オールリセット: 画面の Y／N で、メモリを消去するか選んでください。","All reset: answer Y/N on the screen to choose whether to clear the memory."));
     }
-    async void Help() {
+    // A Task, not async void: Try catches what Ui.Launch throws (no xdg-open on the system), which an
+    // async void would hand to the dispatcher and end the program with.
+    // async void でなく Task にする（xdg-open がないときの Ui.Launch の例外を Try が受ける。async void だと本体ごと落ちる）。
+    async Task Help() {
         string manual=Path.Combine(programRoot,"manual",L.En?"index_en.html":"index.html");
         if(File.Exists(manual)){Ui.Launch(manual);return;}
         await Ask.Message(this,L.En?HelpEnglish:HelpJapanese,L.T($"使い方 / PC-G850系・PC-E200系・PC-G813・PC-G815 v{Version}",$"Help / PC-G850, PC-E200 series, PC-G813 and PC-G815 v{Version}"));
     }
     // The Windows program's help (src/desktop/Program.cs), for a copy without its manual folder.
     // manual フォルダのないときの使い方（Windows 版と同じ文）。
-    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+BS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。ほかのテキストはキー入力として送ります。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。\nプログラム書出：RAM の BASIC のプログラムをテキストで保存します。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。";
-    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+BS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. Other text is typed in as keys. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first.\nSave program: the BASIC program in RAM is saved as text.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.";
+    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。ほかのテキストはキー入力として送ります。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。\nプログラム書出：RAM の BASIC のプログラムをテキストで保存します。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。";
+    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. Other text is typed in as keys. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first.\nSave program: the BASIC program in RAM is saved as text.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.";
     static FilePickerFileType RomType=>Ui.Type(L.T("PC-G850系・PC-E200系・PC-G813・PC-G815 の ROM","PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM"),"*.rom","*.bin");
+    static FilePickerFileType SplitRomType=>Ui.Type(L.T("頁ごとに分かれた ROM の1枚（rom00.txt など）","One bank of a split ROM (rom00.txt ...)"),"rom*.txt","rom*.ihx","rom*.hex","rom*.bin","bank*.bin");
     Task OpenRom()=>Try(async ()=>{
-        if(await Ui.OpenFile(this,Path.Combine(root,"rom"),RomType) is not string path)return;
+        if(await Ui.OpenFile(this,Path.Combine(root,"rom"),RomType,SplitRomType) is not string path)return;
         OpenRomFile(path);
     });
     // A file dropped on the window, as the Windows version: a state (.g850state) is loaded, a ROM (.rom) opened,
@@ -382,10 +387,15 @@ internal sealed partial class MainWindow : Window
     /// <summary>ROM ファイルらしい大きさか（16KB の頁を並べたもの。先頭に 64 バイトが付いていてもよい）。</summary>
     static bool RomSized(string path) {long n=new FileInfo(path).Length;return n>=0x4000 && n<=64*0x4000+64 && n%0x4000 is 0 or 64;}
     /// <summary>起動時に開く ROM：「ROMを開く」で最後に開いたもの、なければ rom フォルダの ROM（Windows 版の StartRom と同じ）。</summary>
-    static string? StartRom(string root,HardwareSettings s) {
+    /// <param name="splitProblem">rom フォルダの分割された ROM をつなげなかったわけ（なければ null。ほかの ROM は探す）</param>
+    static string? StartRom(string root,HardwareSettings s,out string? splitProblem) {
+        splitProblem=null;
         if(s.RomFile.Length>0 && File.Exists(s.RomFile))return s.RomFile;
         string directory=Path.Combine(root,"rom");
-        var candidates=Directory.Exists(directory)?Directory.GetFiles(directory).Where(x=>x.EndsWith(".rom",StringComparison.OrdinalIgnoreCase)||x.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)).Where(RomSized).ToArray():[];
+        // Pages dumped one by one (g800's rom00.bin ...) are joined into joined.rom beside them; the pages are not ROMs.
+        // 頁ごとの ROM（g800 の rom00.bin …）は、横に joined.rom としてつなぐ。頁のファイルは候補にしない。
+        if(SplitRom.TryJoin(directory,out string? problem) is null)splitProblem=problem;
+        var candidates=Directory.Exists(directory)?Directory.GetFiles(directory).Where(x=>x.EndsWith(".rom",StringComparison.OrdinalIgnoreCase)||x.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)).Where(x=>!SplitRom.IsPart(x)).Where(RomSized).ToArray():[];
         // The newest model first (PC-G850VS.ROM, PC-G850V.ROM, PC-G850S.ROM, PC-G850.ROM), else the first by name in
         // character-code order: as pokecom-g850 and the VS Code extension's g850 pick.
         // 新しい機種から（PC-G850VS.ROM、PC-G850V.ROM、PC-G850S.ROM、PC-G850.ROM）、なければ名前の文字コードの順で最初（pokecom-g850、VS Code 拡張の g850 と同じ）。
@@ -409,9 +419,8 @@ internal sealed partial class MainWindow : Window
             if(restore && !testing){next.LoadMemory(MemoryDirectory(next));next.Reset();}
         } catch {next.Dispose();throw;}
         core?.Dispose();core=next;surface.Core=core;audio.Flush();Keyboard.EqualsOnL=core.EqualsOnL;Keyboard.PowerOnSqrt=core.PowerOnSqrt;
-        // The PC stays plugged into the new machine, when it has the SIO.
-        // PC はつないだまま（新しい本体に SIO があれば）。
-        if(sioWanted){if(core.Family==PocketLayout.Family.G850)core.SioConnected=true;else sioWanted=false;}
+        // The PC stays plugged into the new machine. PC はつないだまま。
+        if(sioWanted)core.SioConnected=true;
         // The look follows the ROM's family (PC-G850 or PC-E200 series).
         // 外観は ROM の系統（PC-G850 系か PC-E200 系）に合わせる。
         SetAppearance(CurrentLook);
@@ -508,9 +517,9 @@ internal sealed partial class MainWindow : Window
             new(Icons.Code,ml is not {Size:>0} m?L.T("機械語 なし","ML none"):L.T($"機械語 {RamLayout.Size(m.Size)}",$"ML {RamLayout.Size(m.Size)}"),Click:()=>Try(ShowMachineCode),
                 Tip:(ml is {Size:>0} a?L.T($"機械語の領域 0100〜{0x100+a.Size-1:X4}（{a.Size} バイト）",$"Machine-code area 0100-{0x100+a.Size-1:X4} ({a.Size} bytes)"):L.T("機械語の領域は確保していません","No machine-code area is reserved"))
                     +L.T("\n押すと「機械語の領域」を開きます","\nClick to open the Machine-code area window"),Short:ml is {Size:>0} b?RamLayout.Size(b.Size):"-")};
-        // The SIO is shown on the PC-G850 series only, which has it.
-        // SIO は、それを持つ PC-G850 系のときだけ出す。
-        if(core.Family==PocketLayout.Family.G850)fields.Add(new(Icons.Serial,key.Sio?L.T("SIO 接続中","SIO plugged in"):L.T("SIO 未接続","SIO unplugged"),Click:()=>Try(ShowSio),
+        // Every family has the SIO (the PC-E200 series, G813 and G815 too, with the same ports; sio.h).
+        // SIO はどの系統にもある（PC-E200 系・G813・G815 も同じポート。sio.h）。
+        fields.Add(new(Icons.Serial,key.Sio?L.T("SIO 接続中","SIO plugged in"):L.T("SIO 未接続","SIO unplugged"),Click:()=>Try(ShowSio),
             Tip:(key.Sio?L.T("11 ピンに PC をつないでいます","A PC is on the 11 pins"):L.T("11 ピンには何もつないでいません","Nothing is on the 11 pins"))+L.T("\n押すと「11ピン通信」を開きます","\nClick to open the 11-pin SIO window"),
             Short:key.Sio?L.T("接続","on"):L.T("未接続","off")));
         fields.Add(
@@ -574,8 +583,8 @@ internal sealed partial class MainWindow : Window
     void ReleasePad(){foreach(var by in input.Holding.Keys.Where(h=>h.Binding is not null).ToArray())input.Unhold(by);}
 
     // --- The PC's keyboard -----------------------------------------------------------
-    // The PC-G850's keys (src/desktop/Keyboard.cs): Delete is DEL, SHIFT+BS, as printed over BS.
-    // PC-G850 のキー（src/desktop/Keyboard.cs と同じ）。Delete は DEL（SHIFT+BS。BS の上の印字）。
+    // The PC-G850's keys (src/desktop/Keyboard.cs): Delete is DEL, SHIFT+INS (Keyboard.Delete).
+    // PC-G850 のキー（src/desktop/Keyboard.cs と同じ）。Delete は DEL（SHIFT+INS。Keyboard.Delete）。
     static readonly Dictionary<PcKey,string> Special=new() {
         [PcKey.Enter]="ENTER",[PcKey.Back]="BS",[PcKey.Insert]="INS",[PcKey.Tab]="TAB",
         [PcKey.Left]="LEFT",[PcKey.Right]="RIGHT",[PcKey.Up]="UP",[PcKey.Down]="DOWN",
@@ -600,7 +609,7 @@ internal sealed partial class MainWindow : Window
             }
             return;
         }
-        if(e.Key==PcKey.Delete){e.Handled=true;if(!charRepeats)input.Hold(new(e.Key),Keyboard.Codes["BS"],Keyboard.Codes["SHIFT"]);return;}
+        if(e.Key==PcKey.Delete){e.Handled=true;if(!charRepeats){var (key,with)=Keyboard.Delete(Keyboard.PowerOnSqrt);input.Hold(new(e.Key),key,with);}return;}
         if(Special.TryGetValue(e.Key,out string? name)) {
             e.Handled=true;
             if(!charRepeats)input.Hold(new(e.Key),Keyboard.Codes[name],e.KeyModifiers.HasFlag(KeyModifiers.Shift)?Keyboard.Codes["SHIFT"]:-1);

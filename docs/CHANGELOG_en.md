@@ -1,0 +1,65 @@
+# Changes
+
+The releases are tagged `v0.1.0`. The Japanese version is [CHANGELOG.md](CHANGELOG.md).
+
+## Not yet released
+
+### Added
+
+- A ROM split into banks, as g800 keeps it, works as it is. Put the files in the `rom` folder, and at start-up the banks are joined into `joined.rom` in the same folder, which is opened ([chapter 2](manual_en/02_ROM.md#a-rom-split-into-banks-as-g800-keeps-it)).
+  - It reads `rom00.txt`, `rom01.txt`, … in Intel HEX as the monitor's `W` dumps them (`.ihx` and `.hex` too), the binary `rom00.bin`, … and `bank0.bin`, …, and the RAM image `base.txt` or `base.bin`.
+  - `rom00-c000.ihx` to `rom00-f000.ihx`, dumped 4KB at a time on a machine with 8KB of RAM (as [readrom](https://github.com/fu-sen/readrom) does), make one bank, with no need for hexfile_merger.
+  - Choosing one bank file with Open ROM, or with `--rom` on the command line, opens the banks of its folder joined. Open ROM has a new file type, "One bank of a split ROM".
+  - When a bank is missing or the count is wrong, it says which file is missing and opens nothing.
+- With PC-E200 family (PC-E200, PC-E220, PC-G802, PC-G813) and PC-G815 ROMs, the 11-pin SIO window and the SIO field of the status bar work too, and so does a real machine on a COM port. Until now they worked with the PC-G850 series only, and the other models had the command line and MCP only ([chapter 15](manual_en/15_SIO.md)).
+- With PC-E200 family and PC-G815 ROMs, the Machine-code area window works too. Until now it said "The machine-code area cannot be read from the RAM now" and did not open.
+
+### Fixed
+
+- With PC-E200 family and PC-G815 ROMs, the free RAM and the RAM map are read right. These models keep their variables from 7800h down, not from 7700h as the PC-G850 series does.
+  - "Free for BASIC" in the command line's `info` said 0 bytes.
+  - The RAM map of the debugger and of `ram-map` was one "Unknown (pointers unreadable)" region.
+- With PC-E200 family and PC-G815 ROMs, `reserve` on the command line run twice in a row could miss a key and end in MEMORY ERROR.
+- The manual said the PC-E200 and E220 have 8 banks: the PC-E200 has 5, the PC-E220 8.
+- On the PC-G815's LCD, the left edge (x=0) and the first column of the right controller could not be read back: `POINT` gave wrong answers there, and machine code reading the LCD misread the left edge. The same for the left edge of the PC-E200 family's LCD.
+- With PC-G802, G813 and G815 ROMs, Load program could not put a C or assembler source into TEXT (it said RAM did not seem to be set up). These models have no RAM disk, so when `#include` files sit beside the source, it says so and loads nothing.
+- Loading a C source again with an `#include` file shorter than before broke the files after it on the RAM disk and the head of TEXT.
+- BASIC text whose lines end in CR alone was read as one line.
+- The functions of the emulator's core (`g850core`) that read and write memory let a very large address or length (7FFFFFFFh and so on) slip past their range check.
+- Loading Intel HEX or BIN with the machine-code area reserved, code that starts below 0100h and runs past it is refused, so as not to write over the system's area (`load-bin` still writes it).
+- Closing SIO on a COM port while data was flowing could hang or crash.
+- Using the old machine right after the ROM was changed could crash the app: it now gives an error message.
+- On Ubuntu, an error while showing Help crashed the app.
+- On Ubuntu, Browse in Load BIN and Save BIN crashed the app where there is no way to choose a file (Linux with neither the portal nor GTK, for example): it now gives an error message.
+- BASIC with a label whose name holds a keyword (`*TOTAL`, `*TOP`, `*SCORE` and so on) was loaded with keywords made inside the label, and RUN gave ERROR 10. A program typed on the machine, saved and loaded back, broke the same way.
+- After loading a state saved earlier than the present, the 11-pin SIO received nothing until the time caught up with the moment it was saved.
+- The MCP server stopped on a request with a lone surrogate (`\ud800` and so on), and did not save the `--state` state.
+- On the command line, `program --to` emptied the file when the machine had no program (without `--state`, for example). It now leaves the file alone and gives an error.
+- On the command line, the `--state` state was not saved when a line of `script` failed, or when the `--png` file could not be written.
+- Save program, and on the command line `program --to`, `save-bin`, `record`, `screen --png`, `--png` and the like, write to a temporary file first and then replace the file: a failure on the way leaves the old file whole.
+- On Ubuntu, `--smoke-test` ended with exit code 0 even when a test failed.
+- The key-row ports 11h and 12h are now separate latches. Writing one wiped the rows of the other, so machine code that asks "is any key down?" as the ROM does (11h=FFh, 12h=03h) got 0 with a key held, and its waiting loop never ended.
+- When the settings file (state/settings.json) could not be opened (being synced, no right to read it and so on), the app crashed at start. It now starts on the default settings and, not to write over the file, does not save settings meanwhile.
+- Started where its data folder cannot be made (the zip copy put under Program Files, for example), the app ended with a stack trace or with nothing shown. It now says why.
+- Loading machine code with a long run of 00h padding before it (and the like) took 10 to 90 seconds guessing the address to CALL, with the window not answering. The guess now stops after a set number of steps (about 2 seconds on today's PCs) and is then rated low. Counted in steps, it does not change with the PC's speed.
+- A program saved through the machine's SIO (which ends in 1Ah) was not taken for BASIC by Load program, and was typed in as keys.
+- When reserving the machine-code area and the question whether to CALL the guessed address overlapped, answering Yes could leave the CALL undone.
+- On the PC-E200 family and the PC-G815 (the 4MHz models), a typed key was now and then lost: the key interrupt of a key pressed while the ROM had interrupts off was thrown away. A lost digit of a line number could even write over another line. (Typing 60 lines, 6 came out wrong on the E200 and 9 on the G802 and G813; now none.)
+- The PC's Delete key gave the machine's BS (delete to the left), not DEL (delete at the cursor). The machine's DEL is SHIFT+INS, and on the PC-E220 the key at CONST's place. The command line's key name `DEL` is the same now.
+- When the ROM was changed or a state loaded while a question about loading machine code was open, what had been decided for the old machine (writing, CALL) could be done to the new one, writing over its machine-code area.
+- On Ubuntu, a data folder that cannot be made said "already running". It now says why.
+- The Linux chapter says that Ubuntu 24.04 or later is needed (on older ones the emulator's core does not run).
+- The manual's "addresses and byte counts are hex" now says that only the byte count of `memory` is decimal.
+- In the Linux build, where the Z80's `JR` went could depend on the C compiler's order of evaluation. The repeat timing of `OTDR` (21 states) is fixed too.
+
+## 0.1.0 (2026-12-05)
+
+The first release.
+
+- The machine: an emulator of the PC-G850 series (PC-G850, G850S, G850V, G850VS): the Z80 (8MHz on the G850 series), the LCD (real look, contrast, afterimage), the keys, the timer and the buzzer. ROMs of the PC-E200 family (PC-E200, E220, G802), the PC-G813 and the PC-G815 run too. The case is chosen for each ROM.
+- Load program: BASIC straight into RAM, machine code (BIN, Intel HEX) into RAM, sources for the machine's C and assembler into TEXT. It can go on to RUN, CALL or compile. When the address to CALL is not known, it is guessed from the bytes.
+- The 11-pin SIO: talks to TEXT's Sio, the monitor's `R` and `W`, and `OPEN "COM:"`. Through a COM port of the PC it can talk to a real machine.
+- Debugger: the Z80's registers, the RAM map, viewing and changing memory, loading and saving BIN and Intel HEX.
+- Command line and MCP: `pokecom-g850` runs BASIC and programs without a window. `pokecom-g850 mcp` is an MCP server for AI tools.
+- Updates: a new version is announced on the toolbar. The installer copy and the Ubuntu `install.sh` copy can update from there.
+- Packages: Windows (installer, zip, command line), Ubuntu (tar.gz, `.deb`), Mac (command line only; Apple silicon and Intel).

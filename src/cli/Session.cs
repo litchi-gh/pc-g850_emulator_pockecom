@@ -82,11 +82,17 @@ internal sealed class Session : IDisposable
 
     // ---- keys ----
     static readonly Dictionary<string,int> codes=new(Keyboard.Codes,StringComparer.OrdinalIgnoreCase) {
-        ["BRK"]=Keyboard.Codes["ON/BRK"],["BREAK"]=Keyboard.Codes["ON/BRK"],["ON"]=Keyboard.Codes["ON/BRK"],["RETURN"]=Keyboard.Codes["ENTER"],["DEL"]=Keyboard.Codes["BS"]
+        ["BRK"]=Keyboard.Codes["ON/BRK"],["BREAK"]=Keyboard.Codes["ON/BRK"],["ON"]=Keyboard.Codes["ON/BRK"],["RETURN"]=Keyboard.Codes["ENTER"]
     };
     static int Code(string name)=>codes.TryGetValue(name.Trim(),out int code)?code:throw new ArgumentException(L.T($"キー {name} はありません。使える名前: ",$"There is no key {name}. The names are: ")+string.Join(" ",Keyboard.Codes.Keys));
     // "+" itself is a key too.
-    static int[] Codes(string names) {
+    static int[] Codes(string names,Core? core=null) {
+        // DEL is two keys on most models and one on the E220 (Keyboard.Delete).
+        // DEL は多くの機種で 2 つのキー、E220 では 1 つ（Keyboard.Delete）。
+        if(names.Trim().Equals("DEL",StringComparison.OrdinalIgnoreCase)) {
+            var (key,with)=Keyboard.Delete(core?.PowerOnSqrt==true);
+            return with<0?[key]:[with,key];
+        }
         string[] parts=codes.ContainsKey(names)?[names]:names.Split('+',StringSplitOptions.RemoveEmptyEntries);
         return parts.Length==0?throw new ArgumentException(L.T("キーの名前がありません。","No key was named.")):parts.Select(Code).ToArray();
     }
@@ -94,7 +100,7 @@ internal sealed class Session : IDisposable
     internal static void CheckKey(string names)=>Codes(names);
     /// <summary>キーを1つ押して離す（names を + でつなぐと、前のものを押したまま。例：SHIFT+Q）。</summary>
     internal void Key(string names,double hold=0) {
-        var keys=Codes(names);
+        var keys=Codes(names,Core);
         for(int i=0;i<keys.Length;i++){Core.Key(keys[i],true);Run(i==keys.Length-1?KeyDown:ShiftTime);}
         if(hold>0)Run(hold);
         foreach(int code in keys.Reverse()){Core.Key(code,false);Run(KeyUp);}
@@ -102,7 +108,7 @@ internal sealed class Session : IDisposable
         if(keys[^1]==Keyboard.Codes["BASIC"] || keys[^1]==Keyboard.Codes["TEXT"])Run(ModeSettleCycles/(double)Hz);
     }
     /// <summary>キーを押したままにする、または離す。</summary>
-    internal void Hold(string names,bool down){foreach(int code in Codes(names)){Core.Key(code,down);Run(KeyDown);}}
+    internal void Hold(string names,bool down){foreach(int code in Codes(names,Core)){Core.Key(code,down);Run(KeyDown);}}
     /// <summary>文字をキー入力として打つ（改行は ENTER）。打てない文字があれば、何も打たずに例外。</summary>
     internal void Type(string text) {
         text=text.Replace("\r\n","\n").Replace("\t","    ");
@@ -214,12 +220,16 @@ internal sealed class Session : IDisposable
     internal int UserEnd(){var p=Core.Dump(UserEndPointer,2);return p[0]|p[1]<<8;}
     /// <summary>機械語の領域を 0100h から size バイトにする（0 で返す）。</summary>
     internal void Reserve(int size) {
-        if(size<0 || 0x100+size>0x7700)throw new ArgumentException(L.T("大きすぎます。","Too large."));
+        if(size<0 || 0x100+size>MachineCodeArea.VariableTop(Core))throw new ArgumentException(L.T("大きすぎます。","Too large."));
         if(0x100+size==UserEnd())return;
         Prompt("RUN");
         Type($"MON\nUSER{0x100+size-1:X4}\n");Run(0.5);
         string said=Screen();
         Key(Core.BasicKey);Run(0.5);Prompt("RUN");
+        // On the 4 MHz machines a key pressed straight after misses (the second F of USER00FF, a reserve
+        // right after a reserve, on the E200, G802 and G815); 0.05 s was enough.
+        // 4 MHz の機種では、すぐあとのキーが抜ける（続けて reserve すると USER00FF の 2 つ目の F。E200・G802・G815）。0.05 秒で足りた。
+        Run(0.2);
         if(UserEnd()!=0x100+size)throw new InvalidOperationException(L.T("機械語の領域を確保できませんでした。","The machine-code area was not reserved.")+"\n"+said);
     }
     /// <summary>機械語の塊を書く。領域の外にかかり、reserve なら、先に機械語の領域をそこまで確保する。</summary>
@@ -227,6 +237,12 @@ internal sealed class Session : IDisposable
     internal string LoadCode(List<(int Address,byte[] Data)> blocks,bool reserve) {
         int at=blocks.Min(b=>b.Address),last=blocks.Max(b=>b.Address+b.Data.Length-1);
         if(last>=0x8000)throw new InvalidDataException(L.T($"{at:X4}-{last:X4} は RAM（0000〜7FFF）の外にかかります。",$"{at:X4}-{last:X4} goes past RAM (0000-7FFF)."));
+        // Machine code from below 0100h up into it cannot sit in the machine-code area, and would be written over the
+        // files, TEXT and the BASIC program with nothing moved: refused (load_bin writes it as it is, if wanted).
+        // 0100h より下から 0100h 以上にかかる機械語は機械語の領域に入らず、ファイル・TEXT・BASIC をそのまま上書きするので断る（そのまま書くなら load_bin）。
+        if(reserve && at<0x100 && last>=0x100)
+            throw new InvalidDataException(L.T($"{at:X4}-{last:X4} は 0100h より下から始まるので、機械語の領域（0100h から）に入りません。そのまま書くときは load-bin を使ってください。",
+                $"{at:X4}-{last:X4} starts below 0100h, so it does not fit the machine-code area (from 0100h). To write it as it is, use load-bin."));
         string done="";
         if(reserve && at>=0x100 && last>=UserEnd()){Reserve(last+1-0x100);done=L.T($"機械語の領域を 0100-{last:X4} に確保し、",$"Reserved 0100-{last:X4} for machine code and ");}
         foreach(var (address,data) in blocks)Core.Write(address,data);

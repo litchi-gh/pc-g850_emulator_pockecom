@@ -79,7 +79,7 @@ Visual Studio の C++ x64 ビルドツールと .NET 10 SDK を使います。`E
 
 ### リリースする
 
-1. `src/desktop/PcG850.csproj`、`src/avalonia/PcG850.Avalonia.csproj`、`src/cli/PokeCom.Cli.csproj` の `<Version>` をそろえて上げます。
+1. `src/desktop/PcG850.csproj`、`src/avalonia/PcG850.Avalonia.csproj`、`src/cli/PokeCom.Cli.csproj` の `<Version>` をそろえて上げます。`docs/CHANGELOG.md` と `docs/CHANGELOG_en.md` の「未リリース」の見出しを、版と日付（例「0.2.0（2026-12-20）」）に変えます。
 2. `package.ps1`（Windows）と `tools/package-linux.sh`（Linux）で配布物を作ります。macOS の `pokecom-g850` は、GitHub の Actions の「macOS command line」（`.github/workflows/macos-cli.yml`）を手で動かして作り、できたもの（Artifacts）を取ってきます。
 3. [GitHub のリポジトリ](https://github.com/litchi-gh/pc-g850_emulator_pockecom)で、タグ `v<版>`（例 `v0.1.0`）のリリースを作り、`dist` の `-setup.exe`、`-win-x64.zip`、`pokecom-g850-…-win-x64.zip`、`-SHA256.txt`、`-linux-x64.tar.gz`、`.deb`、macOS の `pokecom-g850-…-osx-arm64.tar.gz`・`-osx-x64.tar.gz` を付けます。`-SHA256.txt` は全部のファイルの SHA-256 を 1 つにまとめたものにし（Linux の更新もここから探すため）、同じ内容を「## SHA-256」の節としてリリースの本文に貼ります。
 

@@ -125,9 +125,10 @@ internal sealed record HardwareSettings(bool Muted=false,int Volume=50,bool LcdD
     // A settings file that cannot be read stopped the program at every start until
     // the user found and deleted it by hand. Its content is now set aside beside it
     // and the program starts on the defaults. A file that only could not be opened
-    // (held by a sync client) still stops the start: starting on the defaults
-    // would save them over settings that are fine.
-    // 中身の壊れた設定ファイルは別名で残し、既定の設定で始める（開けないだけのファイルは上書きしないよう、今までどおりエラー）。
+    // (held by a sync client, not downloaded yet, no right to read it) is left as it is: the program starts on
+    // the defaults marked Unread, which are never saved over settings that may be fine (as PadConfig does).
+    // 中身の壊れた設定ファイルは別名で残し、既定の設定で始める。開けないだけのファイル（同期中、権限がないなど）はそのまま残し、
+    // 既定の設定（Unread の印つき）で始める。その設定は保存しない（よい設定を上書きしないように。PadConfig と同じ）。
     /// <summary>設定ファイルを読む。中身が壊れていれば、ファイルを別名（.bad-日時）で残し、既定の設定にする。</summary>
     /// <param name="path">設定ファイル</param>
     /// <param name="problem">中身が壊れていたときの理由（なければ null）</param>
@@ -141,11 +142,21 @@ internal sealed record HardwareSettings(bool Muted=false,int Volume=50,bool LcdD
             try {File.Move(path,aside,true);kept=aside;} catch(Exception) {}
             return Defaults;
         }
+        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException) {problem=ex.Message;return Defaults with{Unread=true};}
     }
+    /// <summary>起動時に、設定ファイルを読めなかったことを知らせる文（LoadOrReset の problem・kept と、設定の Unread から）。</summary>
+    internal static string StartNote(string problem,string? kept,bool unread)=>unread
+        ?L.T("設定ファイル（state/settings.json）を開けないため、既定の設定で起動します。ファイルは上書きしないよう、このあいだに変えた設定は保存しません。開けるようになってから（同期の完了など）起動し直してください。\n",
+            "The settings file (state/settings.json) cannot be opened, so the emulator starts with the default settings. Not to write over the file, settings changed meanwhile are not saved. Start again once it can be opened (after syncing, for example).\n")+problem
+        :L.T("設定ファイルを読めなかったため、既定の設定で起動します。\n","The settings file could not be read, so the emulator starts with the default settings.\n")+problem+"\n\n"+
+            (kept is not null?L.T("元のファイルは別名で残しました: ","The file was kept under another name: ")+kept
+                :L.T("元のファイルを別名にできませんでした。次に設定を保存すると上書きされます。","The file could not be renamed; it will be overwritten when the settings are next saved."));
+    /// <summary>起動時に設定ファイルを開けなかった（既定の設定で動いていて、保存しない）。</summary>
+    [System.Text.Json.Serialization.JsonIgnore] internal bool Unread {get;init;}
     /// <summary>既定の設定（表示言語は Windows の言語）。</summary>
     internal static HardwareSettings Defaults=>new(){Language=L.Default};
     // One options object: a new one each time rebuilt the serializer's metadata on every save.
     static readonly JsonSerializerOptions Indented=new(){WriteIndented=true};
     /// <summary>設定ファイルに書く。</summary>
-    internal void Save(string path)=>AtomicFile.Write(path,JsonSerializer.SerializeToUtf8Bytes(this,Indented));
+    internal void Save(string path){if(!Unread)AtomicFile.Write(path,JsonSerializer.SerializeToUtf8Bytes(this,Indented));}
 }

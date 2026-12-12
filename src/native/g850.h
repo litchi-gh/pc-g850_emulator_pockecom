@@ -129,7 +129,7 @@ private:
     uint32_t key_strobe_clear_ = 130;
     int key_matrix_[10] = {};
     int key_break_ = 0, key_shift_ = 0;
-    bool int_ia_ = false, int_kon_ = false;
+    bool int_ia_ = false, int_ia_told_ = false, int_kon_ = false;   // int_ia_told_: 待っているキーの割り込みの要因ビットを立てたか
     int pin11_out_ = 0, pin11_in_ = 0;
     Sio sio_;
     int lcd_x2_ = 0, lcd_y2_ = 0;                    // G815 の左半分の制御部の列・段
