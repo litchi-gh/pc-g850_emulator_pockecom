@@ -165,7 +165,12 @@ internal sealed class BinWindow : AppWindow
         }
         var browse=Ui.Button(L.T("参照","Browse"),async ()=>{
             var types=saving?new[]{Ui.Type("BIN","*.bin"),Ui.Type("Intel HEX","*.ihx")}:new[]{Ui.Type(L.T("BIN・Intel HEX","BIN and Intel HEX"),"*.bin","*.hex","*.ihx")};
-            string? path=saving?await Ui.SaveFile(this,null,$"{(DebugWindow.TryParse(address.Text??"",out int a)?a:0):X4}.bin","bin",types):await Ui.OpenFile(this,null,types);
+            // An async lambda for an Action: an exception here would end the program. The file chooser throws
+            // where Linux has neither the portal nor GTK ("Unable to select a suitable storage provider").
+            // Action に渡す async ラムダなので、ここの例外はプログラムを終わらせる。ファイル選択は、portal も GTK もない Linux で例外を出す。
+            string? path;
+            try {path=saving?await Ui.SaveFile(this,null,$"{(DebugWindow.TryParse(address.Text??"",out int a)?a:0):X4}.bin","bin",types):await Ui.OpenFile(this,null,types);}
+            catch(Exception ex){info.Text=L.T("ファイルを選べません: ","Cannot choose a file: ")+ex.Message;return;}
             if(path is null)return;
             file.Text=path;
             if(saving)atFile.IsChecked=BinaryTransfer.IsHex(path);
@@ -278,9 +283,8 @@ internal sealed class SioWindow : AppWindow
         var core=read();
         bool on=core is not null && getConnected();
         filling=true;try{if((connect.IsChecked==true)!=on)connect.IsChecked=on;}finally{filling=false;}
-        connect.IsEnabled=core?.Family==PocketLayout.Family.G850;
-        settings.Text=core is null?"":core.Family!=PocketLayout.Family.G850?L.T("この ROM（PC-G850 系でない）では使えません。","Not with this ROM (not the PC-G850 series).")
-            :L.T("本体の設定: ","The machine's setting: ")+SioText.Settings(core)+(core.SioErrors>0?L.T($"　形の合わなかった文字 {core.SioErrors}",$"  frames that did not fit: {core.SioErrors}"):"");
+        connect.IsEnabled=core is not null;
+        settings.Text=core is null?"":L.T("本体の設定: ","The machine's setting: ")+SioText.Settings(core)+(core.SioErrors>0?L.T($"　形の合わなかった文字 {core.SioErrors}",$"  frames that did not fit: {core.SioErrors}"):"");
         pending.Text=core is null?"":L.T($"送っていないもの {core.SioPending} バイト",$"{core.SioPending} bytes still to send");
         var got=received();
         if(got.Count!=shown) {

@@ -22,6 +22,12 @@ internal static partial class Keyboard
     internal static bool EqualsOnL;
     /// <summary>開いている ROM が ^ を G850 の √ の位置で打つものか（PC-E220。Core.PowerOnSqrt から決める）。</summary>
     internal static bool PowerOnSqrt;
+    // DEL (delete at the cursor) is SHIFT+INS; SHIFT+BS is BS again (tried on the G850V, E200, G802, G813 and G815
+    // ROMs). On the E220 SHIFT+INS puts a space in, and DEL is the key at the G850's CONST (tried on its ROM).
+    // DEL（カーソルの所を消す）は SHIFT+INS。SHIFT+BS は BS のまま（G850V・E200・G802・G813・G815 の ROM で試した）。
+    // E220 では SHIFT+INS は空白を入れ、DEL は G850 の CONST の位置のキー（ROM で試した）。
+    /// <summary>DEL のキーと、いっしょに押すキー（なければ -1）。</summary>
+    internal static (int Code,int Modifier) Delete(bool powerOnSqrt)=>powerOnSqrt?(Codes["CONST"],-1):(Codes["INS"],Codes["SHIFT"]);
     /// <summary>キーコードの名前。</summary>
     internal static string Name(int code)=>code>0 && code<Names.Length?Names[code]:"";
     // SHIFT with these keys types the character printed above them on the case.

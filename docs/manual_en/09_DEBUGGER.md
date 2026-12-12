@@ -35,7 +35,7 @@ Under the buttons, the RAM (0000-7FFF) is drawn as a bar, low addresses at the l
 - Hovering a region tells its name, range and size. Clicking it moves the memory view to its start.
 - The ▲ under the bar is the place of the memory view (of the caret when there is one).
 - The name of the region on the bottom line names the map's region too, in RAM ("RAM 32KB: Machine code" and so on).
-- With a ROM that is not of the PC-G850 series (the PC-E200 series, the PC-G813, the PC-G815), everything from 7700h up is one region, "Work area and stack" (the divisions were found on the PC-G850 series only).
+- With a ROM that is not of the PC-G850 series (the PC-E200 series, the PC-G813, the PC-G815), the variables reach up to 77FFh and everything from 7800h up is one region, "Work area and stack" (the pointers are at the same addresses; the divisions of the work area were found on the PC-G850 series only).
 
 ## Load BIN, Save BIN
 

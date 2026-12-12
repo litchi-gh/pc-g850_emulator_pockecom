@@ -3,7 +3,7 @@ namespace PokeCom;
 
 internal static partial class Keyboard
 {
-    /// <summary>文字にならない PC のキーと、本体のキーの対応（Delete は SHIFT+BS で、MainForm が扱う）。</summary>
+    /// <summary>文字にならない PC のキーと、本体のキーの対応（Delete は DEL で、MainForm が扱う。Keyboard.Delete）。</summary>
     internal static readonly Dictionary<Keys,string> Special=new() {
         [Keys.Enter]="ENTER",[Keys.Back]="BS",[Keys.Insert]="INS",[Keys.Tab]="TAB",
         [Keys.Left]="LEFT",[Keys.Right]="RIGHT",[Keys.Up]="UP",[Keys.Down]="DOWN",

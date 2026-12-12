@@ -141,14 +141,13 @@ internal sealed class SioDialog : ThemedForm
         var core=read();
         bool on=core is not null && getConnected();
         if(connect.Checked!=on)connect.Checked=on;
-        connect.Enabled=core?.Family==PocketLayout.Family.G850;
-        settings.Text=core is null?"":core.Family!=PocketLayout.Family.G850?L.T("この ROM（PC-G850 系でない）では使えません。","Not with this ROM (not the PC-G850 series).")
-            :L.T("本体の設定: ","The machine's setting: ")+SioText.Settings(core)+(core.SioErrors>0?L.T($"　形の合わなかった文字 {core.SioErrors}",$"  frames that did not fit: {core.SioErrors}"):"");
+        connect.Enabled=core is not null;
+        settings.Text=core is null?"":L.T("本体の設定: ","The machine's setting: ")+SioText.Settings(core)+(core.SioErrors>0?L.T($"　形の合わなかった文字 {core.SioErrors}",$"  frames that did not fit: {core.SioErrors}"):"");
         pending.Text=core is null?"":L.T($"送っていないもの {core.SioPending} バイト",$"{core.SioPending} bytes still to send");
         if(openCom is not null) {
             var c=com();
             comButton.Text=c is null?L.T("つなぐ","Open"):L.T("外す","Close");
-            ports.Enabled=c is null && core?.Family==PocketLayout.Family.G850;comButton.Enabled=core?.Family==PocketLayout.Family.G850;
+            ports.Enabled=c is null && core is not null;comButton.Enabled=core is not null;
             comState.Text=c is null?L.T("COM ポートにはつないでいません。","No COM port is open.")
                 :L.T($"{c.Name} につないでいます（{c.Settings}）。COM から受けた {c.BytesIn} バイト、COM へ出した {c.BytesOut} バイト（出していないもの {c.Waiting} バイト）。",
                     $"{c.Name} is open ({c.Settings}). {c.BytesIn} bytes in from it, {c.BytesOut} out to it ({c.Waiting} waiting).")+(c.Error is string e?"\n× "+e:"");

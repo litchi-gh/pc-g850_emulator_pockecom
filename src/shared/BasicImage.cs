@@ -92,8 +92,15 @@ internal sealed class BasicImage
         }
         int i=text.Length>0 && text[0]==' '?1:0;
         bool lineNumbers=false;
+        // A label (*NAME) is kept as typed, keywords in it and all (*TOTAL is not * TO TAL): at the head of the
+        // line, and after GOTO, GOSUB, THEN, ELSE, RESTORE (and the commas of ON ...). Its name is the letters and
+        // digits after the *. Elsewhere * is a sign and the ROM makes keywords of what follows (A=1:*PRINTER).
+        // ラベル（*名前）は打ったまま残す（*TOTAL を * TO TAL にしない）。行の頭と、GOTO・GOSUB・THEN・ELSE・RESTORE のあと
+        // （ON … の「,」のあとも）。名前は * のあとの英字と数字。ほかの場所の * は記号で、ROM はあとを命令にする（A=1:*PRINTER）。
+        void Label(){Put('*');i++;while(i<text.Length && char.IsAsciiLetterOrDigit(text[i])){Put(char.ToUpperInvariant(text[i]));i++;}plain=0;}
         while(i<text.Length) {
             char c=text[i];
+            if(c=='*' && o.All(b=>b==(byte)' ')){Label();continue;}
             if(c=='"') {
                 int end=text.IndexOf('"',i+1);end=end<0?text.Length:end+1;
                 Verbatim(text[i..end]);i=end;lineNumbers=false;plain=0;continue;
@@ -112,6 +119,7 @@ internal sealed class BasicImage
                     if(int.TryParse(text[i..j],out int line) && line<=0xffff){o.Add(0x1f);o.Add((byte)(line>>8));o.Add((byte)line);i=j;plain=0;continue;}
                 }
                 else if(c==','){o.Add((byte)',');i++;plain=0;continue;}
+                else if(c=='*'){Label();continue;}
                 else if(c==' '){o.Add((byte)' ');i++;plain++;continue;}
                 else lineNumbers=false;
             }
@@ -144,7 +152,9 @@ internal sealed class BasicImage
     /// <exception cref="InvalidDataException">行番号のない行、長すぎる行、本体にない文字</exception>
     internal (byte[] Image,int Lines) Build(string text) {
         var lines=new SortedDictionary<int,byte[]>();
-        foreach(var raw in text.Replace("\r","").Split('\n')) {
+        // CR LF, LF or CR alone (the machine's SIO can end lines with CR only; a terminal saves them so).
+        // 行の終わりは CR LF、LF、CR だけのどれでもよい（本体の SIO は CR だけにでき、端末ソフトはそのまま保存する）。
+        foreach(var raw in text.Replace("\r\n","\n").Replace('\r','\n').Split('\n')) {
             string line=raw.TrimEnd(' ','\t');
             if(line.Trim().Length==0)continue;
             int i=0;while(i<line.Length && line[i]==' ')i++;

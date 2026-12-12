@@ -8,7 +8,7 @@ What this chapter says was checked on Ubuntu 26.04 under WSL (x86-64, with WSLg 
 
 | Item | Requirement |
 |---|---|
-| OS | Ubuntu (x86-64). Checked on Ubuntu 26.04 under WSL |
+| OS | Ubuntu 24.04 or later (x86-64). On older ones (22.04 and so on) the glibc the emulator's core needs is missing, and no ROM opens. Checked on Ubuntu 26.04 under WSL |
 | .NET | Comes in the package; nothing to install |
 | Libraries | X11's `libICE.so.6` and `libSM.so.6` are needed. Ubuntu 26.04 under WSL lacks them, and without them `PC-G850` does not start. Install them with `sudo apt install libice6 libsm6` (`pokecom-g850` does not need them) |
 | Fonts | Japanese text uses a Japanese font (Noto Sans CJK JP or IPA Gothic). Without one, Japanese shows as "□" |

@@ -2,7 +2,7 @@
 
 The PC-G850 series machines can make their 11-pin connector a serial line (SIO) and exchange programs and text with a PC. This emulator puts a PC on the end of the 11 pins: from the PC side you can send to the machine and take what the machine sends.
 
-The 11-pin SIO window below works with PC-G850 series ROMs only (PC-G850, PC-G850S, PC-G850V, PC-G850VS). The command line (`sio-send`, `sio-received`) and MCP also work with the PC-E200, PC-E220, PC-G802, PC-G813 and PC-G815 ROMs. The window was checked with the PC-G850V's ROM, and the command line and the emulator's core with the PC-G850V, PC-G850, PC-E200, PC-E220, PC-G802, PC-G813 and PC-G815 ROMs (experiment).
+The 11-pin SIO window below, the command line (`sio-send`, `sio-received`) and MCP work with PC-G850 series ROMs (PC-G850, PC-G850S, PC-G850V, PC-G850VS) and with the PC-E200, PC-E220, PC-G802, PC-G813 and PC-G815 ROMs too. The window was checked with the PC-G850V's ROM, and with the PC-E200's and PC-G815's ROMs for what the machine sends to the PC (`PRINT #1`); the command line and the emulator's core with the PC-G850V, PC-G850, PC-E200, PC-E220, PC-G802, PC-G813 and PC-G815 ROMs (experiment).
 
 ## What talks to it
 

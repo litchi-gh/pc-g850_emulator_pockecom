@@ -152,7 +152,7 @@
 </table>
 <p>同じデータフォルダで動かせるエミュレータは1つだけです。2つ目を起動すると「PC-G850 エミュレータはすでに起動しています。」と出て、起動しません（2つ動くと、RAM と状態の自動保存が互いを上書きするため）。</p>
 <p>撮影モードの手順は <code>run:秒</code>、<code>tap:キー</code>、<code>type:文字</code>（<code>\n</code> は Enter）、<code>press:キー</code>、<code>model:外観</code>、<code>real</code>、<code>save:ファイル</code>、<code>load:ファイル</code>、<code>reset</code>、<code>program:ファイル</code>（BIN は <code>program:ファイル@番地</code>）、<code>programrun:ファイル</code>、<code>export:ファイル</code>、<code>ram:ファイル</code>、<code>sound:秒</code>、<code>text</code> です。ウィンドウ全体の PNG と、液晶を3倍にした <code>.lcd.png</code> を書きます。エラーは標準エラーに書き、終了コード 1 で終わります。</p>
-<p>11 ピンの端子は、ROM のソフトウェアの SIO（<code>COM:</code>、TEXT の <code>Sio</code>、モニタの <code>R</code>・<code>W</code>）の相手になれます（ウィンドウは PC-G850 系だけ。コマンドラインは PC-E200 系と PC-G815 も。<a href="#sio">14章</a>）。プリンタ CE-126P、カセット、UART の SIO（<code>COM1:</code>）にはまだ対応していません。ライセンスは GPL-2.0-or-later です（<code>app\LICENSE</code>）。</p>
+<p>11 ピンの端子は、ROM のソフトウェアの SIO（<code>COM:</code>、TEXT の <code>Sio</code>、モニタの <code>R</code>・<code>W</code>）の相手になれます（PC-E200 系・PC-G813・PC-G815 の ROM でも。<a href="#sio">14章</a>）。プリンタ CE-126P、カセット、UART の SIO（<code>COM1:</code>）にはまだ対応していません。ライセンスは GPL-2.0-or-later です（<code>app\LICENSE</code>）。</p>
 </section>
 
 <section id="rom">
@@ -163,7 +163,7 @@
 <tr><td>PC-G850</td><td>18 頁</td><td>8MHz</td><td>144×48 ドットと表示シンボル 17 個</td></tr>
 <tr><td>PC-G850S</td><td>19 頁</td><td>8MHz</td><td>同上</td></tr>
 <tr><td>PC-G850V・PC-G850VS</td><td>22 頁</td><td>8MHz</td><td>同上</td></tr>
-<tr><td>PC-E200・PC-E220</td><td>8 頁</td><td>4MHz</td><td>字の升にすき間のある 24 桁 × 4 行</td></tr>
+<tr><td>PC-E200・PC-E220</td><td>5 頁（PC-E200）、8 頁（PC-E220）</td><td>4MHz</td><td>字の升にすき間のある 24 桁 × 4 行</td></tr>
 <tr><td>PC-G802・PC-G813</td><td>16 頁</td><td>4MHz</td><td>字の升にすき間のある 24 桁 × 4 行</td></tr>
 <tr><td>PC-G815</td><td>16 頁</td><td>4MHz</td><td>すき間のない 144×32 ドット</td></tr>
 </table>
@@ -171,6 +171,7 @@
 <ul>
 <li>形式は 16KB の頁を頁 0 から順に並べたもの（64 頁まで）です。拡張子は <code>.rom</code> か <code>.bin</code> です。</li>
 <li>先頭に g800 の 64 バイトの RAM 初期値（base.bin）が付いていてもかまいません。G850 系では読み飛ばします。E200 系・G813・G815 では起動のたびに RAM の先頭へ写します（付いていなければ g800 と同じ値を写します）。</li>
+<li>g800 の頁ごとのファイル（モニタの W で出した Intel HEX の <code>rom00.txt</code>、<code>rom01.txt</code>、…。<code>.ihx</code>・<code>.hex</code>、RAM 8KB の機種で 4KB ずつ出した <code>rom00-c000.ihx</code>〜、バイナリの <code>rom00.bin</code>… や <code>bank0.bin</code>… も）は、<code>rom</code> フォルダに置けば、起動時に同じフォルダへ1つにつないだ <code>joined.rom</code> を作って開きます。頁の数（5・8・16・18・19・22）が合わないときは、そのわけを出します。</li>
 <li>起動時は「ROMを開く」で最後に開いた ROM を開きます。その ROM がなければ、<code>rom</code> フォルダの ROM のうち <code>PC-G850VS.ROM</code>、<code>PC-G850V.ROM</code>、<code>PC-G850S.ROM</code>、<code>PC-G850.ROM</code> の順（新しい機種から）で最初にあるもの、なければ名前を文字コードの順に並べて最初のものを開きます（コマンドラインと VS Code 拡張も同じ順です）。ROM がないときは、液晶に「ROMを開いてください」と出ます。</li>
 <li>RAM・自動保存・本体の外観は、ROM ごと（中身の SHA-256 ごと）に覚えます。</li>
 </ul>
@@ -209,7 +210,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <tr><td>記号（<code>!</code> <code>"</code> <code>#</code> <code>$</code> <code>%</code> <code>&amp;</code> <code>'</code> <code>&lt;</code> <code>&gt;</code> <code>@</code> <code>[</code> <code>]</code> <code>{</code> <code>}</code> <code>\</code> <code>|</code> <code>~</code> <code>_</code> <code>:</code> <code>?</code> など）</td><td>その記号が印字されたキーを SHIFT 付きで送ります</td></tr>
 <tr><td><kbd>Enter</kbd> / <kbd>BackSpace</kbd> / <kbd>Insert</kbd> / <kbd>Tab</kbd></td><td>↵（ENTER）/ BS / INS / TAB</td></tr>
 <tr><td>矢印キー</td><td>カーソル</td></tr>
-<tr><td><kbd>Delete</kbd></td><td>DEL（SHIFT+BS）</td></tr>
+<tr><td><kbd>Delete</kbd></td><td>DEL（SHIFT+INS。PC-E220 は CONST の位置のキー）</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>ON（BREAK）</td></tr>
 <tr><td><kbd>F1</kbd> / <kbd>F2</kbd></td><td>BASIC / TEXT</td></tr>
 <tr><td><kbd>F3</kbd>・<kbd>Home</kbd></td><td>CLS</td></tr>
@@ -395,7 +396,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <p>左の Z80 の欄には、状態（実行中・HALT・電源OFF）とサイクル数、AF・BC・DE・HL・IX・IY・SP・PC、裏のレジスタ、I・R、IM / IFF、ROM 頁、フラグ（S・Z・H・P/V・N・C）、スタック（SP から 16 ワード）が出ます。</p>
 <p>右のメモリの欄は Z80 から見た 64KB です（0000〜7FFF が RAM、8000〜BFFF が ROM 頁 0、C000〜FFFF が切り替わる ROM の頁）。青い所は ROM、「:」の右は 8 バイトのチェックサムです。バイトをクリックして16進の数字を2つ打つと、その場で書き換えます（RAM だけ）。矢印・PageUp・PageDown・Home・End で動かせます（Ctrl+Home で 0000、Ctrl+End で FFFF）。</p>
 <h3 id="memory-map">メモリマップ</h3>
-<p>ボタンの下に、RAM（0000〜7FFF）の並びを横の帯で出します。見出し（0000〜00FF）、機械語の領域、ファイル（1つずつ名前で）、TEXT、BASIC のプログラム、空き、変数、ワーク、変数 A〜Z、スタックを、種類ごとの色で描きます。境目は本体のポインタ（7FFEh、7973h、7975h、79E1h、79E3h、79FCh）とファイルの見出しから読みます。区画にマウスを乗せると範囲と大きさが出て、押すとメモリの表示がそこへ移ります。帯の下の ▲ は、メモリの表示の位置です。ポインタの並びがおかしいとき（メモリを消す前など）は「不明」の1区画にします。PC-G850 系でない ROM では、7700h から上を「ワーク・スタック」の1区画にします。コマンドラインの <code>ram-map</code> も同じ並びを出します。</p>
+<p>ボタンの下に、RAM（0000〜7FFF）の並びを横の帯で出します。見出し（0000〜00FF）、機械語の領域、ファイル（1つずつ名前で）、TEXT、BASIC のプログラム、空き、変数、ワーク、変数 A〜Z、スタックを、種類ごとの色で描きます。境目は本体のポインタ（7FFEh、7973h、7975h、79E1h、79E3h、79FCh）とファイルの見出しから読みます。区画にマウスを乗せると範囲と大きさが出て、押すとメモリの表示がそこへ移ります。帯の下の ▲ は、メモリの表示の位置です。ポインタの並びがおかしいとき（メモリを消す前など）は「不明」の1区画にします。PC-G850 系でない ROM では、変数を 77FFh まで置き、7800h から上を「ワーク・スタック」の1区画にします。コマンドラインの <code>ram-map</code> も同じ並びを出します。</p>
 <h3 id="bin">BIN書込み・BIN書出し</h3>
 <ul>
 <li>BIN書込み：ファイル（<code>.bin</code> はそのままのバイト、<code>.ihx</code>・<code>.hex</code> は Intel HEX。256KB まで）と、書き込む番地（初めはカーソルの番地）を決めます。Intel HEX は「ファイルに書かれた番地へ書き込む」を外すと、いちばん低い番地を番地の欄に合わせてずらします。書けるのは RAM（0000〜7FFF）だけで、機械語の領域は確保しません（確保するときは「プログラム読込」）。</li>
@@ -461,7 +462,7 @@ OK
 </table>
 
 <h3 id="cli-ref">コマンド一覧</h3>
-<p><code>pokecom-g850 help &lt;コマンド&gt;</code> でも見られます。番地とバイト数は16進です。かっこの中は省いたときの値です。</p>
+<p><code>pokecom-g850 help &lt;コマンド&gt;</code> でも見られます。番地とバイト数は16進です（<code>memory</code> のバイト数だけは10進）。かっこの中は省いたときの値です。</p>
 <table>
 <tr><th>コマンド</th><th>内容と引数</th></tr>
 <tr><td><code>start [rom]</code></td><td>まっさらな本体を起動し直す（スクリプト・MCP だけ）</td></tr>
@@ -582,7 +583,7 @@ OK
 <li>PC をつないでいないと、<code>PRINT #1</code> は止まったままになります（<kbd>Esc</kbd> で止まります）。つないでいても、<code>LPRINT</code> などはプリンタがないときと同じ動きです。</li>
 </ul>
 <p>コマンドラインでは <code>sio-send</code>・<code>sio-received</code>、MCP では <code>sio_send</code>・<code>sio_received</code> で同じことができます。くわしくは <code>docs\manual\15_SIO.md</code> にあります。</p>
-<p>コマンドラインと MCP は、PC-E200 系（PC-E200・PC-E220・PC-G802・PC-G813）と PC-G815 の ROM でも使えます（ウィンドウは PC-G850 系だけ）。これらの機種の <code>Format</code> には flow の項目がなく、速さは 4800 ビット/秒まで、PC-E200 だけ初めは 7 ビット・行の終わり CR です。モニタの <code>R</code> は終わりの行で終わるので、Intel HEX はファイルの終わりのコードを付けずに送ります（実験）。</p>
+<p>ウィンドウ・コマンドライン・MCP は、PC-E200 系（PC-E200・PC-E220・PC-G802・PC-G813）と PC-G815 の ROM でも使えます。これらの機種の <code>Format</code> には flow の項目がなく、速さは 4800 ビット/秒まで、PC-E200 だけ初めは 7 ビット・行の終わり CR です。モニタの <code>R</code> は終わりの行で終わるので、Intel HEX はファイルの終わりのコードを付けずに送ります（実験）。</p>
 </section>
 
 <section id="linux">

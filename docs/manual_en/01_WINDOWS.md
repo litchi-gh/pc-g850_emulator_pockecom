@@ -146,7 +146,7 @@ The picture mode always draws with the Japanese display and the light theme.
 
 ## What it covers and the licence
 
-The Z80, the switching of ROM banks, the 32KB of RAM, the keys, the timer, the buzzer and the LCD (with its symbols) are emulated. On the 11-pin connector, it can be the other end of the ROM's software SIO (`COM:`, TEXT's `Sio`, the monitor's `R` and `W`; [Chapter 15](15_SIO.md). The window works with the PC-G850 series only; the command line and MCP also with the PC-E200 family and the PC-G815). The CE-126P printer, the cassette and the UART SIO (`COM1:`) are not supported yet.
+The Z80, the switching of ROM banks, the 32KB of RAM, the keys, the timer, the buzzer and the LCD (with its symbols) are emulated. On the 11-pin connector, it can be the other end of the ROM's software SIO (`COM:`, TEXT's `Sio`, the monitor's `R` and `W`; [Chapter 15](15_SIO.md); with PC-E200 family, PC-G813 and PC-G815 ROMs too). The CE-126P printer, the cassette and the UART SIO (`COM1:`) are not supported yet.
 
 The licence is GPL-2.0-or-later (`app\LICENSE`). ROM images are not included.
 

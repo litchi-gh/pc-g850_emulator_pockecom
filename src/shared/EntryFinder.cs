@@ -311,7 +311,7 @@ internal static class EntryFinder
             bool back=false,dataStart=false,tables=false;double score=0;int bytes=0;
             List<int>? wild=null;List<(int At,int Width)> refs=[];
             while(stack.Count>0) {
-                var (s,top)=stack.Pop();
+                var (s,top)=stack.Pop();steps++;
                 if(top?visitTop[s]==stamp:visit[s]==stamp)continue;
                 var ins=at[s];
                 if(ins.Bad || knownBad[s] || s+ins.Len>n)return null;
@@ -468,11 +468,25 @@ internal static class EntryFinder
             return false;
         }
 
+        // Counted in steps of Trace, not in time, so that the guess is the same on every PC.
+        // 時間ではなく Trace の歩数で数える（どの PC でも同じ推定になるように）。
+        /// <summary>推定に使う Trace の歩数。段ごとにこの倍数まで。</summary>
+        // PokeRacer (17KB) takes 11.5 million; about 2 s on a 2025 PC for each 60 million.
+        // PokeRacer（17KB）で 1150 万歩。6000 万歩は 2025 年の PC で約 2 秒。
+        const long StepLimit=60_000_000;
+        long steps;
         internal Guess Run() {
             var ok=new List<Candidate>();
+            // Every offset is traced to its end, so a long run of bytes that all go on (00h padding before the
+            // code) takes n x n steps: 10 to 90 s for 32KB, with the window not answering. Past a number of
+            // steps the rest is skipped (the block's start is still tried) and the guess is only Low.
+            // どのオフセットも最後まで追うので、先へ進むだけのバイトが長く続くと（コードの前の 00h の埋め草）n×n になり、
+            // 32KB で 10〜90 秒ウィンドウが止まった。歩数を超えたら残りは飛ばし（ブロックの先頭は追う）、確かさは Low にする。
+            bool cut=false;
+            bool Late(int times){if(steps<=StepLimit*times)return false;cut=true;return true;}
             // From the end back, so that what goes wrong further on is known when an earlier start reaches it.
             for(int o=n-1;o>=0;o--) {
-                if(at[o].Bad)continue;
+                if(at[o].Bad || o>0 && Late(1))continue;
                 if(Trace(o,null,out bool hard) is {} c)ok.Add(c);else if(hard)knownBad[o]=true;
             }
             if(ok.Count==0)return new([],Confidence.Low);
@@ -480,9 +494,9 @@ internal static class EntryFinder
             // reaches its routines only so). Kept as it was if that goes wrong.
             // 番地の表を読む候補は、表の行き先も通してもう一度追う（だめなら元のまま）。
             var good=ok.Select(c=>c.Offset).ToHashSet();
-            for(int i=0;i<ok.Count;i++)
+            for(int i=0;i<ok.Count && !Late(2);i++)
                 if(ok[i].Tables && Trace(ok[i].Offset,null,out _,good) is {} wider)ok[i]=wider;
-            foreach(var c in ok)c.Garbage=Garbage(c.Offset);
+            foreach(var c in ok)c.Garbage=c.Offset==0 || !Late(3)?Garbage(c.Offset):"?";
             var ranked=ok.OrderByDescending(c=>c.Back).ThenBy(c=>c.Garbage.Length!=0).ThenByDescending(c=>Math.Round(c.Score,6)).ThenByDescending(c=>c.Bytes)
                 .ThenByDescending(c=>c.Offset==0).ThenByDescending(c=>AfterStop(c.Offset)).ThenBy(c=>c.Offset).ToList();
             // The start of the block, when it is a clean way in and does not run into the top one (data
@@ -517,11 +531,12 @@ internal static class EntryFinder
             // A rival: another entry with code mostly of its own, nearly as big.
             double rival=0;
             foreach(var c in ranked.Skip(1).Take(200)) {
+                if(Late(4))break;
                 var r=new HashSet<int>();if(Trace(c.Offset,r,out _,good) is null)continue;
                 if(r.Count(reach.Contains)<r.Count/2)rival=Math.Max(rival,c.Score/Math.Max(best.Score,1e-9));
             }
             bool before=best.Offset==0 || DataBefore(reach,best.Offset);
-            var conf=!best.Back && !(jpStart && best.Offset==0) || best.Garbage.Length!=0?Confidence.Low:rival<0.3 && before?Confidence.High:rival<0.6?Confidence.Mid:Confidence.Low;
+            var conf=cut?Confidence.Low:!best.Back && !(jpStart && best.Offset==0) || best.Garbage.Length!=0?Confidence.Low:rival<0.3 && before?Confidence.High:rival<0.6?Confidence.Mid:Confidence.Low;
             return new(ranked.Take(3).Select(c=>origin+c.Offset).ToList(),conf);
         }
     }

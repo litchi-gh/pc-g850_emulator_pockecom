@@ -152,7 +152,7 @@
 </table>
 <p>Only one emulator runs on one data folder. A second one says "The PC-G850 emulator is already running." and does not start (two would save their RAM and state over each other).</p>
 <p>The steps of the picture mode are <code>run:seconds</code>, <code>tap:KEY</code>, <code>type:text</code> (<code>\n</code> is Enter), <code>press:KEY</code>, <code>model:LOOK</code>, <code>real</code>, <code>save:FILE</code>, <code>load:FILE</code>, <code>reset</code>, <code>program:FILE</code> (a BIN as <code>program:FILE@address</code>), <code>programrun:FILE</code>, <code>export:FILE</code>, <code>ram:FILE</code>, <code>sound:seconds</code> and <code>text</code>. It writes the whole window as a PNG and the LCD three times as large as <code>.lcd.png</code>. Errors go to standard error with exit code 1.</p>
-<p>The 11-pin port can be the other end of the ROM's own software SIO (<code>COM:</code>, TEXT's <code>Sio</code>, the monitor's <code>R</code> and <code>W</code>), with the PC-G850 series (the window), and also with the PC-E200 family and the PC-G815 from the command line (<a href="#sio">14</a>). The CE-126P printer, the cassette and the UART's SIO (<code>COM1:</code>) are not there yet. The licence is GPL-2.0-or-later (<code>app\LICENSE</code>).</p>
+<p>The 11-pin port can be the other end of the ROM's own software SIO (<code>COM:</code>, TEXT's <code>Sio</code>, the monitor's <code>R</code> and <code>W</code>), with PC-E200 family, PC-G813 and PC-G815 ROMs too (<a href="#sio">14</a>). The CE-126P printer, the cassette and the UART's SIO (<code>COM1:</code>) are not there yet. The licence is GPL-2.0-or-later (<code>app\LICENSE</code>).</p>
 </section>
 
 <section id="rom">
@@ -163,7 +163,7 @@
 <tr><td>PC-G850</td><td>18</td><td>8MHz</td><td>144×48 dots and 17 symbols</td></tr>
 <tr><td>PC-G850S</td><td>19</td><td>8MHz</td><td>The same</td></tr>
 <tr><td>PC-G850V, PC-G850VS</td><td>22</td><td>8MHz</td><td>The same</td></tr>
-<tr><td>PC-E200, PC-E220</td><td>8</td><td>4MHz</td><td>24 × 4 characters in cells with gaps</td></tr>
+<tr><td>PC-E200, PC-E220</td><td>5 (PC-E200), 8 (PC-E220)</td><td>4MHz</td><td>24 × 4 characters in cells with gaps</td></tr>
 <tr><td>PC-G802, PC-G813</td><td>16</td><td>4MHz</td><td>24 × 4 characters in cells with gaps</td></tr>
 <tr><td>PC-G815</td><td>16</td><td>4MHz</td><td>144×32 dots with no gaps</td></tr>
 </table>
@@ -171,6 +171,7 @@
 <ul>
 <li>The format is the 16KB banks in order from bank 0 (up to 64 banks), named <code>.rom</code> or <code>.bin</code>.</li>
 <li>g800's 64-byte RAM image (base.bin) may come first. The G850 series skips it; the E200 series, G813 and G815 copy it to the start of RAM at every start (g800's values when it is missing).</li>
+<li>g800's files of one bank each (<code>rom00.txt</code>, <code>rom01.txt</code> … in Intel HEX from the monitor's W; also <code>.ihx</code> and <code>.hex</code>, <code>rom00-c000.ihx</code> … dumped 4KB at a time on a machine with 8KB of RAM, and the binary <code>rom00.bin</code> … or <code>bank0.bin</code> …) put in the <code>rom</code> folder are joined at start-up into <code>joined.rom</code> beside them, which is opened. When the number of banks (5, 8, 16, 18, 19, 22) is wrong, the reason is shown.</li>
 <li>At start-up the ROM last opened with <b>Open ROM</b> is opened. Without it, the first in the <code>rom</code> folder of <code>PC-G850VS.ROM</code>, <code>PC-G850V.ROM</code>, <code>PC-G850S.ROM</code> and <code>PC-G850.ROM</code> (the newest model first) is opened, else the first there by name in character-code order (the command line and the VS Code extension pick the same way). With no ROM at all, the LCD says "Open a ROM".</li>
 <li>The RAM, the autosave and the look are kept for each ROM (by the SHA-256 of its contents).</li>
 </ul>
@@ -209,7 +210,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td>Symbols (<code>!</code> <code>"</code> <code>#</code> <code>$</code> <code>%</code> <code>&amp;</code> <code>'</code> <code>&lt;</code> <code>&gt;</code> <code>@</code> <code>[</code> <code>]</code> <code>{</code> <code>}</code> <code>\</code> <code>|</code> <code>~</code> <code>_</code> <code>:</code> <code>?</code> and more)</td><td>The key printed with that symbol, with SHIFT</td></tr>
 <tr><td><kbd>Enter</kbd> / <kbd>BackSpace</kbd> / <kbd>Insert</kbd> / <kbd>Tab</kbd></td><td>↵ (ENTER) / BS / INS / TAB</td></tr>
 <tr><td>Arrow keys</td><td>Cursor</td></tr>
-<tr><td><kbd>Delete</kbd></td><td>DEL (SHIFT+BS)</td></tr>
+<tr><td><kbd>Delete</kbd></td><td>DEL (SHIFT+INS; on the PC-E220 the key at CONST's place)</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>ON (BREAK)</td></tr>
 <tr><td><kbd>F1</kbd> / <kbd>F2</kbd></td><td>BASIC / TEXT</td></tr>
 <tr><td><kbd>F3</kbd>, <kbd>Home</kbd></td><td>CLS</td></tr>
@@ -395,7 +396,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <p>The Z80 pane shows the state (Running, HALT, Power OFF) and the cycle count, AF BC DE HL IX IY SP PC, the alternate registers, I and R, IM / IFF, the ROM bank, the flags (S Z H P/V N C) and the stack (16 words from SP).</p>
 <p>The memory pane shows the 64KB the Z80 sees (0000-7FFF RAM, 8000-BFFF ROM bank 0, C000-FFFF the switched bank). Blue is ROM; after each ":" is the checksum of eight bytes. Click a byte and type two hex digits to change it in place (RAM only). The arrows, PageUp, PageDown, Home and End move the caret (Ctrl+Home to 0000, Ctrl+End to FFFF).</p>
 <h3 id="memory-map">Memory map</h3>
-<p>Under the buttons, the RAM (0000-7FFF) is drawn as a bar: the header (0000-00FF), the machine-code area, the files (each by name), TEXT, the BASIC program, free space, the variables, the work area, the variables A-Z and the stack, each kind in its colour. The borders are read from the machine's pointers (7FFEh, 7973h, 7975h, 79E1h, 79E3h, 79FCh) and the file headers. Hovering a region tells its range and size; clicking it moves the memory view there. The ▲ under the bar marks the memory view. When the pointers are out of order (before the memory is set up, say), one "Unknown" region is drawn. With a ROM not of the PC-G850 series, everything from 7700h up is one "Work area and stack" region. The command line's <code>ram-map</code> lists the same.</p>
+<p>Under the buttons, the RAM (0000-7FFF) is drawn as a bar: the header (0000-00FF), the machine-code area, the files (each by name), TEXT, the BASIC program, free space, the variables, the work area, the variables A-Z and the stack, each kind in its colour. The borders are read from the machine's pointers (7FFEh, 7973h, 7975h, 79E1h, 79E3h, 79FCh) and the file headers. Hovering a region tells its range and size; clicking it moves the memory view there. The ▲ under the bar marks the memory view. When the pointers are out of order (before the memory is set up, say), one "Unknown" region is drawn. With a ROM not of the PC-G850 series, the variables reach up to 77FFh and everything from 7800h up is one "Work area and stack" region. The command line's <code>ram-map</code> lists the same.</p>
 <h3 id="bin">Load BIN, Save BIN</h3>
 <ul>
 <li>Load BIN: the file (<code>.bin</code> the bytes as they are, <code>.ihx</code> and <code>.hex</code> Intel HEX; up to 256KB) and the address (the caret's at first). Unchecking "Load the Intel HEX at the addresses in it" moves its lowest address to the one given. Only RAM (0000-7FFF) is written, and the machine-code area is not reserved (Load program reserves it).</li>
@@ -461,7 +462,7 @@ OK
 </table>
 
 <h3 id="cli-ref">Commands</h3>
-<p><code>pokecom-g850 help &lt;command&gt;</code> shows these too. Addresses and byte counts are hex; defaults are in brackets.</p>
+<p><code>pokecom-g850 help &lt;command&gt;</code> shows these too. Addresses and byte counts are hex (only the byte count of <code>memory</code> is decimal); defaults are in brackets.</p>
 <table>
 <tr><th>Command</th><th>Meaning and arguments</th></tr>
 <tr><td><code>start [rom]</code></td><td>A fresh machine (scripts and MCP only)</td></tr>
@@ -582,7 +583,7 @@ OK
 <li>With no PC plugged in, <code>PRINT #1</code> waits for ever (<kbd>Esc</kbd> stops it). With one plugged in, <code>LPRINT</code> and the like still find no printer.</li>
 </ul>
 <p>The command line's <code>sio-send</code> and <code>sio-received</code>, and the MCP tools <code>sio_send</code> and <code>sio_received</code>, do the same. <code>docs\manual_en\15_SIO.md</code> tells more.</p>
-<p>The command line and MCP also work with the PC-E200 family (PC-E200, PC-E220, PC-G802, PC-G813) and PC-G815 ROMs (the window is for the PC-G850 series only). Their <code>Format</code> has no flow item and goes up to 4800 bps; only the PC-E200 starts with 7 bits and end of line CR. Their monitor <code>R</code> ends at the end record, so send Intel HEX to them without the end-of-file code (experiment).</p>
+<p>The window, the command line and MCP also work with the PC-E200 family (PC-E200, PC-E220, PC-G802, PC-G813) and PC-G815 ROMs. Their <code>Format</code> has no flow item and goes up to 4800 bps; only the PC-E200 starts with 7 bits and end of line CR. Their monitor <code>R</code> ends at the end record, so send Intel HEX to them without the end-of-file code (experiment).</p>
 </section>
 
 <section id="linux">

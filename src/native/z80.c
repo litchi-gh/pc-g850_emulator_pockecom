@@ -1178,7 +1178,11 @@ void exec_opcode(z80* const z, uint8_t opcode) {
   case 0xFA: cond_jump(z, z->sf == 1); break; // jp m, **
 
   case 0x10: cond_jr(z, --z->b != 0); break; // djnz *
-  case 0x18: z->pc += (int8_t) nextb(z); break; // jr *
+  case 0x18: { // jr *
+    // nextb advances pc: read the displacement first (in "pc += nextb(z)" the order of the two is not fixed by C)
+    const int8_t d = (int8_t) nextb(z);
+    z->pc += d;
+  } break;
   case 0x20: cond_jr(z, z->zf == 0); break; // jr nz, *
   case 0x28: cond_jr(z, z->zf == 1); break; // jr z, *
   case 0x30: cond_jr(z, z->cf == 0); break; // jr nc, *
@@ -1701,6 +1705,7 @@ void exec_opcode_ed(z80* const z, uint8_t opcode) {
     outd(z);
     if (z->b > 0) {
       z->pc -= 2;
+      z->cyc += 5;
     }
   } break; // otdr
 

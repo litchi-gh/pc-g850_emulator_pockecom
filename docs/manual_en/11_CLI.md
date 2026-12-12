@@ -25,7 +25,7 @@ It is looked for in this order, and the first found is used.
 2. The file in the environment variable `POKECOM_G850_ROM`
 3. In a `rom` folder. `rom` in the current folder, `rom` in the folder of `pokecom-g850.exe`, and `%LocalAppData%\PockeComG850\rom` are looked at in that order, and the first folder with a ROM is used. In it, the first there of `PC-G850VS.ROM`, `PC-G850V.ROM`, `PC-G850S.ROM` and `PC-G850.ROM` (the newest model first) is used; otherwise the first by name in character-code order (capitals and small letters told apart). The VS Code extension's `g850` command, and the emulator with a window at its first start, pick in the same order (with `PC-G850VS.ROM` in `app\rom`, all of them use it)
 
-In a `rom` folder, a file is taken as a ROM when its extension is `.rom` or `.bin` and its size is a multiple of 16KB (32KB or more; 64 bytes may come in front). PC-E500 series ROMs are left out.
+In a `rom` folder, a file is taken as a ROM when its extension is `.rom` or `.bin` and its size is a multiple of 16KB (32KB or more; 64 bytes may come in front). PC-E500 series ROMs are left out. g800's files of one bank each (`rom00.txt` and so on) are joined into `joined.rom`, which is used ([chapter 2](02_ROM.md#a-rom-split-into-banks-as-g800-keeps-it)).
 
 `pokecom-g850 roms` lists the ROMs found. `pokecom-g850 info` tells the ROM in use.
 

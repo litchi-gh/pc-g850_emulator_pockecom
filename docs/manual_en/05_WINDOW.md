@@ -29,7 +29,7 @@ The status bar along the bottom of the window is divided into fields.
 
 - At the left: the machine's state. Green is "Running", yellow "Paused", grey "Power OFF (Esc turns ON)". A click pauses or resumes.
 - Beside it: messages, such as those of Load program, for five seconds. When autosaving fails it says "Autosave failed: …".
-- At the right: the ROM's family and its number of banks (hover for the size and the file's place), `RAM 32KB`, the machine-code area, the SIO (with a PC-G850 series ROM only), the sound, the controller (only when "Use a controller" is on) and the speed.
+- At the right: the ROM's family and its number of banks (hover for the size and the file's place), `RAM 32KB`, the machine-code area, the SIO, the sound, the controller (only when "Use a controller" is on) and the speed.
   - A click on the machine-code area field (`ML 512B`, `ML none` and so on) opens the Machine-code area window ([Chapter 7](07_PROGRAMS.md#the-machine-code-area-window)).
   - A click on the SIO field (`SIO plugged in`, `SIO unplugged`; with a COM port open, the port's name, as in `SIO COM3`) opens the 11-pin SIO window ([Chapter 15](15_SIO.md)).
   - A click on the sound field switches between Muted and "Sound on".

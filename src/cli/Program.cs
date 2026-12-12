@@ -43,8 +43,11 @@ internal static class Program
             if(common.Has("help")){Console.WriteLine(Help());return 0;}
             using var ops=new Ops(Make(common));
             if(common.Text("state") is string s0 && File.Exists(s0))ops.StartFrom(s0);
-            int code=command=="mcp"?Mcp.Serve(ops):Script(ops,own.Need("file"),common.Flag("json")==true);
-            Finish(ops,common);
+            // The state is kept even when a line of the script fails: the lines before it did their work.
+            // スクリプトの行が失敗しても状態は残す（それまでの行の結果があるので）。
+            int code;
+            try {code=command=="mcp"?Mcp.Serve(ops):Script(ops,own.Need("file"),common.Flag("json")==true);}
+            finally {Finish(ops,common);}
             return code;
         }
         Op op;
@@ -64,8 +67,10 @@ internal static class Program
     /// <summary>終わりの画面と状態を、頼まれていれば残す。</summary>
     static void Finish(Ops ops,Values common) {
         string? png=common.Text("png"),state=common.Text("state");
-        if(png is not null)File.WriteAllBytes(png,ops.Machine.Picture());
+        // The state first: a picture that cannot be written must not lose it.
+        // 状態を先に書く（PNG が書けなくても状態は失わないように）。
         if(state is not null)ops.Machine.Core.Save(Path.GetFullPath(state));
+        if(png is not null)AtomicFile.Write(png,ops.Machine.Picture());
     }
     static void Print(Ops ops,Reply r,bool json) {
         if(json) {
@@ -233,8 +238,14 @@ internal static class Roms
             for(var d=new DirectoryInfo(here);d is not null;d=d.Parent)if(Directory.Exists(Path.Combine(d.FullName,"app","rom")))yield return Path.Combine(d.FullName,"app","rom");
     }
     /// <summary>フォルダの中の ROM（16KB の頁を並べたイメージ。先頭に 64 バイトが付いていてもよい。E500 の ROM は除く）。</summary>
-    static List<string> In(string folder)=>[..Directory.EnumerateFiles(folder).Where(f=>new FileInfo(f).Length is var n && n>=0x8000 && n<=64*0x4000+64 && n%0x4000 is 0 or 64)
-        .Where(f=>f.EndsWith(".rom",StringComparison.OrdinalIgnoreCase) || f.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)).Where(f=>!Core.IsE500Rom(File.ReadAllBytes(f))).Order(StringComparer.OrdinalIgnoreCase)];
+    /// <remarks>頁ごとの ROM（g800 の rom00.bin …）は、先に横の joined.rom へつなぐ。頁のファイルは候補にしない。</remarks>
+    static List<string> In(string folder) {
+        // A split ROM that cannot be joined is told on stderr (the MCP server's stdout stays JSON); the other ROMs are still found.
+        // つなげない分割 ROM は標準エラーに出し（MCP の標準出力は JSON のまま）、ほかの ROM は探し続ける。
+        if(SplitRom.TryJoin(folder,out string? problem) is null && problem is not null)Console.Error.WriteLine(L.T("分割された ROM をつなげません: ","Cannot join the split ROM: ")+problem);
+        return [..Directory.EnumerateFiles(folder).Where(f=>!SplitRom.IsPart(f)).Where(f=>new FileInfo(f).Length is var n && n>=0x8000 && n<=64*0x4000+64 && n%0x4000 is 0 or 64)
+            .Where(f=>f.EndsWith(".rom",StringComparison.OrdinalIgnoreCase) || f.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)).Where(f=>!Core.IsE500Rom(File.ReadAllBytes(f))).Order(StringComparer.OrdinalIgnoreCase)];
+    }
     /// <summary>既定で選ぶ ROM の名前。新しい機種から（PC-G850VS、PC-G850V、PC-G850S、PC-G850）。</summary>
     internal static readonly string[] Preferred=["PC-G850VS.ROM","PC-G850V.ROM","PC-G850S.ROM","PC-G850.ROM"];
     /// <summary>既定の順での番号（Preferred にない名前は後ろ）。</summary>

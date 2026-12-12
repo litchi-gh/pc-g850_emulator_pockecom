@@ -39,7 +39,15 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     internal static string LoadCodeTitle=>L.T("機械語の読込","Load machine code");
     const uint RunSymbol=1,ProSymbol=2,BusySymbol=1u<<15;
     /// <summary>確保が終わるのを待って書き込む機械語（名前、塊、書く範囲、書いたあと CALL する番地）。</summary>
-    (string Name,List<(int Address,byte[] Data)> Blocks,int At,int Last,int? Call)? pendingCode;
+    (Core Core,int Generation,string Name,List<(int Address,byte[] Data)> Blocks,int At,int Last,int? Call)? pendingCode;
+    // A question is answered while the machine may change (a ROM dropped on the window meanwhile): what was
+    // asked about that machine is not done to the next one.
+    // 質問に答えるあいだに本体が替わることがある（その間にウィンドウへ ROM を落とすなど）。前の本体について聞いたことは、次の本体にはしない。
+    // The same Core can be another machine after a state is loaded (Core.Generation), noted when a load starts.
+    // 状態を読み込むと、同じ Core でも別の本体になる（Core.Generation）。読み込みを始めたときの値を覚えておく。
+    int generation;
+    bool Gone(Core core)=>!ReferenceEquals(getCore(),core) || core.Generation!=generation;
+    static string Changed=>L.T("本体が替わった（ROM の切り替え、状態の読み込み、リセット）ので、読み込みをやめました。","The machine changed (another ROM, a state loaded, a reset), so loading was cancelled.");
     /// <summary>確保を待っている機械語があるか。</summary>
     internal bool Pending=>pendingCode is not null;
 
@@ -67,7 +75,12 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         string text;
         try {text=new System.Text.UTF8Encoding(false,true).GetString(bytes);}
         catch(System.Text.DecoderFallbackException) {System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);text=System.Text.Encoding.GetEncoding(932).GetString(bytes);}
-        return text.TrimStart('﻿');
+        text=text.TrimStart('﻿');
+        // 1Ah ends the file, as the machine's SIO save ends it (TEXT's Sio Save, then Save... in the SIO window):
+        // left in, its line had no number and the program was typed in as keys.
+        // 1Ah はファイルの終わり（本体の SIO の Save が最後に付ける）。残すと行番号のない行になり、BASIC がキー入力として打たれた。
+        int eof=text.IndexOf('\x1a');
+        return eof<0?text:text[..eof];
     }
     /// <summary>中身がテキストか（NUL や、改行・タブ・1Ah 以外の制御文字がない）。</summary>
     internal static bool LooksLikeText(string path) {
@@ -77,7 +90,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     }
     /// <summary>テキストが BASIC のプログラムか（空でない行がどれも行番号で始まる）。</summary>
     internal static bool IsBasic(string text) {
-        var lines=text.Replace("\r","").Split('\n').Where(l=>l.Trim().Length>0).ToArray();
+        var lines=text.Replace("\r\n","\n").Replace('\r','\n').Split('\n').Where(l=>l.Trim().Length>0).ToArray();
         return lines.Length>0 && lines.All(l=>char.IsAsciiDigit(l.TrimStart()[0]));
     }
 
@@ -97,6 +110,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         // One load at a time: the last one may still be typing.
         // 読み込みは1つずつ（前の読み込みが、まだキーを打っていることがある）。
         if(!input.Idle || pendingCode is not null)throw new InvalidOperationException(L.T("前の読み込み（キー入力）が終わってから読み込んでください。","Wait for the last load (keys still being typed) to finish."));
+        generation=core.Generation;
         if(!File.Exists(path))throw new FileNotFoundException(L.T("ファイルが見つかりません。","The file was not found."),path);
         string extension=Path.GetExtension(path).ToLowerInvariant();
         if(extension==".bin")return await LoadBin(core,path,run,address);
@@ -178,14 +192,18 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     // CALL する番地（EntryFinder）：Intel HEX の開始番地か、BASIC のプログラムにあるこの範囲への CALL &H…（1つのとき）なら確か。
     // なければ中身からの推定（実行する前に聞く）。
     /// <summary>機械語を書いたあとに CALL する番地（しなければ null）と、知らせる言葉を決める。</summary>
-    async Task<(int? Call,string Note)> RunPlan(Core core,string name,List<(int Address,byte[] Data)> blocks,int? start,bool run) {
+    /// <param name="later">機械語の領域を確保している途中（CALL は確保のあとで打つ。そのとき BASIC の表示かを確かめ直す）</param>
+    async Task<(int? Call,string Note)> RunPlan(Core core,string name,List<(int Address,byte[] Data)> blocks,int? start,bool run,bool later=false) {
         var e=EntryFinder.Locate(core,blocks,start);
         string where=e.Sure?L.T($" 実行は CALL &H{e.Address:X4}（{e.Source}）。",$" To run it: CALL &H{e.Address:X4} ({e.Source}).")
             :L.T($" CALL する番地は {e.Address:X4}h のようです（{e.Source}{EntryFinder.Others(e)}）。",$" The address to CALL looks like {e.Address:X4}h ({e.Source}{EntryFinder.Others(e)}).");
         if(!run || !Kinds.Code)return (null,where);
         if(!e.Sure && Kinds.AskGuessedCall && await ask(RunAddressTitle,L.T($"{name} の実行アドレスは分かりません。\n\nCALL する番地は {e.Address:X4}h のようです（{e.Source}{EntryFinder.Others(e)}）。\n\nCALL &H{e.Address:X4} で実行しますか？",
                 $"Where to run {name} is not known.\n\nThe address to CALL looks like {e.Address:X4}h ({e.Source}{EntryFinder.Others(e)}).\n\nRun it with CALL &H{e.Address:X4}?"),false)!=Answer.Yes)return (null,where);
-        if(!AtBasicPrompt(core))return (null,where+L.T(" BASIC の RUN か PRO の表示で打ってください。"," Type it at BASIC's RUN or PRO prompt."));
+        // While the area is being reserved the screen is the monitor's: whether BASIC's prompt is back is seen after it.
+        // 領域の確保中はモニタの画面なので、BASIC の表示に戻ったかは確保のあとで確かめる。
+        if(Gone(core))return (null,where);
+        if(!later && !AtBasicPrompt(core))return (null,where+L.T(" BASIC の RUN か PRO の表示で打ってください。"," Type it at BASIC's RUN or PRO prompt."));
         return (e.Address,L.T($" CALL &H{e.Address:X4} で実行します（{e.Source}）。",$" Running it with CALL &H{e.Address:X4} ({e.Source})."));
     }
     // The machine-code area is 0100h up to [7FFEh]-1, taken with the monitor's USER; above it
@@ -208,6 +226,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
             $"{name} goes to {at:X4}-{last:X4}, outside {area}. The files and the BASIC program live there: writing it may break them, or they may overwrite it later.");
         if(room && prompt) {
             var answer=await ask(MachineCodeTitle,where+L.T($"\n\n機械語の領域を 0100〜{last:X4} に確保してから読み込みますか？\n「いいえ」はこのまま読み込みます。",$"\n\nReserve 0100-{last:X4} for machine code first, then load?\nNo loads it as it is."),true);
+            if(Gone(core))return Reserving.Cancelled;
             if(answer==Answer.Yes){StartReserve(core,last+1-0x100);return Reserving.Started;}
             return answer==Answer.No?Reserving.AsItIs:Reserving.Cancelled;
         }
@@ -248,6 +267,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     internal void Finish() {
         if(pendingCode is not {} job || getCore() is not {} core || !input.Idle)return;
         pendingCode=null;
+        if(!ReferenceEquals(job.Core,core) || core.Generation!=job.Generation){notify(Changed);return;}
         int userEnd=MachineCodeArea.End(core);
         if(userEnd<=job.Last){notify(L.T($"機械語の領域を確保できなかったため、{job.Name} は読み込みませんでした。",$"The machine-code area was not reserved, so {job.Name} was not loaded."));return;}
         foreach(var (address,data) in job.Blocks)core.Write(address,data);
@@ -262,17 +282,21 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     /// <summary>機械語の塊を RAM に書く（機械語の領域の外なら、先に確保するかを聞く）。</summary>
     async Task<string> WriteCode(Core core,string name,List<(int Address,byte[] Data)> blocks,int? start,bool run) {
         int at=blocks.Min(b=>b.Address),last=blocks.Max(b=>b.Address+b.Data.Length-1),bytes=blocks.Sum(b=>b.Data.Length);
+        if(Gone(core))return Changed;
         if(last>=0x8000)throw new InvalidDataException(L.T($"{name} は {at:X4}〜{last:X4} に入るファイルですが、書けるのは RAM（0000〜7FFF）だけです。",$"{name} goes to {at:X4}-{last:X4}, but only RAM (0000-7FFF) can be written."));
         var reserve=await OfferUserArea(core,name,at,last);
+        if(Gone(core))return Changed;
         if(reserve==Reserving.Cancelled)return L.T("読み込みをやめました。","Loading was cancelled.");
         // Where to CALL it is settled now, while the BASIC program is as it was.
         // CALL する番地はここで決める（BASIC のプログラムがまだそのままのうちに）。
-        var (call,note)=await RunPlan(core,name,blocks,start,run);
+        var (call,note)=await RunPlan(core,name,blocks,start,run,reserve==Reserving.Started);
+        if(Gone(core))return Changed;
         if(reserve==Reserving.Started) {
-            pendingCode=(name,blocks,at,last,call);
+            pendingCode=(core,generation,name,blocks,at,last,call);
             return L.T($"機械語の領域を 0100〜{last:X4} に確保してから、{name} を読み込みます。",$"Reserving 0100-{last:X4} for machine code, then loading {name}.")+(call is null?note:"");
         }
         if(!await MayWrite(core,at,last))return L.T("読み込みをやめました。","Loading was cancelled.");
+        if(Gone(core))return Changed;
         releaseKeys();
         foreach(var (address,data) in blocks)core.Write(address,data);
         refreshed();

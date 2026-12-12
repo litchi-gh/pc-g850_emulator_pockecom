@@ -10,7 +10,7 @@ Click the keys in the picture, or use the PC's keyboard. While paused, neither i
 | Symbols (`!` `"` `#` `$` `%` `&` `'` `<` `>` `@` `[` `]` `{` `}` `\` `\|` `~` `_` `:` `?` and others) | The key with that symbol printed on the machine, sent with SHIFT |
 | Enter, BackSpace, Insert, Tab | ↵ (ENTER), BS, INS, TAB |
 | Arrows | Cursor keys |
-| Delete | DEL (SHIFT+BS) |
+| Delete | DEL (SHIFT+INS; on the PC-E220 the key at CONST's place) |
 | Esc | ON (BREAK) |
 | F1 / F2 | BASIC / TEXT |
 | F3, Home | CLS |

@@ -42,6 +42,8 @@ internal sealed class SioComBridge : IDisposable
     /// <summary>最後に起きた失敗（抜けたケーブルなど）。</summary>
     internal volatile string? Error;
     internal static readonly TimeSpan LineGap=TimeSpan.FromMilliseconds(150);
+    /// <summary>閉じているところか（閉じるときの失敗は Error にしない）。</summary>
+    volatile bool closing;
 
     /// <param name="name">COM ポート</param>
     /// <param name="core">設定を読む本体（Format の速さ・ビット・パリティ・ストップビット・行の終わり）</param>
@@ -67,7 +69,9 @@ internal sealed class SioComBridge : IDisposable
                 int n=port.BytesToRead;if(n<=0)return;
                 var data=new byte[n];n=port.Read(data,0,n);
                 if(n>0){fromPort.Enqueue(n<data.Length?data[..n]:data);Interlocked.Add(ref BytesIn,n);}
-            } catch(Exception e) when (e is IOException or InvalidOperationException or TimeoutException or UnauthorizedAccessException) {Error=e.Message;}
+            // Anything thrown here would end the program (a thread-pool thread): closing the port, a pulled cable.
+            // ここで投げると本体ごと落ちる（スレッドプールのスレッド）。ポートを閉じたとき、抜いたケーブルなど、何でも受ける。
+            } catch(Exception e) {if(!closing)Error=e.Message;}
         };
         port.Open();
         writer=new Thread(Write){IsBackground=true,Name="SIO COM writer"};writer.Start();
@@ -104,17 +108,27 @@ internal sealed class SioComBridge : IDisposable
                     start=i+1;
                 }
             }
-        } catch(Exception e) when (e is IOException or InvalidOperationException or TimeoutException or UnauthorizedAccessException or ObjectDisposedException) {
-            if(!toPort.IsAddingCompleted)Error=e.Message;
+        // Everything is caught: closing the port aborts a write (OperationCanceledException on Windows), and an
+        // exception left on this thread ends the program. toPort is not touched here (it may be disposed by now).
+        // 何でも受ける：閉じると書き込みが中断される（Windows では OperationCanceledException）。このスレッドで投げると本体ごと落ちる。
+        // toPort にはここで触らない（もう破棄されているかもしれない）。
+        } catch(Exception e) {
+            if(!closing)Error=e.Message;
         }
     }
     public void Dispose() {
+        closing=true;
         toPort.CompleteAdding();
-        // A removed USB adapter makes Close throw; closing also ends a write waiting on CTS.
-        // 抜いた USB のアダプタは Close で例外になる。閉じると CTS を待っている書き込みも終わる。
+        // What is still to go is dropped and the handshake let go first, so that closing does not wait on CTS
+        // to flush it. A removed USB adapter makes these and Close throw; closing also ends a write waiting on CTS.
+        // 出していないものを捨て、ハンドシェークを外してから閉じる（閉じるときの Flush が CTS を待たないように）。
+        // 抜いた USB のアダプタはこれらと Close で例外になる。閉じると CTS を待っている書き込みも終わる。
+        try {port.Handshake=Handshake.None;} catch(Exception) {}
+        try {port.DiscardOutBuffer();} catch(Exception) {}
         try {port.Close();} catch(Exception) {}
         try {port.Dispose();} catch(Exception) {}
-        writer.Join(2000);
-        toPort.Dispose();
+        // Disposed only once the writer has ended; one still asleep after a line keeps it.
+        // 書き込みのスレッドが終わってから破棄する（行のあとの待ちでまだ寝ていれば残す）。
+        if(writer.Join(2000))toPort.Dispose();
     }
 }
