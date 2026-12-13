@@ -126,7 +126,7 @@ Mac がなくても、GitHub の Mac で作れます。Actions の「macOS comma
 ルートの `install.sh` は、配布物の `.tar.gz` を利用者のフォルダに入れます。`--emulator` を付けなければ、[リリース](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases)の最新のものを取ってきます。
 
 ```sh
-sh install.sh --emulator dist/PC-G850-Emulator-0.1.0-linux-x64.tar.gz --rom 自分のROM
+sh install.sh --emulator dist/PC-G850-Emulator-0.2.0-linux-x64.tar.gz --rom 自分のROM
 ```
 
 - 入れる先は `~/pockecom/Emulator-G850`（`POCKECOM_HOME` で `~/pockecom` を変えられる）、コマンドは `~/.local/bin` の `pc-g850` と `pokecom-g850`（macOS は `pokecom-g850` だけ）です。Linux ではアプリの一覧の項目も作ります。
