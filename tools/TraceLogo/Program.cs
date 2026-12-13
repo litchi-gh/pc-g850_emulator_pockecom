@@ -4,7 +4,7 @@
 //                                                  the white print of a photo as white with alpha
 //   text <out.png> <font> <text> <height>          text in a bold face as white with alpha, cropped to its ink
 //   overlay <photo> <out.png> x y w h zoom          the GRAPHIC outline (src/ui/GraphicLogo.cs) in red over the photo
-// 写真から白い印刷のロゴを取り出す・書体で文字を描く（src/ui/Assets の絵を作る）。
+// 写真から白い印刷のロゴを取り出し、書体で文字を描く（src/ui/Assets の絵を作る）。
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;

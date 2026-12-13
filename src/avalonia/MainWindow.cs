@@ -148,7 +148,7 @@ internal sealed partial class MainWindow : Window
         //   neither closes the window nor saves on these, so the RAM, state and settings are saved when asked, and
         //   the window is closed (saving again) once the end is sure, as the Windows program's FormClosing did.
         // Windows のメッセージ：機器の抜き差しではコントローラーを探し直す（WinForms 版の WM_DEVICECHANGE と同じ）。
-        // セッションの終わり（ログオフ・シャットダウン）やインストーラー（Restart Manager）が閉じるときは、Avalonia はウィンドウを閉じず
+        // セッションが終わるとき（ログオフ・シャットダウン）や、インストーラー（Restart Manager）がこのプログラムを閉じるときは、Avalonia はウィンドウを閉じず
         // 保存もしないので、聞かれた時点で RAM・状態・設定を保存し、終わりが決まったらウィンドウを閉じる（WinForms 版の FormClosing と同じ）。
         if(OperatingSystem.IsWindows())Win32Properties.AddWndProcHookCallback(this,(IntPtr _,uint message,IntPtr wParam,IntPtr _,ref bool _)=>{
             const uint WM_DEVICECHANGE=0x219,WM_QUERYENDSESSION=0x11,WM_ENDSESSION=0x16;
@@ -281,7 +281,7 @@ internal sealed partial class MainWindow : Window
     }
     // A Task, not async void: Try catches what Ui.Launch throws (no xdg-open on the system), which an
     // async void would hand to the dispatcher and end the program with.
-    // async void でなく Task にする（xdg-open がないときの Ui.Launch の例外を Try が受ける。async void だと本体ごと落ちる）。
+    // async void でなく Task にする（xdg-open がないときの Ui.Launch の例外を Try が受ける。async void だとプログラムごと落ちる）。
     async Task Help() {
         string manual=Path.Combine(programRoot,"manual",L.En?"index_en.html":"index.html");
         if(File.Exists(manual)){Ui.Launch(manual);return;}
@@ -520,7 +520,7 @@ internal sealed partial class MainWindow : Window
     void ShowSio()=>ShowWindow("sio",()=>new SioWindow(()=>core,()=>core?.SioConnected??false,SetSio,()=>sioReceived,()=>com,OpenCom,CloseCom));
     // The COM port that stands for the PC on the 11 pins (a real machine on the far end, say); it takes the
     // machine's Format when opened.
-    // 11 ピンの PC の代わりにつなぐ COM ポート（先に実機など）。開いたときの本体の Format に合わせる。
+    // 11 ピンに PC の代わりにつなぐ COM ポート（先に実機など）。開いたときの本体の Format に合わせる。
     SioComBridge? com;
     SioComBridge OpenCom(string name,int? speed) {
         if(core is null)throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));

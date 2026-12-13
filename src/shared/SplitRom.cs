@@ -49,7 +49,7 @@ internal static class SplitRom
         string joined=Path.Combine(folder,JoinedName);
         if(File.Exists(joined) && File.ReadAllBytes(joined).AsSpan().SequenceEqual(rom))return joined;
         // Through a temporary file, so that a half-written joined.rom is never read as a ROM (by another copy starting).
-        // 一時ファイルを通して書く（書きかけの joined.rom を、同時に起動したほかのものが ROM として読まないように）。
+        // 一時ファイルを通して書く（書きかけの joined.rom を、同時に起動したほかのエミュレータが ROM として読まないように）。
         try {AtomicFile.Write(joined,rom);}
         catch(Exception e) when (e is IOException or UnauthorizedAccessException) {
             throw new IOException(L.T($"分割された ROM をつないだファイルを書けません: {joined}\n",$"Could not write the joined ROM: {joined}\n")+e.Message,e);

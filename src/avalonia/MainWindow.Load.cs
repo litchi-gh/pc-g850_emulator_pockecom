@@ -4,7 +4,7 @@
 // program's windows. Off Windows the system's file window has no room for the check box "Run after loading",
 // so it is asked after.
 // 「プログラム読込」と「プログラム書出」。読み込みそのものは共通の src/ui/ProgramLoader.cs で、その質問にこのプログラムの窓で答える。
-// Windows 以外のファイルを選ぶ窓には「読み込んだら実行する」のチェックを置けないので、選んだあとで聞く。
+// Windows 以外のシステムでは、ファイルを選ぶ窓に「読み込んだら実行する」のチェックを置けないので、選んだあとで聞く。
 using Avalonia.Platform.Storage;
 namespace PokeCom;
 

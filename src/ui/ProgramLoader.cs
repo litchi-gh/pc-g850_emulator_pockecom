@@ -42,7 +42,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     (Core Core,int Generation,string Name,List<(int Address,byte[] Data)> Blocks,int At,int Last,int? Call)? pendingCode;
     // A question is answered while the machine may change (a ROM dropped on the window meanwhile): what was
     // asked about that machine is not done to the next one.
-    // 質問に答えるあいだに本体が替わることがある（その間にウィンドウへ ROM を落とすなど）。前の本体について聞いたことは、次の本体にはしない。
+    // 質問に答えるあいだに本体が替わることがある（その間にウィンドウへ ROM を落とすなど）。前の本体について質問で決めたことは、次の本体にはしない。
     // The same Core can be another machine after a state is loaded (Core.Generation), noted when a load starts.
     // 状態を読み込むと、同じ Core でも別の本体になる（Core.Generation）。読み込みを始めたときの値を覚えておく。
     int generation;

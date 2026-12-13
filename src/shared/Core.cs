@@ -68,7 +68,7 @@ internal sealed class Core : IDisposable
     // A disposed machine throws here rather than handing the native code a null pointer, which would end the
     // program (Avalonia can take a ROM dropped while a question of Load program is open, switching the machine
     // under it): the managed exception reaches the Try around it.
-    // 破棄した本体ではここで例外にする（ネイティブに null を渡すと本体ごと落ちる。Avalonia では「プログラム読込」の質問中にも
+    // 破棄した本体ではここで例外にする（ネイティブに null を渡すとプログラムごと落ちる。Avalonia では「プログラム読込」の質問中にも
     // ROM のドロップが届き、本体が替わることがある）。.NET の例外なら、まわりの Try が受ける。
     internal IntPtr Handle=>handle!=IntPtr.Zero?handle:throw new ObjectDisposedException(nameof(Core),L.T("この本体はもう閉じています（ROM が替わりました）。","This machine is closed (the ROM was changed)."));
     /// <summary>ROM ファイルの絶対パス。</summary>
@@ -203,7 +203,7 @@ internal sealed class Core : IDisposable
     internal void Reset(){Native.g850_reset(Handle);Generation++;}
     // The same Core can become another machine (a state loaded, the RAM read back, a reset): what was asked
     // about the machine before is not done to it after (ProgramLoader).
-    // 同じ Core でも中身が別の本体になることがある（状態・RAM の読み込み、リセット）。その前に聞いたことは、あとの本体にはしない（ProgramLoader）。
+    // 同じ Core でも中身が別の本体になることがある（状態・RAM の読み込み、リセット）。その前に質問で決めたことは、あとの本体にはしない（ProgramLoader）。
     /// <summary>中身が替わるたび（状態・RAM の読み込み、リセット）に増える数。</summary>
     internal int Generation {get;private set;}
     /// <summary>11 ピンの SIO に PC をつないでいるか（どの系統も。src/native/sio.h）。</summary>
