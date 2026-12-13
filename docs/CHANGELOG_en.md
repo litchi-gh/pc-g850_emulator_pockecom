@@ -1,8 +1,8 @@
 # Changes
 
-The releases are tagged `v0.1.0`. The Japanese version is [CHANGELOG.md](CHANGELOG.md).
+The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japanese version is [CHANGELOG.md](CHANGELOG.md).
 
-## Not yet released
+## 0.2.0 (2026-12-13)
 
 ### Added
 
