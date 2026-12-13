@@ -167,7 +167,7 @@ internal sealed class BinWindow : AppWindow
             var types=saving?new[]{Ui.Type("BIN","*.bin"),Ui.Type("Intel HEX","*.ihx")}:new[]{Ui.Type(L.T("BIN・Intel HEX","BIN and Intel HEX"),"*.bin","*.hex","*.ihx")};
             // An async lambda for an Action: an exception here would end the program. The file chooser throws
             // where Linux has neither the portal nor GTK ("Unable to select a suitable storage provider").
-            // Action に渡す async ラムダなので、ここの例外はプログラムを終わらせる。ファイル選択は、portal も GTK もない Linux で例外を出す。
+            // Action に渡す async ラムダなので、ここの例外はプログラムを終わらせる。ファイル選択は portal も GTK もない Linux で例外を出す。
             string? path;
             try {path=saving?await Ui.SaveFile(this,null,$"{(DebugWindow.TryParse(address.Text??"",out int a)?a:0):X4}.bin","bin",types):await Ui.OpenFile(this,null,types);}
             catch(Exception ex){info.Text=L.T("ファイルを選べません: ","Cannot choose a file: ")+ex.Message;return;}

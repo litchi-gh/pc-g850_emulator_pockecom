@@ -54,8 +54,8 @@ internal static class Program
         while(true) {
             // A folder that cannot be made or written (read-only, a file named state) starts without the lock:
             // AppFolders.Prepare then says why. Only a lock file that is there and held is another copy running.
-            // 作れない・書けないフォルダ（読み取り専用、state という名前のファイルがある）はロックなしで起動し、わけは
-            // AppFolders.Prepare が出す。ほかが動いているのは、ロックのファイルがあって開けないときだけ。
+            // 作れない・書けないフォルダ（読み取り専用、state という名前のファイルがある）のときはロックなしで起動し、わけは
+            // AppFolders.Prepare が出す。ほかのコピーが動いているとみなすのは、ロックのファイルがあって開けないときだけ。
             try {Directory.CreateDirectory(folder);}
             catch(Exception e) when (e is IOException or UnauthorizedAccessException) {return new Unlocked();}
             try {return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}

@@ -71,7 +71,7 @@ internal sealed class SioComBridge : IDisposable
                 var data=new byte[n];n=port.Read(data,0,n);
                 if(n>0){fromPort.Enqueue(n<data.Length?data[..n]:data);Interlocked.Add(ref BytesIn,n);}
             // Anything thrown here would end the program (a thread-pool thread): closing the port, a pulled cable.
-            // ここで投げると本体ごと落ちる（スレッドプールのスレッド）。ポートを閉じたとき、抜いたケーブルなど、何でも受ける。
+            // ここで投げるとプログラムごと落ちる（スレッドプールのスレッド）。ポートを閉じたとき、抜いたケーブルなど、何でも受ける。
             } catch(Exception e) {if(!closing)Error=e.Message;}
         };
         port.Open();
@@ -111,7 +111,7 @@ internal sealed class SioComBridge : IDisposable
             }
         // Everything is caught: closing the port aborts a write (OperationCanceledException on Windows), and an
         // exception left on this thread ends the program. toPort is not touched here (it may be disposed by now).
-        // 何でも受ける：閉じると書き込みが中断される（Windows では OperationCanceledException）。このスレッドで投げると本体ごと落ちる。
+        // 何でも受ける：閉じると書き込みが中断される（Windows では OperationCanceledException）。このスレッドで投げるとプログラムごと落ちる。
         // toPort にはここで触らない（もう破棄されているかもしれない）。
         } catch(Exception e) {
             if(!closing)Error=e.Message;

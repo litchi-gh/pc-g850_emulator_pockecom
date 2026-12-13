@@ -5,7 +5,7 @@
 // The new-version checks are offline, with made-up answers from GitHub: nothing is fetched.
 // Windows 版の --smoke-test と --manual-shots（src/desktop/SmokeTest.cs・ManualShots.cs）を、このプログラム用にしたもの。
 // 手順と確かめることは同じ。ROM が描いたものは指定したフォルダ（一時フォルダ）に書き、リポジトリや配布物には入れない。
-// 新しい版の確認は、作った GitHub の答えで確かめる（ネットにはつながない）。
+// 新しい版の確認は、作り物の GitHub の答えで試す（ネットにはつながない）。
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -210,7 +210,7 @@ internal static class SmokeTest
             }
 
             // ---- new versions (as the Windows program's checks; offline) ----
-            // ---- 新しい版（Windows 版と同じ確かめ。ネットにはつながない） ----
+            // ---- 新しい版（Windows 版と同じ確認。ネットにはつながない） ----
             {
                 string Answer(string tag,string url="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases/tag/TAG",bool pre=false)=>
                     $$"""{"tag_name":"{{tag}}","name":"PC-G850 Emulator","html_url":"{{url.Replace("TAG",tag)}}","prerelease":{{(pre?"true":"false")}},"draft":false,"body":"## Changes\n- one"}""";
