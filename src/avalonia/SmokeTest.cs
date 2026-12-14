@@ -348,7 +348,12 @@ internal static class ManualShots
             form.TestTap("Y");form.TestSettle(1);
             if((core.Symbols&1)==0){form.TestTap("BASIC");form.TestSettle(1);}
             form.TestTap("CLS");form.TestSettle(0.5);
-            form.TestPaste("PRINT 1+2\n");await Settle();
+            // The LCD's darkness is the share of the time a dot was lit since it was last drawn. TestPaste draws once, after
+            // all the typing, so the text typed would come out grey; draw again after a still while, short enough that the
+            // blinking cursor is caught on or off, not grey.
+            // 液晶の濃さは前に描いてからの点いていた時間の割合。TestPaste は打ち終わりに 1 回だけ描くので、打った字が灰色になる。
+            // 止まったあとで描き直す（点滅するカーソルが灰色にならないよう、最後は短く）。
+            form.TestPaste("PRINT 1+2\n");form.TestSettle(0.5);form.TestSettle(0.1);await Settle();
             await Lcd("lcd-run");await Take(form,"main-g850v");
             // The case-only and screen-only views (double-click on the case), and the windows the README shows.
             // 本体だけ・画面だけの表示（本体のダブルクリック）と、README に載せるウィンドウ。
