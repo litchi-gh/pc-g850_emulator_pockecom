@@ -56,9 +56,11 @@ Choose a real-look display with gaps between the dots, and the contrast (0 to 10
 
 ![The LCD in the real look](app/manual/images/lcd-real.png)
 
-### Smooth movement by frame interpolation
+### The LCD's afterimage (smooth movement, or the real machine's look)
 
-With "Afterimage (frame interpolation)" on, things that move a dot at a time (the player in a game, for example) slide smoothly from one place to the next. Even when a game redraws the screen only a few times a second, the movement does not jerk.
+With "Easy-to-read afterimage (frame interpolation)", things that move a dot at a time (the player in a game, for example) slide smoothly from one place to the next. Even when a game redraws the screen only a few times a second, the movement does not jerk.
+
+With "Afterimage like the real LCD", the dots are drawn as slow and as dark as the real LCD, as filmed. Programs made for the afterimage, or for the greys of blinking, look as on the real machine ([Chapter 6](docs/manual_en/06_SETTINGS.md#afterimage-like-the-real-lcd)).
 
 ### Play with a game controller
 
@@ -127,7 +129,7 @@ Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the
 - The machine: the Z80 (8MHz on the G850 series, from about 8.03MHz measured by recording the sound of a real PC-G850VS (g800 counts 9MHz); 4MHz on the others), switching ROM banks, 32KB of RAM, the keys, the timer, the buzzer
 - LCD: 144×48 dots and 17 symbols on the G850 series. 24 characters × 4 lines with gaps between the character cells on the E200 family and the G813; 144×32 dots with no gaps on the G815
 - The picture of the machine: key places measured on photographs of the real machines. The case is chosen for each ROM ("Cases" below)
-- The LCD's look: the real look (dots apart), contrast, afterimage (frame interpolation), the grey of blinking
+- The LCD's look: the real look (dots apart), contrast, afterimage (easy to read, by frame interpolation, or like the real LCD, as filmed), the grey of blinking
 - Saving: the RAM and state of each ROM are saved every 5 seconds, at power-off and at exit, and the next start goes on from there. Save state and Load state
 - The RESET hole and All Reset (the ROM's "MEMORY CLEAR O.K.?" shows; N keeps the memory)
 - Text I/O: reading the LCD's text (24 characters × 6 lines; 4 lines on the E200 family, the G813 and the G815), typing from the clipboard
@@ -247,7 +249,7 @@ For checking, there is a mode that takes a picture of the window (settings and R
 app\PC-G850.exe --shot app\rom\PC-G850.ROM out.png tap:Y run:1 tap:CLS "type:PRINT 1+2\n" text
 ```
 
-The steps are run:seconds, tap:key, type:text, press:key, model:case, real, save:file, load:file, reset, resetpin (the RESET hole), view:view, afterimage, flush, program:file (Load program; a BIN as program:file@address), programrun:file (load and run), export:file (Save program), ram:file (write out the RAM), sound:seconds, and text (put out the LCD's text).
+The steps are run:seconds, tap:key, type:text, press:key, model:case, real, save:file, load:file, reset, resetpin (the RESET hole), view:view, afterimage (afterimage:real for the one like the real LCD), flush, program:file (Load program; a BIN as program:file@address), programrun:file (load and run), export:file (Save program), ram:file (write out the RAM), sound:seconds, and text (put out the LCD's text).
 
 ## Documents
 

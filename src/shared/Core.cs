@@ -26,6 +26,7 @@ internal static class Native
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_status(IntPtr m);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern void g850_pixels(IntPtr m,[Out] byte[] pixels);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern void g850_pixels_duty(IntPtr m,[Out] byte[] duty);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern void g850_pixels_scan(IntPtr m,[Out] byte[] scan);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern uint g850_symbols(IntPtr m);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_audio(IntPtr m,[Out] short[] data,int count);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern uint g850_reg(IntPtr m,int id);
@@ -129,6 +130,8 @@ internal sealed class Core : IDisposable
     internal byte[] Pixels {get;}=new byte[LcdSize.W*LcdSize.H];
     /// <summary>LCD のドットの、前の Refresh から点いていた時間の割合（0〜255）。</summary>
     internal byte[] Duty {get;}=new byte[LcdSize.W*LcdSize.H];
+    /// <summary>LCD のドットの、前の Refresh から、液晶の走査で行が選ばれたときに点いていた割合（0〜255。実機に近い残像に使う）。</summary>
+    internal byte[] Scan {get;}=new byte[LcdSize.W*LcdSize.H];
     /// <summary>テキストの BASIC を本体の形で RAM に入れる役（命令の表は ROM から読む）。</summary>
     internal BasicImage Basic {get;}
     /// <summary>ROM の文字フォント（20h から、1文字5バイト）。</summary>
@@ -170,8 +173,8 @@ internal sealed class Core : IDisposable
     }
     /// <summary>CPU を指定のサイクル数だけ実行する。</summary>
     internal void Run(int cycles)=>Native.g850_run(Handle,cycles);
-    /// <summary>LCD のドットを Pixels に、点いていた時間の割合を Duty に読み直す。</summary>
-    internal void Refresh() {Native.g850_pixels(Handle,Pixels);Native.g850_pixels_duty(Handle,Duty);}
+    /// <summary>LCD のドットを Pixels に、点いていた時間の割合を Duty に、走査で選ばれたときに点いていた割合を Scan に読み直す。</summary>
+    internal void Refresh() {Native.g850_pixels(Handle,Pixels);Native.g850_pixels_duty(Handle,Duty);Native.g850_pixels_scan(Handle,Scan);}
     /// <summary>表示シンボルのビット（LcdGlass.Legends の Bit の順）。</summary>
     internal uint Symbols=>Native.g850_symbols(Handle);
     /// <summary>電源が切れているか。</summary>

@@ -40,6 +40,8 @@ API int g850_lcd_height(Machine *m) { return m->height(); }
 API void g850_pixels(Machine *m, uint8_t *out) { m->pixels(out); }
 /// 前の呼び出しから点いていた時間の割合（0〜255）。
 API void g850_pixels_duty(Machine *m, uint8_t *out) { m->pixels_duty(out); }
+/// 前の呼び出しから、液晶の走査で行が選ばれたときに点いていた割合（0〜255。Machine::pixels_scan）。
+API void g850_pixels_scan(Machine *m, uint8_t *out) { m->pixels_scan(out); }
 /// 表示シンボルのビット（Machine::symbol_name の順）。
 API uint32_t g850_symbols(Machine *m) { return m->symbols(); }
 /// 48kHz の音（16 ビット）を取り出す。返り値は個数。

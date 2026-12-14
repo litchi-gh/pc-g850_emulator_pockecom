@@ -130,7 +130,7 @@ app\PC-G850.exe --shot app\rom\PC-G850V.ROM out.png tap:Y run:1 tap:CLS "type:PR
 | `press:キー` | キーを押した絵にする |
 | `model:外観` | 本体の外観を変える（`model:PC-G850VS`、`model:PC-E220`、`model:PC-G820` など） |
 | `real` | 液晶をリアル表示にする |
-| `afterimage` | 液晶の残像（フレーム補完）を入れる |
+| `afterimage` | 液晶の残像（フレーム補完）を入れる。`afterimage:real` は実機に近い残像 |
 | `view:表示` | ウィンドウの表示を変える（`view:Normal`、`view:Body`（本体だけ）、`view:Screen`（画面だけ）） |
 | `save:ファイル` / `load:ファイル` | 状態を保存する / 読み込む |
 | `reset` | CPU をリセットする |

@@ -16,7 +16,7 @@ internal sealed class LcdMotion
     // 残像（フレーム補完）：ドットごとに濃さを持ち、点く・消えるを数コマかけて変える（実機の液晶の遅い反応と同じ）。
     // 以前の 25ms・50ms では消えるドットが4コマほど残り、動くものが尾を引いたので、2コマほどで消えるようにした。
     const double RiseSeconds=0.010,FallSeconds=0.020;
-    bool afterimage;
+    bool afterimage,real;
     /// <summary>ドットの濃さ（0〜1）と、それを 0〜255 にしたもの（描くのはこちら）。</summary>
     readonly float[] level=new float[LcdSize.W*LcdSize.H];
     readonly byte[] shade=new byte[LcdSize.W*LcdSize.H];
@@ -25,13 +25,71 @@ internal sealed class LcdMotion
     internal byte[] Shade=>shade;
     /// <summary>残像を使うか。</summary>
     internal bool Afterimage=>afterimage;
+    /// <summary>残像が実機に近いものか（でなければ、見やすい残像と動きの補完）。</summary>
+    internal bool Real=>real;
     /// <summary>残像を切り替える。切り替えたら、今の絵から始め直す。</summary>
-    internal void SetAfterimage(bool on){if(afterimage==on)return;afterimage=on;levelAt=-1;}
+    /// <param name="on">残像を使うか</param>
+    /// <param name="realLike">実機に近い残像にするか（でなければ、見やすい残像と動きの補完）</param>
+    internal void SetAfterimage(bool on,bool realLike=false) {
+        if(afterimage==on && real==realLike)return;
+        afterimage=on;real=realLike;levelAt=-1;
+        offsetsChanged=slides.Count>0;slides.Clear();
+    }
+    // The real-like afterimage, as filmed on a PC-G850VS (120 frames a second): each dot has a
+    // state u that follows what it is driven with (on 1, off 0) in TAU, the same both ways; what is
+    // seen is f(u) = u^p / (u^p + k (1-u)^p) of the light, so blinking half the time shows 0.36, a
+    // third 0.12, two thirds 0.69. The drive is taken where the LCD scans each row (Core.Scan), so
+    // a blink near a whole fraction of the scan comes out as bands that run, as on the real glass.
+    // f is of the light; the dot is drawn mixing the colours, so it is turned into the mix that
+    // gives that light (sRGB), from the glass and ink colours.
+    // 実機に近い残像（PC-G850VS を毎秒 120 コマで撮って測った）：ドットごとの状態 u が、駆動（点 1、消 0）を時定数 TAU
+    // （点く・消えるとも同じ）で追い、見える濃さは光の量で f(u)。半分点滅で 0.36、1/3 で 0.12、2/3 で 0.69 になる。
+    // 駆動は液晶が行を選んだときのもの（Core.Scan）なので、走査の整数分の 1 に近い点滅は、実機と同じく流れる縞になる。
+    // f は光の量。ドットは色を混ぜて描くので、ガラスとインクの色から、その光の量になる混ぜ方（sRGB）に直す。
+    const double RealTau=0.086;
+    const double CurveP=2.06,CurveK=1.66;
+    const int CurveSteps=1024;
+    readonly float[] state=new float[LcdSize.W*LcdSize.H];
+    static readonly byte[] RealShade=MakeRealShade();
+    /// <summary>状態 u（CurveSteps 段）から、描く濃さ（0〜255、ガラスとインクの色を混ぜる割合）への表。</summary>
+    static byte[] MakeRealShade() {
+        static double Linear(int c){double v=c/255.0;return v<=0.04045?v/12.92:Math.Pow((v+0.055)/1.055,2.4);}
+        static double Encode(double v)=>v<=0.0031308?v*12.92:1.055*Math.Pow(v,1/2.4)-0.055;
+        static double Light(System.Drawing.Color c)=>0.2126*Linear(c.R)+0.7152*Linear(c.G)+0.0722*Linear(c.B);
+        double glass=Light(LcdGlass.Glass),ink=Light(LcdGlass.Ink),e0=Encode(glass),e1=Encode(ink);
+        var table=new byte[CurveSteps];
+        for(int i=0;i<CurveSteps;i++) {
+            double u=i/(double)(CurveSteps-1),up=Math.Pow(u,CurveP),dark=u>=1?1:up/(up+CurveK*Math.Pow(1-u,CurveP));
+            double mix=(e0-Encode(glass-dark*(glass-ink)))/(e0-e1);
+            table[i]=(byte)Math.Clamp(Math.Round(mix*255),0,255);
+        }
+        return table;
+    }
+    /// <summary>実機に近い残像：状態を、行が選ばれたときの点・消に向けて now までの時間だけ進める。</summary>
+    bool SettleReal(double now,byte[] scan) {
+        if(levelAt<0 || now<levelAt) {
+            for(int i=0;i<state.Length;i++){state[i]=scan[i]/255f;shade[i]=RealShade[(int)(state[i]*(CurveSteps-1)+0.5f)];}
+            levelAt=now;return false;
+        }
+        double dt=Math.Min(now-levelAt,1);levelAt=now;
+        float keep=(float)Math.Exp(-dt/RealTau);bool settling=false;
+        for(int i=0;i<state.Length;i++) {
+            float d=scan[i]/255f,u=d+(state[i]-d)*keep;
+            if(MathF.Abs(u-d)<0.5f/CurveSteps)u=d;else settling=true;
+            state[i]=u;shade[i]=RealShade[(int)(u*(CurveSteps-1)+0.5f)];
+        }
+        return settling;
+    }
     readonly byte[] seen=new byte[LcdSize.W*LcdSize.H];
     /// <summary>ドットの濃さを、LCD のドットに向けて now までの時間だけ進める（残像を使わなければ、そのまま写す）。</summary>
     /// <param name="duty">前に読んでから点いていた時間の割合（0〜255）。目指す濃さ。点滅で出す灰色もこれで出る</param>
+    /// <param name="scan">前に読んでから、液晶の走査で行が選ばれたときに点いていた割合（0〜255。実機に近い残像で使う）</param>
     /// <returns>まだ変わっている途中のドットがあるか</returns>
-    internal bool Settle(double now,byte[] duty) {
+    internal bool Settle(double now,byte[] duty,byte[] scan) {
+        if(afterimage && real) {
+            offsetsChanged=slides.Count>0;slides.Clear();
+            return SettleReal(now,scan);
+        }
         // Motion is looked for in the dots more on than off, not in the dots of
         // this instant: a grey blinks every frame, and its blinking is no move.
         // 動きは、その瞬間のドットではなく、半分より長く点いていたドットで見る（灰色の点滅を動きと取り違えない）。

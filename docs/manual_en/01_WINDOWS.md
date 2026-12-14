@@ -130,7 +130,7 @@ Besides `out.png` (the window's inside, without the title bar), it writes `out.l
 | `press:key` | Draws the key pressed |
 | `model:case` | Changes the case (`model:PC-G850VS`, `model:PC-E220`, `model:PC-G820` and so on) |
 | `real` | Makes the LCD the real look |
-| `afterimage` | Turns on the LCD's afterimage (frame interpolation) |
+| `afterimage` | Turns on the LCD's afterimage (frame interpolation); `afterimage:real` the one like the real LCD |
 | `view:view` | Changes the window's view (`view:Normal`, `view:Body` (Case only), `view:Screen` (Screen only)) |
 | `save:file` / `load:file` | Saves / loads the state |
 | `reset` | Resets the CPU |

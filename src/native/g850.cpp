@@ -3,6 +3,7 @@
 // g800 との違い
 //   - メモリ: g800 は ROM の頁を 0xC000 に写していた。ここでは 16KB ごとの頁の表で指す（写さない）
 //   - 時間: 通算のサイクル数で数える。run() は 1ms ごとに区切り、区切りごとにキー・タイマの割り込みを入れ、液晶の濃さを数える
+//   - 液晶の走査：実機と同じく 1 行ずつ順に選び、選ばれた時刻の点・消を行ごとに数える（pixels_scan。実機に近い残像に使う）
 //   - 電源 OFF 中に BREAK（ON）で boot() する
 //   - boot() は RAM の先頭を写さず、ポートや液晶も代わりに初期化しない。ROM の起動処理（93ADh → 頁 1 の C000h）を通す
 //   - 表示シンボルは表示開始ラインだけずらした段から読む（ROM が 790Dh だけずらして書くため）
@@ -84,6 +85,8 @@ bool Machine::init(Kind kind, const uint8_t *rom, size_t size) {
     // 300〜9600 ボーになる（9MHz では 335〜10950 ボー）
     key_strobe_clear_ = kind == Kind::G850 ? 130 : 26;
     clock_ = kind == Kind::G850 ? 8000000 : 4000000;
+    scan_cycles_ = uint64_t(ScanFrameStates) * clock_ / 8000000;
+    scan_reset();
     sio_.states = kind == Kind::G850 ? Sio::G850States : Sio::E200States;   // 1 ビットのステートの数（sio.h）
     uint32_t h = 2166136261u;                        // FNV-1a（base と ROM の全部）
     auto mixin = [&h](const uint8_t *p, size_t n) { for (size_t i = 0; i < n; i++) h = (h ^ p[i]) * 16777619u; };
@@ -267,6 +270,34 @@ void Machine::slice_tail(uint32_t cycles, bool debugging) {
     }
     sample_acc_ += cycles;
     if (sample_acc_ >= clock_ / 1000) { sample_acc_ = 0; sample(); }
+    scan_until(cyc_);
+}
+
+// 液晶の走査：行 0 から順に、1 周 scan_cycles_ ステートで 1 行ずつ選ぶ。cyc までに選ばれた行を、今の表示で数える。
+// 表示が変わるのはポートに書いたときだけなので、書く前（outport）と区切りの終わりに呼べば、選ばれた時刻の表示で数えられる
+void Machine::scan_until(uint64_t cyc) {
+    const int rows = height();
+    if (cyc > scan_next_ + 4 * scan_cycles_) {       // 状態の読み込みなどで時間が飛んだら、追いかけずにそこから
+        scan_frame_ = cyc; scan_row_ = 0; scan_next_ = cyc;
+    }
+    while (scan_next_ <= cyc) {
+        const int y = scan_row_;
+        uint8_t *last = scan_last_ + y * Width;
+        if (scan_count_[y] < 60000) {
+            scan_count_[y]++;
+            uint16_t *lit = scan_lit_ + y * Width;
+            for (int x = 0; x < Width; x++) { last[x] = dot(x, y) ? 1 : 0; lit[x] += last[x]; }
+        }
+        if (++scan_row_ >= rows) { scan_row_ = 0; scan_frame_ += scan_cycles_; }
+        scan_next_ = scan_frame_ + scan_cycles_ * uint64_t(scan_row_) / uint64_t(rows);
+    }
+}
+
+void Machine::scan_reset() {
+    std::memset(scan_lit_, 0, sizeof scan_lit_);
+    std::memset(scan_count_, 0, sizeof scan_count_);
+    scan_frame_ = scan_next_ = cyc_;
+    scan_row_ = 0;
 }
 
 void Machine::sample() {
@@ -373,6 +404,19 @@ void Machine::pixels_duty(uint8_t *out) {
     for (int i = 0; i < Width * Height; i++) out[i] = uint8_t(lit_[i] * 255u / samples_);
     std::memset(lit_, 0, sizeof lit_);
     samples_ = 0;
+}
+
+void Machine::pixels_scan(uint8_t *out) {
+    const int Height = height();
+    for (int y = 0; y < Height; y++) {
+        const uint32_t n = scan_count_[y];
+        for (int x = 0; x < Width; x++) {
+            const int i = y * Width + x;
+            out[i] = n ? uint8_t(scan_lit_[i] * 255u / n) : uint8_t(scan_last_[i] ? 255 : 0);
+        }
+    }
+    std::memset(scan_lit_, 0, sizeof scan_lit_);
+    std::memset(scan_count_, 0, sizeof scan_count_);
 }
 
 uint32_t Machine::symbols() const {
@@ -607,6 +651,7 @@ int Machine::inport(int a) {
 }
 
 void Machine::outport(int a, int v) {
+    scan_until(cyc_);                                // 走査が今までに通った行は、書き換える前の表示で数える
     if (kind_ == Kind::E200) {
         if (outport_e200(a, v)) return;
     } else if (kind_ == Kind::G815) {
@@ -886,6 +931,7 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     aw_ = ar_ = 0;
     std::memset(lit_, 0, sizeof lit_);
     samples_ = 0;
+    scan_reset();
     return s.ok;
 }
 

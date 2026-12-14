@@ -49,11 +49,24 @@ Display on the toolbar opens it (the window's title is "Display"). Changes show 
 |---|---|---|
 | LCD | Standard (dots packed together) | Draws the dots with no gaps |
 | LCD | Real (dots apart, as on the real LCD) | Draws the dots a little apart |
-| LCD | Afterimage (frame interpolation) | Slides things that move a dot at a time smoothly, and keeps flicker down. On by default |
+| LCD afterimage | No afterimage | Draws dots as they come on and go off, at once |
+| LCD afterimage | Easy-to-read afterimage (frame interpolation) | Slides things that move a dot at a time smoothly, and keeps flicker down. The default |
+| LCD afterimage | Afterimage like the real LCD | Draws the dots as fast and as dark as the real LCD, as filmed (see "Afterimage like the real LCD" below) |
 | LCD contrast | 0 to 100 | The dots and the symbols get darker or lighter together (as with the real machine's knob). "Default" sets it back to 50 |
 | Window | Normal, Case only, Screen only | As in [Chapter 5](05_WINDOW.md#window-views-switched-by-double-clicking) |
 
 ![The LCD in the real look](../../app/manual/images/lcd-real.png)
+
+### Afterimage like the real LCD
+
+The real LCD is slow: a dot switched on or off takes 0.1 to 0.2 seconds to get there, and fast blinking is seen as a grey that depends on how much of the time it is on. Programs made with this in mind are drawn for it. "Afterimage like the real LCD" copies it, with values measured by filming a PC-G850VS's LCD at 120 frames a second.
+
+- A dot follows what it is told with a time constant of about 86 milliseconds (the same coming on and going off).
+- The grey of blinking is not as dark as the share of the time it is on: on half the time gives about 0.36 of the light of a dot fully on, a third 0.12, two thirds about 0.69.
+- The LCD drives its 48 rows one at a time from the top, round in about 6.2 milliseconds. Blinking close to a whole fraction of that (1 millisecond on and 1 off, for example) is darker in some rows than others, and the bands run, as on the real machine.
+- Moving things leave a trail; the sliding of things moving a dot at a time is not used.
+
+The values are from one PC-G850VS, filmed once. The LCD is faster or slower with the temperature, and the scan may differ a little from one machine to another. ROMs of the PC-E200 family, the PC-G813 and the PC-G815 use the same values (not measured on those machines).
 
 ---
 

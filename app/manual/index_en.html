@@ -300,7 +300,9 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><th>Item</th><th>Meaning</th></tr>
 <tr><td>Standard (dots packed together)</td><td>Draws the dots with no gaps</td></tr>
 <tr><td>Real (dots apart, as on the real LCD)</td><td>Leaves a little space between the dots</td></tr>
-<tr><td>Afterimage (frame interpolation)</td><td>Things moving a dot at a time slide smoothly, without flicker (on by default)</td></tr>
+<tr><td>No afterimage</td><td>Dots are drawn as they come on and go off, at once</td></tr>
+<tr><td>Easy-to-read afterimage (frame interpolation)</td><td>Things moving a dot at a time slide smoothly, without flicker (the default)</td></tr>
+<tr><td>Afterimage like the real LCD</td><td>Drawn as fast (a time constant of about 86 milliseconds) and as dark as the real LCD, as filmed. Fast blinking gives the same greys as on the real machine, and blinking close to the scan gives running bands. Moving things leave a trail</td></tr>
 <tr><td>LCD contrast</td><td>0 to 100. The dots and symbols darken together, as with the real dial. <b>Default</b> sets 50</td></tr>
 <tr><td>Window</td><td>Normal, Case only, Screen only (as in <a href="#menu">chapter 5</a>)</td></tr>
 </table>

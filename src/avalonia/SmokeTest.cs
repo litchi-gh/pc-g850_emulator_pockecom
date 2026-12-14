@@ -295,6 +295,21 @@ internal static class SmokeTest
                 Check("Settings: a check time in the future is dropped",HardwareSettings.Load(later).UpdateCheckedAt==default && HardwareSettings.Load(later).CheckUpdates);
             }
 
+            // The real-like afterimage (LcdMotion): a dot driven on half the time settles to the grey filmed on the real LCD
+            // (0.38 of the light, drawn as about a quarter of the way from glass to ink), and one switched on is only on its way
+            // after 86 ms.
+            // 実機に近い残像：半分点いているドットは、実機を撮って測った灰色（光の量で 0.38、ガラスからインクへ約 1/4 の色）になり、
+            // 点けたドットは 86 ms ではまだ途中。
+            {
+                var motion=new LcdMotion();motion.SetAfterimage(true,true);
+                byte[] none=new byte[LcdSize.W*LcdSize.H],half=new byte[none.Length],full=new byte[none.Length];
+                Array.Fill(half,(byte)128);Array.Fill(full,(byte)255);
+                motion.Settle(0,none,none);motion.Settle(1,none,half);int grey=motion.Shade[0];
+                motion.Settle(1.5,none,none);motion.Settle(3,none,none);motion.Settle(3.086,none,full);int rising=motion.Shade[0];
+                motion.Settle(5,none,full);int on=motion.Shade[0];
+                Check("LCD: real-like afterimage greys and rise",grey is >=45 and <=80 && rising is >=80 and <=180 && on==255,$"grey {grey}, after 86 ms {rising}, on {on}");
+            }
+
             // Give the machine-code area back.
             form.TestTap("CLS");form.TestSettle(0.3);
             form.ReserveMachineCode(0);form.TestSettle(3);
