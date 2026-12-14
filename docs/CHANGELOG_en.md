@@ -2,6 +2,12 @@
 
 The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japanese version is [CHANGELOG.md](CHANGELOG.md).
 
+## Next version (not released yet)
+
+### Fixed
+
+- The main window pictures of the manual and the README showed `PRINT 1+2` and the answer `3.` faint (they were drawn with the darkness averaged from the middle of the typing).
+
 ## 0.2.0 (2026-12-13)
 
 ### Added
