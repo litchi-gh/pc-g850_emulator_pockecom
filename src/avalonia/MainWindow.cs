@@ -95,6 +95,7 @@ internal sealed partial class MainWindow : Window
             padConfig=PadConfig.Load(PadConfigPath);
         }
         L.Set(job=="--manual-shots" && args.Length>3?args[3]:job is not null?"ja":settings.Language.Length>0?settings.Language:L.Default);
+        padConfig.NameBuiltins();
         audio=ISound.Open();audio.Muted=settings.Muted;audio.Volume=settings.Volume/100f;
         surface.SetModel(settings.Appearance);surface.SetLcd(settings.LcdDotLines,settings.LcdContrast);surface.SetAfterimage(settings.LcdAfterimage && !testing,settings.LcdAfterimageReal);
         Title=TitleOf(settings.Appearance);FontFamily=Paint.Ui;FontSize=13;
