@@ -11,8 +11,13 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
   - The same test program as on the real machine was run in this emulator, recorded and compared with the film of the real machine. The speed of turning on and off, the greys of blinking, and the spacing, direction and speed of the bands agree. A short light of only 10 to 20 milliseconds comes out fainter than on the real machine, and blinking 2 milliseconds on and off a little darker.
 - The picture mode (`--shot`) has a new step, `afterimage:real` (afterimage like the real LCD) ([Chapter 1](manual_en/01_WINDOWS.md)).
 
+### Changed
+
+- The Controller window's picture is drawn anew. The body is shaped like a real controller, with grips and shoulder buttons. The shoulder buttons sit over the top corners: LB and RB in front, LT and RT behind (numbers on a DirectInput pad). A stick is a cap in a ring, and a button a dark circle with white letters. What is pressed lights, as before.
+
 ### Fixed
 
+- With English shown, the controller presets that come with the emulator were still named in Japanese. They are now named in the language shown, "Number keys 2/4/6/8" and "Cursor keys". A preset you have made with that name keeps it.
 - The main window pictures of the manual and the README showed `PRINT 1+2` and the answer `3.` faint (they were drawn with the darkness averaged from the middle of the typing).
 - The manual and the README now say that the emulator does not start while Windows 11's Smart App Control is on (it is not signed), and how to turn it off ([Chapter 1](manual_en/01_WINDOWS.md#when-smart-app-control-is-on)).
 

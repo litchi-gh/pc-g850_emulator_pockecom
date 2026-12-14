@@ -171,6 +171,57 @@ internal static class SmokeTest
             Check("Menu: machine-code area and SIO",items.Contains("機械語の領域...") && items.Contains("11ピン通信（SIO）..."),string.Join(", ",items));
             Check("Menu: check for a new version",items.Contains("新しいバージョンを確認..."),string.Join(", ",items));
 
+            // ---- the controller window (as in PockeCom_PC-E500) ----
+            // ---- コントローラーのウィンドウ ----
+            {
+                // The presets that come with the emulator are named in the language shown; one the user has already
+                // given that name keeps it, and the built-in one keeps its own.
+                // 最初からあるプリセットの名前は表示の言語で出す。同じ名前を自分で付けたものがあれば、どちらも変えない。
+                var names=PadConfig.BuiltinNames;
+                try {
+                    L.Set("en");var english=PadConfig.Defaults();
+                    L.Set("ja");english.NameBuiltins();
+                    Check("Controller: English preset names shown in Japanese",english.Presets[0].Name==names[0].Ja && english.Presets[1].Name==names[1].Ja && english.Active==names[0].Ja,string.Join(", ",english.Presets.Select(p=>p.Name)));
+                    var mine=PadConfig.Defaults();mine.Presets.Add(new(){Name=names[1].En,Map=new(){["A"]="SPACE"}});
+                    L.Set("en");mine.NameBuiltins();
+                    Check("Controller: Japanese preset names shown in English, the user's own kept",mine.Presets[0].Name==names[0].En && mine.Active==names[0].En && mine.Presets[1].Name==names[1].Ja && mine.Presets[2].Map.Count==1,string.Join(", ",mine.Presets.Select(p=>p.Name)));
+                }
+                finally {L.Set("ja");}
+                var padWindow=(PadWindow)form.TestWindow("controller");await Task.Delay(300);
+                try {
+                    // Every control a DirectInput pad has is somewhere in the picture, and nothing it has not.
+                    // DirectInput のパッドの操作は、どれも絵のどこかにあり、ないものは描かない。
+                    var testPad=new PadDevice("joy:1234:5678","Test pad",PadKind.DirectInput,15,Buttons:4,Pov:true,Axes:[(0,65535),(0,65535),null,(0,65535),null,null]);
+                    padWindow.TestShow(testPad);
+                    var drawn=padWindow.TestView.TestDrawn.ToHashSet();
+                    Check("Controller: a DirectInput pad's picture draws its controls",drawn.SetEquals(GamePad.Controls(testPad)),string.Join(",",drawn));
+                    // Matching places: asked top, right, bottom, left, then the rest (skipped here).
+                    // 位置合わせ：上・右・下・左の順に聞き、残りはとばす。
+                    padWindow.TestLearn([2,4,3,1,..Enumerable.Repeat(0,PadLayout.Positions.Length-4)]);
+                    var learned=padWindow.TestConfig.Layouts.GetValueOrDefault("1234:5678");
+                    Check("Controller: button places matched",!padWindow.TestLearning && learned is not null && learned["Top"]==2 && learned["Right"]==4 && learned["Bottom"]==3 && learned["Left"]==1 && learned.Count==4
+                        && padWindow.TestView.TestLabelAt("Top")=="2" && padWindow.TestView.TestLabelAt("Right")=="4" && padWindow.TestView.TestDrawn.ToHashSet().SetEquals(GamePad.Controls(testPad)),
+                        learned is null?"nothing":string.Join(",",learned));
+                    padWindow.TestPress("Button2");
+                    Check("Controller: a pressed button lights its row alone",padWindow.TestLit("Button2") && !padWindow.TestLit("Button1"));
+                    padWindow.TestSet("Button3","2ndF","A");
+                    Check("Controller: 2ndF+A stored for Button 3",padWindow.TestConfig.Current.Map.GetValueOrDefault("Button3")=="2ndF+A",padWindow.TestConfig.Current.Map.GetValueOrDefault("Button3")??"none");
+                    // No pad: the Xbox layout, each control drawn once.
+                    // つながっていないとき：Xbox の並びで、どの操作も 1 度ずつ描く。
+                    padWindow.TestShow(null);
+                    Check("Controller: with none, the Xbox layout",padWindow.TestRows.SequenceEqual(GamePad.XInputControls) && padWindow.TestView.TestDrawn.ToHashSet().SetEquals(GamePad.XInputControls));
+                    // What is pressed, in words, with the key each holds, in the order of the list.
+                    // 押しているものを、押さえるキーと一緒に、一覧の順で文字にする。
+                    padWindow.TestShow(new PadDevice("xinput:0","Xbox",PadKind.XInput,0));
+                    padWindow.TestPress(new PadAxes{LX=-0.9f,LY=0.1f,RT=0.6f},"LStickLeft","A");
+                    var shownMap=padWindow.TestConfig.Current.Map;
+                    Check("Controller: the pressed line",padWindow.TestPressedLine=="押しているボタン: "+string.Join("、",$"A → {shownMap["A"]}",$"{GamePad.ControlName("LStickLeft")} → {shownMap["LStickLeft"]}"),padWindow.TestPressedLine);
+                    await Task.Delay(200);
+                    using(var picture=Shot.Picture(padWindow))picture.Save(Path.Combine(output,"controller.png"),PngBitmapEncoderOptions.Default);
+                }
+                finally {padWindow.Close();}
+            }
+
             // ---- the installer's marker and the data folder ----
             // ---- インストーラーの目印とデータのフォルダ ----
             {
@@ -377,7 +428,14 @@ internal static class ManualShots
             await View("Normal");
             var text=form.TestWindow("text");await Take(text,"text-transfer");text.Close();
             var display=form.TestWindow("display");await Take(display,"display");display.Close();
-            var pad=form.TestWindow("controller");await Take(pad,"controller");pad.Close();
+            // The controller window: an Xbox pad drawn as if plugged in, with A held, so the picture, the pressed line and
+            // the table's row all light (as in PockeCom_PC-E500).
+            // コントローラー：Xbox のパッドをつながっているものとして描き、A を押して、絵・押しているボタン・表の行を光らせる。
+            {
+                var pad=(PadWindow)form.TestWindow("controller");await Task.Delay(300);
+                pad.TestShow(new PadDevice("xinput:0",L.T("Xbox コントローラー","Xbox controller"),PadKind.XInput,0));pad.TestPress(new PadAxes(),"A");
+                await Take(pad,"controller");pad.Close();
+            }
             // Machine code with a message before it, loaded and run (its entry guessed).
             // 文字列のあとにコードがある機械語を、読み込んで実行する（入口は推定）。
             byte[] code=[(byte)'H',(byte)'E',(byte)'L',(byte)'L',(byte)'O',0x21,0x00,0x01,0x06,0x05,0x11,0x00,0x00,0xcd,0xf1,0xbf,0xc9];
