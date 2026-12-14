@@ -14,6 +14,7 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
 ### Fixed
 
 - The main window pictures of the manual and the README showed `PRINT 1+2` and the answer `3.` faint (they were drawn with the darkness averaged from the middle of the typing).
+- The manual and the README now say that the emulator does not start while Windows 11's Smart App Control is on (it is not signed), and how to turn it off ([Chapter 1](manual_en/01_WINDOWS.md#when-smart-app-control-is-on)).
 
 ## 0.2.0 (2026-12-13)
 

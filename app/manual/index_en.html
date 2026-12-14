@@ -104,6 +104,7 @@
 
 <h3 id="install">Getting and installing it</h3>
 <p>Neither the installer nor the zip is signed. The release notes list each file's SHA-256: compare it with what PowerShell's <code>Get-FileHash file</code> prints to check a download.</p>
+<div class="box warn" id="smart-app-control">The files are not signed, so with Windows 11's <b>Smart App Control</b> on, neither the installer nor the emulator can start (it cannot allow single apps). To use the emulator, open <b>Settings</b> → <b>Privacy &amp; security</b> → <b>Windows Security</b> → <b>App &amp; browser control</b> → <b>Smart App Control settings</b> and choose <b>Off</b>. With it off, Windows no longer stops apps it does not know (virus protection still works). On some versions of Windows, once it is off it cannot be turned back on without reinstalling Windows.</div>
 <table>
 <tr><th>Kind</th><th>Start</th><th>Where ROMs, settings, RAM and state live (the data folder)</th></tr>
 <tr><td>Installer</td><td><b>PC-G850 Emulator</b> in the Start menu</td><td><code>%LocalAppData%\PockeComG850\</code> (per user)</td></tr>
@@ -557,6 +558,7 @@ OK
 <tr><th>"This looks like a ROM of the PC-E500 series (…)"</th><td>It is a PC-E500 series ROM; use it with the PC-E500 emulator</td></tr>
 <tr><th>"start is for script and mcp."</th><td><code>start</code>, <code>key-down</code> and <code>key-up</code> work only in <code>script</code> and MCP</td></tr>
 <tr><th>The installer shows "Windows protected your PC"</th><td>The installer is not signed. Choose <b>More info</b> → <b>Run anyway</b></td></tr>
+<tr><th>The installer or the emulator does not start, or Windows says Smart App Control blocked it</th><td>Windows 11's Smart App Control is on. The files are not signed, so they cannot start until it is turned off (<a href="#smart-app-control">Chapter 1</a>)</td></tr>
 <tr><th>The notice has no "Install" button</th><td>A zip copy and a build from source do not get one. Update the zip by hand (<a href="#update">chapter 1</a>)</td></tr>
 <tr><th>"Could not check for a new version."</th><td>GitHub could not be asked. Check the network. The automatic check says nothing</td></tr>
 <tr><th>"The downloaded … does not match the release (its SHA-256 or size differs). It was deleted, not used."</th><td>The download broke on the way, or is another file. Press <b>Install</b> again, or get it from <b>Open the download page</b></td></tr>

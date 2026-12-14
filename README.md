@@ -169,7 +169,7 @@ curl -fsSL https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom
 
 ここからは Windows の手順です。
 
-1. [リリース](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases)から、インストーラー（`-setup.exe`）か zip を入手します。Windows x64 用で、.NET などを別に入れる必要はありません。リリースの本文に各ファイルの SHA-256 を載せています。ダウンロードしたファイルが本物かは、PowerShell の `Get-FileHash <ファイル名>` で出る値と比べて確かめられます。
+1. [リリース](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases)から、インストーラー（`-setup.exe`）か zip を入手します。Windows x64 用で、.NET などを別に入れる必要はありません。リリースの本文に各ファイルの SHA-256 を載せています。ダウンロードしたファイルが本物かは、PowerShell の `Get-FileHash <ファイル名>` で出る値と比べて確かめられます。署名をしていないので、Windows 11 の「スマート アプリ コントロール」がオンだと起動しません。オフにしてから使ってください（[手順](docs/manual/01_WINDOWS.md#スマート-アプリ-コントロールがオンのとき)）。
 2. 実機から吸い出した ROM を、データフォルダの `rom` に置きます。右クリックのメニューの「データフォルダを開く」で開けます（インストーラーで入れたときは `%LocalAppData%\PockeComG850\rom`、zip のときは `PC-G850.exe` の横の `rom`）。
 3. 起動して、`MEMORY CLEAR O.K.?` に Y で答えれば使えます。
 
