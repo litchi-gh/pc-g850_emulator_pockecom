@@ -41,11 +41,12 @@ internal enum WindowView
 /// <param name="CheckUpdates">起動時に新しい版を確認するか（1日に1回まで）</param>
 /// <param name="UpdateCheckedAt">最後に新しい版を確認した時刻（UTC）</param>
 /// <param name="SkippedUpdate">「この版は通知しない」にした版のタグ</param>
+/// <param name="LcdAfterimageReal">残像を、見やすい残像（フレーム補完）ではなく、実機に近い残像にするか</param>
 internal sealed record HardwareSettings(bool Muted=false,int Volume=50,bool LcdDotLines=false,string Appearance="PC-G850V",string Language="",int LcdContrast=LcdGlass.DefaultContrast,
     WindowView View=WindowView.Normal,float ViewZoom=0,int ViewLeft=0,int ViewTop=0,
     string RomFile="",bool LcdAfterimage=true,string Theme="System",bool TopMost=false,string AppearanceE200="PC-E220",Dictionary<string,string>? RomLooks=null,
     bool LoadRun=false,string LoadFolder="",bool LoadRunBasic=true,bool LoadCallCode=true,bool LoadAskCall=true,bool LoadRunSource=true,
-    bool CheckUpdates=true,DateTime UpdateCheckedAt=default,string SkippedUpdate="")
+    bool CheckUpdates=true,DateTime UpdateCheckedAt=default,string SkippedUpdate="",bool LcdAfterimageReal=false)
 {
     /// <summary>「読み込んだら実行する」の種類ごとの決まり（ProgramLoader に渡す）。</summary>
     internal ProgramLoader.RunKinds LoadKinds=>new(LoadRunBasic,LoadCallCode,LoadAskCall,LoadRunSource);

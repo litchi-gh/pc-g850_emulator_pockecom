@@ -14,7 +14,7 @@ namespace PokeCom;
 
 // A step is "run:seconds", "tap:KEY", "type:text" (\n for Enter), "press:KEY" (drawn pressed), "model:PC-G850VS",
 // "real" (the real LCD look), "screen" (screen only), "text" (prints the screen text), "resetpin" (the RESET hole),
-// "view:Body" (the window's view), "afterimage", "flush" (one paint), "save:/load:FILE" (the state), "reset",
+// "view:Body" (the window's view), "afterimage" ("afterimage:real" for the real-like one), "flush" (one paint), "save:/load:FILE" (the state), "reset",
 // "program:/programrun:FILE[@hex address]", "export:FILE", "sound:seconds", "ram:FILE".
 /// <summary>確認用：エミュレータを動かし、手順のあとのウィンドウの絵を PNG に書く（設定や RAM は保存しない）。</summary>
 internal static class Shot
@@ -72,7 +72,7 @@ internal static class Shot
                 case "resetpin":form.TestResetPin();break;
                 case "view":form.TestView(arg);await Task.Delay(900);break;
                 case "screen":form.TestView("Screen");await Task.Delay(900);break;
-                case "afterimage":form.TestAfterimage(true);break;
+                case "afterimage":form.TestAfterimage(true,arg=="real");break;
                 // flush: one paint as the screen would do it.
                 // flush は画面と同じ描画を 1 回させる。
                 case "flush":using(Picture(form)){}break;

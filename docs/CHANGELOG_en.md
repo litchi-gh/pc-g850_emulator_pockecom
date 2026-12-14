@@ -4,6 +4,13 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
 
 ## Next version (not released yet)
 
+### Added
+
+- "Afterimage like the real LCD" in the Display window's afterimage: the dots are drawn as fast (a time constant of about 86 milliseconds) and as dark as a PC-G850VS's LCD, as filmed. Fast blinking gives the same greys as on the real machine, and blinking close to the LCD's scan (48 rows round in about 6.2 milliseconds) gives running bands, as on the real glass ([Chapter 6](manual_en/06_SETTINGS.md#afterimage-like-the-real-lcd)). The afterimage there was is kept as "Easy-to-read afterimage (frame interpolation)", still the default.
+  - The afterimage in the Display window is now a choice of three: "No afterimage", "Easy-to-read afterimage (frame interpolation)" and "Afterimage like the real LCD". The choice is saved in the settings.
+  - The same test program as on the real machine was run in this emulator, recorded and compared with the film of the real machine. The speed of turning on and off, the greys of blinking, and the spacing, direction and speed of the bands agree. A short light of only 10 to 20 milliseconds comes out fainter than on the real machine, and blinking 2 milliseconds on and off a little darker.
+- The picture mode (`--shot`) has a new step, `afterimage:real` (afterimage like the real LCD) ([Chapter 1](manual_en/01_WINDOWS.md)).
+
 ### Fixed
 
 - The main window pictures of the manual and the README showed `PRINT 1+2` and the answer `3.` faint (they were drawn with the darkness averaged from the middle of the typing).

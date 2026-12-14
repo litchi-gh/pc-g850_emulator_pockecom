@@ -65,6 +65,9 @@ public:
     void pixels(uint8_t *out) const;
     /// 前の呼び出しから点いていた時間の割合（0〜255）。
     void pixels_duty(uint8_t *out);
+    /// 前の呼び出しから、液晶の走査で行が選ばれたときに点いていた割合（0〜255）。その間に選ばれなかった行は、
+    /// 最後に選ばれたときの点・消。実機の液晶は 1 行ずつ順に選び、選ばれたときの点・消を次に選ばれるまで受ける。
+    void pixels_scan(uint8_t *out);
     /// 表示シンボル（symbol_name の順のビット。機種に無いものは 0）。
     uint32_t symbols() const;
     /// 表示シンボルの名前（SymbolCount 個）。
@@ -141,6 +144,16 @@ private:
     uint16_t lit_[Width * MaxHeight]{};
     uint32_t samples_ = 0;
     uint64_t sample_acc_ = 0;
+    // 液晶の走査（行ごとに、選ばれたときに点いていた回数と、選ばれた回数）。PC-G850VS の実機を撮って測った
+    // 1 周 49,725 ステート（8 MHz のとき。6.19 ms、48 行）。ほかの系統も同じ時間で 1 周する（未確認）
+    static constexpr uint32_t ScanFrameStates = 49725;
+    uint16_t scan_lit_[Width * MaxHeight]{};
+    uint8_t scan_last_[Width * MaxHeight]{};
+    uint16_t scan_count_[MaxHeight]{};
+    uint64_t scan_frame_ = 0, scan_next_ = 0, scan_cycles_ = 49725;
+    int scan_row_ = 0;
+    void scan_until(uint64_t cyc);
+    void scan_reset();
     // ブザー
     bool level_ = false;
     uint64_t audio_phase_ = 0, audio_cyc_ = 0;

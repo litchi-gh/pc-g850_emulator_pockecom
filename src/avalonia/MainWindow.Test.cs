@@ -26,7 +26,7 @@ internal sealed partial class MainWindow
     internal void TestPressed(string key,bool down)=>surface.SetPressed(key,down);
     internal void TestView(string name)=>SetView(Enum.Parse<WindowView>(name,true));
     internal void TestModel(string model)=>SetAppearance(model);
-    internal void TestAfterimage(bool on)=>surface.SetAfterimage(on);
+    internal void TestAfterimage(bool on,bool real=false)=>surface.SetAfterimage(on,real);
     internal void TestResetPin()=>ResetPin();
     internal string TestExport(string path)=>WriteProgram(path,TestCore.Basic.List(TestCore));
     /// <summary>試験用：設定を変えて適用する（「設定」の窓の適用と同じ。試験では保存しない）。</summary>

@@ -96,7 +96,7 @@ internal sealed partial class MainWindow : Window
         }
         L.Set(job=="--manual-shots" && args.Length>3?args[3]:job is not null?"ja":settings.Language.Length>0?settings.Language:L.Default);
         audio=ISound.Open();audio.Muted=settings.Muted;audio.Volume=settings.Volume/100f;
-        surface.SetModel(settings.Appearance);surface.SetLcd(settings.LcdDotLines,settings.LcdContrast);surface.SetAfterimage(settings.LcdAfterimage && !testing);
+        surface.SetModel(settings.Appearance);surface.SetLcd(settings.LcdDotLines,settings.LcdContrast);surface.SetAfterimage(settings.LcdAfterimage && !testing,settings.LcdAfterimageReal);
         Title=TitleOf(settings.Appearance);FontFamily=Paint.Ui;FontSize=13;
         Background=Paint.Solid(Ui.Window);
         if(AppWindow.AppIcon is {} icon)Icon=icon;
@@ -339,9 +339,10 @@ internal sealed partial class MainWindow : Window
     }
     void ShowDisplay() {
         var w=ShowWindow("display",()=>new DisplayWindow());
-        w.LcdChanged=SetLcd;w.AfterimageChanged=on=>{settings=settings with{LcdAfterimage=on};surface.SetAfterimage(on && !testing);SaveSettings();};w.ViewChanged=SetView;
+        w.LcdChanged=SetLcd;w.ViewChanged=SetView;
+        w.AfterimageChanged=(on,real)=>{settings=settings with{LcdAfterimage=on,LcdAfterimageReal=on?real:settings.LcdAfterimageReal};surface.SetAfterimage(on && !testing,real);SaveSettings();};
         w.Closed+=(_,_)=>SaveSettings();
-        w.Sync(surface.RealLcd,surface.Contrast,view,settings.LcdAfterimage);
+        w.Sync(surface.RealLcd,surface.Contrast,view,settings.LcdAfterimage,settings.LcdAfterimageReal);
     }
     void SetLcd(bool real,int contrast){surface.SetLcd(real,contrast);settings=settings with{LcdDotLines=surface.RealLcd,LcdContrast=surface.Contrast};if(!windows.ContainsKey("display"))SaveSettings();}
     void ShowText()=>ShowWindow("text",()=>new TextWindow(()=>core?.ScreenText()??"",input.Paste));
@@ -726,7 +727,7 @@ internal sealed partial class MainWindow : Window
             if(normalMaximized)WindowState=WindowState.Maximized;
             RememberView();SaveSettings();
         } else _=Settle(zoom,anchor);
-        if(windows.TryGetValue("display",out var open) && open is DisplayWindow d)d.Sync(surface.RealLcd,surface.Contrast,view,settings.LcdAfterimage);
+        if(windows.TryGetValue("display",out var open) && open is DisplayWindow d)d.Sync(surface.RealLcd,surface.Contrast,view,settings.LcdAfterimage,settings.LcdAfterimageReal);
         // Without or with its frame the window is a new one to the window manager, which may put it behind.
         Activate();surface.Focus();
     }
@@ -822,6 +823,9 @@ internal sealed partial class MainWindow : Window
                 case "enter":input.Tap(Keyboard.Codes["ENTER"]);break;
                 case "view":SetView(Enum.Parse<WindowView>(rest,true));break;
                 case "real":SetLcd(!surface.RealLcd,surface.Contrast);break;
+                // "afterimage off|smooth|real": the LCD's afterimage (a test run starts without it).
+                // 液晶の残像（試験の起動では残像なしで始まる）。
+                case "afterimage":surface.SetAfterimage(rest!="off",rest=="real");break;
                 case "model":SetAppearance(rest);break;
                 case "top":Topmost=!Topmost;break;
                 case "press":surface.SetPressed(rest,true);break;

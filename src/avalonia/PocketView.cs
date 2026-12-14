@@ -48,6 +48,7 @@ internal sealed class PocketView : Panel
     internal bool RealLcd=>realLcd;
     internal int Contrast=>contrast;
     internal bool Afterimage=>motion.Afterimage;
+    internal bool RealAfterimage=>motion.Real;
     internal bool ScreenOnly=>screenOnly;
     /// <summary>表示している部分の大きさ（仮想の座標）と、周りの余白（左右・上下それぞれの合計）。</summary>
     internal Size ShownSize=>screenOnly?LcdRegion.Size:new Size(CanvasWidth,400);
@@ -73,7 +74,7 @@ internal sealed class PocketView : Panel
         pressed.Clear();SetKeys();Redraw();
     }
     internal void SetLcd(bool real,int value){realLcd=real;contrast=Math.Clamp(value,0,100);Redraw();}
-    internal void SetAfterimage(bool on)=>motion.SetAfterimage(on);
+    internal void SetAfterimage(bool on,bool real=false)=>motion.SetAfterimage(on,real);
     internal void SetScreenOnly(bool value){if(screenOnly==value)return;screenOnly=value;Redraw();}
     /// <summary>全部を描き直す。</summary>
     internal void Redraw(){InvalidateArrange();caseLayer.InvalidateVisual();symbolLayer.InvalidateVisual();dotLayer.InvalidateVisual();}
@@ -165,7 +166,7 @@ internal sealed class PocketView : Panel
     /// <returns>残像のドットがまだ変わっている途中か（なら、次のコマも呼ぶ）</returns>
     internal bool UpdateLcd() {
         if(Core is null)return false;
-        bool settling=motion.Settle(clock.Elapsed.TotalSeconds,Core.Duty);
+        bool settling=motion.Settle(clock.Elapsed.TotalSeconds,Core.Duty,Core.Scan);
         var symbols=Symbols;
         if(!shownAny || symbols!=shownSymbols){shownSymbols=symbols;symbolLayer.InvalidateVisual();}
         if(shownAny && !motion.OffsetsChanged && motion.Shade.AsSpan().SequenceEqual(shown))return settling;
