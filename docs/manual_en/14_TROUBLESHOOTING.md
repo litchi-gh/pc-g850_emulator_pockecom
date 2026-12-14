@@ -21,6 +21,7 @@
 | The controller does not work | Check that the main window is in front. Check also "Use a controller" in Controller, and "Pad connected" in the status bar ([Chapter 8](08_CONTROLLER.md)) |
 | Where to put ROMs and data | In `rom` of the folder "Open the data folder" in the right-click menu opens ([Chapter 1](01_WINDOWS.md#folders)) |
 | Opening the installer says "Windows protected your PC" | The installer is not signed. Choose "More info", then "Run anyway". To be sure, first check that the SHA-256 in the release notes matches what PowerShell's `Get-FileHash` prints |
+| The installer or the emulator does not start, or Windows says Smart App Control blocked it | Windows 11's Smart App Control is on. The files are not signed, so they cannot start until it is turned off ([Chapter 1](01_WINDOWS.md#when-smart-app-control-is-on)) |
 | "Could not check for a new version." | GitHub could not be asked. Check the network. The automatic check says nothing |
 | "The downloaded … does not match the release (its SHA-256 or size differs). It was deleted, not used." | The download broke on the way, or is another file. Press "Install" again, or install from "Open the download page" |
 | The notice has no "Install" button | A zip copy and a build from the source do not get one. Update the zip by hand ([Chapter 1](01_WINDOWS.md#updating)) |

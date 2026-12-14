@@ -23,6 +23,15 @@ For the command line alone there is also `pokecom-g850-<version>-win-x64.zip` ([
 
 It can also be built from the source ("Building from the source" below); building gives the same in the `app` folder.
 
+## When Smart App Control is on
+
+Neither the installer nor the exe files are signed, so with Windows 11's Smart App Control on, neither the installer nor the emulator can start (Windows says it blocked them, or nothing happens). Smart App Control cannot allow single apps. To use the emulator, turn it off:
+
+1. Open Settings → Privacy & security → Windows Security → App & browser control.
+2. Open "Smart App Control settings" and choose "Off".
+
+With it off, Windows no longer stops apps it does not know. Virus protection (Microsoft Defender and the like) still works. On some versions of Windows, once it is off it cannot be turned back on without reinstalling Windows; decide with that in mind.
+
 ## Starting
 
 Start "PC-G850 Emulator" from the Start menu (installed), `PC-G850.exe` (the zip) or `app\PC-G850.exe` (built from the source). No ROM comes with it, so first put one in the data folder's `rom` as [Chapter 2](02_ROM.md) tells.
