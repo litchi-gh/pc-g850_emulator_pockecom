@@ -450,9 +450,26 @@ internal sealed partial class MainWindow : Window
         // The saved RAM goes into the new machine before it takes over; then the
         // machine starts from the reset, as the real one does with its RAM kept.
         // 保存した RAM は、差し替える前に新しいコアへ読む。読めなければ、それまでのコアのまま。
+        // A RAM file that cannot be read is kept under another name (.bad-date) and the machine starts without it:
+        // left in place, it would stop this ROM from opening at every start. If it cannot be moved, nothing changes
+        // (the autosave would write over it).
+        // 読めない RAM のファイルは別名（.bad-日時）で残し、それなしで起動する（そのままだと、この ROM が毎回開けない）。
+        // 別名にできなければ、それまでのとおり（自動保存が上書きするため）。
+        string ramProblem="";
         try {
             if(core is not null){ReleaseKeys();SavePersistent();loader.Drop();}
-            if(restore && !testing){next.LoadMemory(MemoryDirectory(next));next.Reset();}
+            if(restore && !testing) {
+                try {next.LoadMemory(MemoryDirectory(next));}
+                catch(Exception ex) when(ex is InvalidDataException or IOException or UnauthorizedAccessException) {
+                    string ram=Core.InternalFile(MemoryDirectory(next)),aside=ram+".bad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                    bool moved;
+                    try {File.Move(ram,aside,true);moved=true;} catch(Exception) {moved=false;}
+                    if(!moved)throw;
+                    ramProblem=L.T("保存RAMを読めなかったため、RAMを初期化して起動します。\n","Could not read the saved RAM, starting with a cleared RAM.\n")+ex.Message
+                        +L.T($"\n元のファイルは {Path.GetFileName(aside)} として残しました。",$"\nThe file was kept as {Path.GetFileName(aside)}.");
+                }
+                next.Reset();
+            }
         } catch {next.Dispose();throw;}
         core?.Dispose();core=next;surface.Core=core;audio.Flush();Keyboard.EqualsOnL=core.EqualsOnL;Keyboard.PowerOnSqrt=core.PowerOnSqrt;
         // The PC stays plugged into the new machine. PC はつないだまま。
@@ -461,6 +478,7 @@ internal sealed partial class MainWindow : Window
         // 外観は ROM の系統（PC-G850 系か PC-E200 系）に合わせる。
         SetAppearance(CurrentLook);
         paused=fault=false;ShowPause();statusKey=default;
+        if(ramProblem.Length>0)_=Ask.Message(this,ramProblem);
         if(restore && !testing) {
             // The snapshot resumes where the machine was, when it is at least as new as the RAM file.
             // 自動保存の状態は、RAM のファイル以上に新しいときだけ復元する（続きから動く）。
