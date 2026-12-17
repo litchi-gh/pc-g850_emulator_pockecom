@@ -52,7 +52,7 @@ wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/
 自分で作った配布物は、`--emulator` で渡します。
 
 ```sh
-sh install.sh --emulator dist/PC-G850-Emulator-0.2.0-linux-x64.tar.gz --rom ~/PC-G850V.ROM
+sh install.sh --emulator dist/PC-G850-Emulator-0.3.0-linux-x64.tar.gz --rom ~/PC-G850V.ROM
 ```
 
 | 入るもの | 場所 |

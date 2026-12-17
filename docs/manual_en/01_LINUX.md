@@ -52,7 +52,7 @@ wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/
 A package you made yourself is given with `--emulator`:
 
 ```sh
-sh install.sh --emulator dist/PC-G850-Emulator-0.2.0-linux-x64.tar.gz --rom ~/PC-G850V.ROM
+sh install.sh --emulator dist/PC-G850-Emulator-0.3.0-linux-x64.tar.gz --rom ~/PC-G850V.ROM
 ```
 
 | What goes in | Where |

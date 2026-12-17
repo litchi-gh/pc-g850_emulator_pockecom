@@ -436,7 +436,7 @@ pokecom-g850 save-bin <file> <address> <length>
 | `script <file>` | 1行に1つのコマンドを、同じ本体で順に実行します（`-` は標準入力。[11章](11_CLI.md#まとめて動かすscript)） |
 | `mcp` | MCP サーバー（標準入出力。[13章](13_MCP.md)） |
 | `help [コマンド]` | 説明 |
-| `version` | バージョン（`0.2.0`） |
+| `version` | バージョン（`0.3.0`） |
 
 ## 終了コード
 

@@ -1,6 +1,6 @@
 # マニュアル
 
-PC-G850 シリーズ エミュレータ（PokeComG850）v0.2.0 の取扱説明書です。[README（概要）](../../README.md) · [English](../manual_en/README.md)
+PC-G850 シリーズ エミュレータ（PokeComG850）v0.3.0 の取扱説明書です。[README（概要）](../../README.md) · [English](../manual_en/README.md)
 
 同じ内容を、画像付きの HTML でも用意しています（`app\manual\index.html`、英語は `index_en.html`）。エミュレータのツールバーの「使い方」で開きます。
 
