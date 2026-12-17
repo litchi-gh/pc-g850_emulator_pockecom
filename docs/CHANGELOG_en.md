@@ -17,6 +17,7 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
 
 ### Fixed
 
+- When the saved RAM file (`internal-32KB.ram`) had the wrong size or could not be read, its ROM could not be opened at any start. The file is now kept under another name (`.bad-` and the date) and the machine starts with a cleared RAM (or goes on from the autosaved state, if there is one).
 - With English shown, the controller presets that come with the emulator were still named in Japanese. They are now named in the language shown, "Number keys 2/4/6/8" and "Cursor keys". A preset you have made with that name keeps it.
 - The main window pictures of the manual and the README showed `PRINT 1+2` and the answer `3.` faint (they were drawn with the darkness averaged from the middle of the typing).
 - The manual and the README now say that the emulator does not start while Windows 11's Smart App Control is on (it is not signed), and how to turn it off ([Chapter 1](manual_en/01_WINDOWS.md#when-smart-app-control-is-on)).
