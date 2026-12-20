@@ -36,7 +36,7 @@ With it off, Windows no longer stops apps it does not know. Virus protection (Mi
 
 Start "PC-G850 Emulator" from the Start menu (installed), `PC-G850.exe` (the zip) or `app\PC-G850.exe` (built from the source). No ROM comes with it, so first put one in the data folder's `rom` as [Chapter 2](02_ROM.md) tells.
 
-The title bar shows the case's model name and the version, as in "PC-G850V Emulator v0.3.0 | PokeComG850".
+The title bar shows the case's model name and the version, as in "PC-G850V Emulator v0.3.1 | PokeComG850".
 
 Only one emulator runs for a data folder. Started again while it runs, it says "The PC-G850 emulator is already running." and the second one does not start (two would save their RAM and state over each other).
 
@@ -85,7 +85,7 @@ Do as fits the way it was installed. ROMs, settings, RAM and state stay whicheve
 - With the command line's ROM in `%LocalAppData%\PockeComG850\rom`, nothing needs moving at an update ([Chapter 11](11_CLI.md#finding-the-rom)).
 - If the PATH or an AI tool's settings name the old folder's `pokecom-g850.exe`, change them to the new folder.
 
-To see that it worked, look at the title bar ("PC-G850V Emulator v0.3.0 | PokeComG850" or the like) or at what `pokecom-g850 version` prints.
+To see that it worked, look at the title bar ("PC-G850V Emulator v0.3.1 | PokeComG850" or the like) or at what `pokecom-g850 version` prints.
 
 ## Building from the source
 

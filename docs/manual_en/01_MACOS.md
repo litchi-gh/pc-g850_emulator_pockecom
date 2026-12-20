@@ -67,7 +67,7 @@ pokecom-g850 roms
 
 | Command | What it does | When it is right |
 |---|---|---|
-| `pokecom-g850 version` | Shows the version | `0.3.0` or the like |
+| `pokecom-g850 version` | Shows the version | `0.3.1` or the like |
 | `pokecom-g850 roms` | Lists the ROMs found | Your ROM is listed |
 
 ### Updating

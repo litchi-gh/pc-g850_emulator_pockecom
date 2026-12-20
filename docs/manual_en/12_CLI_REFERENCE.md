@@ -436,7 +436,7 @@ Saves a range of memory to a file: the bytes as they are, or Intel HEX (with `--
 | `script <file>` | Runs commands, one to a line, in order on the same machine (`-` is standard input; [Chapter 11](11_CLI.md#running-several-script)) |
 | `mcp` | An MCP server (on standard input and output; [Chapter 13](13_MCP.md)) |
 | `help [command]` | Help |
-| `version` | The version (`0.3.0`) |
+| `version` | The version (`0.3.1`) |
 
 ## Exit codes
 
