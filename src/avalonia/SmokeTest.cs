@@ -361,6 +361,31 @@ internal static class SmokeTest
                 Check("LCD: real-like afterimage greys and rise",grey is >=45 and <=80 && rising is >=80 and <=180 && on==255,$"grey {grey}, after 86 ms {rising}, on {on}");
             }
 
+            // The Display window's choices: what is picked is what is set, whichever was picked before. A radio button says it is
+            // picked before the other of its group is let go, and the contrast is left alone here, as moving it set the LCD again.
+            // 「画面設定」の選択肢：前に何を選んでいても、選んだものになる。ラジオボタンは、同じ組のほかの選択が外れる前に選ばれたと
+            // 知らせる。コントラストを動かすと液晶の表示も入れ直されるので、ここでは動かさない。
+            {
+                var before=form.TestCurrentSettings;
+                var display=(DisplayWindow)form.TestWindow("display");await Task.Delay(300);
+                try {
+                    var wrong=new List<string>();
+                    foreach(bool real in (bool[])[false,true,false,true,false]){display.TestLcd(real);if(form.TestSurface.RealLcd!=real || form.TestCurrentSettings.LcdDotLines!=real)wrong.Add(real?"Real":"Standard");}
+                    Check("Display: Standard and Real are what is picked",wrong.Count==0,string.Join(", ",wrong));
+                    wrong.Clear();
+                    foreach(int choice in (int[])[0,2,1,0,1,2,0]) {
+                        display.TestAfterimage(choice);var now=form.TestCurrentSettings;
+                        if(now.LcdAfterimage!=(choice>0) || choice>0 && now.LcdAfterimageReal!=(choice==2))wrong.Add(choice.ToString());
+                    }
+                    Check("Display: the afterimage is what is picked",wrong.Count==0,string.Join(", ",wrong));
+                    var views=new List<WindowView>();WindowView[] asked=[WindowView.Screen,WindowView.Body,WindowView.Normal,WindowView.Body,WindowView.Normal];
+                    display.ViewChanged=views.Add;
+                    foreach(var view in asked)display.TestView(view);
+                    Check("Display: the window's view is what is picked",views.SequenceEqual(asked),string.Join(", ",views));
+                }
+                finally {display.TestLcd(before.LcdDotLines);display.TestAfterimage(!before.LcdAfterimage?0:before.LcdAfterimageReal?2:1);display.Close();}
+            }
+
             // Give the machine-code area back.
             form.TestTap("CLS");form.TestSettle(0.3);
             form.ReserveMachineCode(0);form.TestSettle(3);

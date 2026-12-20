@@ -184,13 +184,21 @@ internal sealed class DisplayWindow : AppWindow
                 Ui.Note(L.T("ドットと表示シンボルの濃さが一緒に変わります（実機のつまみと同じ）。","The dots and legends darken together, as with the real dial."),440))),
             Ui.CardOf(L.T("ウィンドウの表示","Window"),Ui.Stack([..views,Ui.Note(L.T("本体のキーのない所をダブルクリックしても切り替わります。右クリックでメニュー。","A double-click on the case off the keys switches too. Right-click for the menu."),440)]))}};
         Fill(body,Ui.Footer(null,Ui.Button(L.T("閉じる","Close"),Close)));
-        void Lcd(){value.Text=((int)contrast.Value).ToString();if(!syncing)LcdChanged?.Invoke(real.IsChecked==true,(int)contrast.Value);}
-        packed.IsCheckedChanged+=(_,_)=>{if(packed.IsChecked==true)Lcd();};real.IsCheckedChanged+=(_,_)=>{if(real.IsChecked==true)Lcd();};
-        contrast.ValueChanged+=(_,_)=>Lcd();
+        // Each choice says what it is: when one is picked, the other of the group is still checked.
+        // どちらを選んだかは、選ばれた本人が伝える（選ばれたと知らせる時点では、同じ組のほかの選択はまだ外れていない）。
+        void Lcd(bool dots){value.Text=((int)contrast.Value).ToString();if(!syncing)LcdChanged?.Invoke(dots,(int)contrast.Value);}
+        packed.IsCheckedChanged+=(_,_)=>{if(packed.IsChecked==true)Lcd(false);};real.IsCheckedChanged+=(_,_)=>{if(real.IsChecked==true)Lcd(true);};
+        contrast.ValueChanged+=(_,_)=>Lcd(real.IsChecked==true);
         foreach(var b in (RadioButton[])[noAfterimage,smoothAfterimage,realAfterimage])
             b.IsCheckedChanged+=(_,_)=>{if(!syncing && b.IsChecked==true)AfterimageChanged?.Invoke(b!=noAfterimage,b==realAfterimage);};
         for(int i=0;i<views.Length;i++){var v=(WindowView)i;var b=views[i];b.IsCheckedChanged+=(_,_)=>{if(!syncing && b.IsChecked==true)ViewChanged?.Invoke(v);};}
     }
+    /// <summary>試験用：液晶の表示だけを選ぶ（押したときと同じに知らせる。コントラストは動かさない）。</summary>
+    internal void TestLcd(bool realLcd)=>(realLcd?real:packed).IsChecked=true;
+    /// <summary>試験用：残像を選ぶ（0 なし、1 見やすい、2 実機に近い）。</summary>
+    internal void TestAfterimage(int choice)=>((RadioButton[])[noAfterimage,smoothAfterimage,realAfterimage])[choice].IsChecked=true;
+    /// <summary>試験用：ウィンドウの表示を選ぶ。</summary>
+    internal void TestView(WindowView view)=>views[(int)view].IsChecked=true;
     /// <summary>表示を今の値に合わせる（メインウィンドウ側で変わったとき）。変更は知らせない。</summary>
     internal void Sync(bool realLcd,int lcdContrast,WindowView view,bool lcdAfterimage,bool realLike) {
         syncing=true;

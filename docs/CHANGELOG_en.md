@@ -2,6 +2,12 @@
 
 The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japanese version is [CHANGELOG.md](CHANGELOG.md).
 
+## Next version (not released yet)
+
+### Fixed
+
+- The LCD in the Display window could not be set back from "Real" to "Standard". The choice moved to "Standard", but the LCD stayed as "Real", and was saved so.
+
 ## 0.3.0 (2026-12-17)
 
 ### Added
