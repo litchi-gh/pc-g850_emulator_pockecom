@@ -70,6 +70,8 @@ internal sealed class PocketView : Panel
     }
     internal void SetLcd(bool real,int value){realLcd=real;contrast=Math.Clamp(value,0,100);Redraw();}
     internal void SetAfterimage(bool on,bool real=false)=>motion.SetAfterimage(on,real);
+    /// <summary>試験用：いま描いているドットの濃さ（0〜255）。</summary>
+    internal byte[] TestShade=>motion.Shade;
     internal void SetScreenOnly(bool value){if(screenOnly==value)return;screenOnly=value;Redraw();}
     /// <summary>全部を描き直す。</summary>
     internal void Redraw(){InvalidateArrange();caseLayer.InvalidateVisual();symbolLayer.InvalidateVisual();dotLayer.InvalidateVisual();}

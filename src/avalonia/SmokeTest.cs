@@ -379,6 +379,21 @@ internal static class SmokeTest
                 motion.Settle(5,none,full);int on=motion.Shade[0];
                 Check("LCD: real-like afterimage greys and rise",grey is >=45 and <=80 && rising is >=80 and <=180 && on==255,$"grey {grey}, after 86 ms {rising}, on {on}");
             }
+            // A grey made by blinking stays when paused, when the settings are applied while paused, and when resumed: the
+            // LCD is read again only after the machine has run (MainWindow.Draw); read with nothing run, its dots are solid.
+            // 点滅で出した灰色は、一時停止、一時停止中の設定の適用、再開のあとも同じ（液晶は本体が動いたあとだけ読み直す。何も動かさずに読むと、ドットは黒か白になる）。
+            {
+                form.TestTap("CLS");
+                core.Basic.Load(core,"10 GCURSOR(0,7):GPRINT \"FFFFFFFFFFFFFFFF\"\n20 GCURSOR(0,7):GPRINT \"0000000000000000\"\n30 GOTO 10\n");
+                form.TestPaste("RUN\n");form.TestRun(0.3);
+                int Band(){var s=form.TestSurface.TestShade;int sum=0;for(int y=0;y<8;y++)for(int x=0;x<8;x++)sum+=s[y*LcdSize.W+x];return sum/64;}
+                int running=Band();
+                form.TestPause();int paused=Band();
+                form.TestSettings(s=>s);int applied=Band();
+                form.TestPause();int resumed=Band();
+                form.TestTap("ON/BRK");form.TestSettle(0.5);
+                Check("LCD: a blinking grey stays when paused, applied and resumed",running is >10 and <245 && paused==running && applied==running && resumed==running,$"running {running}, paused {paused}, applied {applied}, resumed {resumed}");
+            }
 
             // The Display window's choices: what is picked is what is set, whichever was picked before. A radio button says it is
             // picked before the other of its group is let go, and the contrast is left alone here, as moving it set the LCD again.

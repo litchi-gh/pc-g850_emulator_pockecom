@@ -28,6 +28,7 @@ internal sealed partial class MainWindow
     internal void TestModel(string model)=>SetAppearance(model);
     internal void TestAfterimage(bool on,bool real=false)=>surface.SetAfterimage(on,real);
     internal void TestResetPin()=>ResetPin();
+    internal void TestPause()=>TogglePause();
     internal string TestExport(string path)=>WriteProgram(path,TestCore.Basic.List(TestCore));
     /// <summary>試験用：設定を変えて適用する（「設定」の窓の適用と同じ。試験では保存しない）。</summary>
     internal void TestSettings(Func<HardwareSettings,HardwareSettings> edit){ReleaseKeys();ApplySettings(edit(settings));}
