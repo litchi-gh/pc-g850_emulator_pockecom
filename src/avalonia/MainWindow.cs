@@ -47,6 +47,8 @@ internal sealed partial class MainWindow : Window
     HardwareSettings settings=new();
     bool paused,lastOff,saveOwed,fault;
     double previous,lastSaved,frameAt;
+    /// <summary>LCD を最後に読んだ本体と、そのときのサイクル数（Draw）。</summary>
+    Core? drawnCore;ulong drawnCycles;
     int speedIndex=1;
     static readonly string[] Speeds=["0.5x","1x","2x","4x"];
     static readonly double[] Rates=[0.5,1,2,4];
@@ -79,7 +81,7 @@ internal sealed partial class MainWindow : Window
         string? job=Program.Job;
         testing=job is not null;
         input=new(()=>core,()=>paused,surface.SetPressed);
-        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,()=>Draw(),AskLoader,AskLoaderText);
+        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,Draw,AskLoader,AskLoaderText);
         string? problem=null,kept=null,padProblem=null,padKept=null;
         if(!testing) {
             AppFolders.Prepare(root);
@@ -160,7 +162,7 @@ internal sealed partial class MainWindow : Window
             if(startAfterClose is string program)try{var start=new ProcessStartInfo(program){UseShellExecute=false};foreach(var a in Program.Args)start.ArgumentList.Add(a);start.Environment[Program.Restarted]="1";Process.Start(start);}catch(Exception){}
         };
         // The machine runs between frames too, for the keys and the sound.
-        timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw(!paused);};
+        timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw();};
         Opened+=async (_,_)=>{
             surface.Focus();
             string? rom=job is not null?args[1]:args.FirstOrDefault(a=>!a.StartsWith('-'));
@@ -249,7 +251,7 @@ internal sealed partial class MainWindow : Window
     /// <summary>メッセージをステータスバーに5秒間出す。</summary>
     void Notify(string text){notice=text;noticeUntil=clock.Elapsed.TotalSeconds+5;statusKey=default;ShowStatus();}
     void SetSpeed(int index){speedIndex=index;audio.Flush();statusKey=default;ShowStatus();}
-    void TogglePause(){paused=!paused;ShowPause();ReleaseKeys();audio.Flush();Draw(!paused);}
+    void TogglePause(){paused=!paused;ShowPause();ReleaseKeys();audio.Flush();Draw();}
     /// <summary>キーを離す。keepQueue なら PC のキーの記録だけを消し、待ち行列（貼り付けの残り）は続ける。</summary>
     void ReleaseKeys(bool keepQueue=false) {
         if(keepQueue){input.UnholdAll();downKeys.Clear();charRepeats=false;return;}
@@ -513,7 +515,7 @@ internal sealed partial class MainWindow : Window
         }
         return string.Join("\n\n",said);
     }
-    void NextFrame()=>RequestAnimationFrame(_=>{if(!IsVisible)return;Advance();Draw(!paused);NextFrame();});
+    void NextFrame()=>RequestAnimationFrame(_=>{if(!IsVisible)return;Advance();Draw();NextFrame();});
     /// <summary>経過時間の分だけ本体を進め、音声と自動保存を行う。</summary>
     void Advance() {
         double now=clock.Elapsed.TotalSeconds,elapsed=Math.Clamp(now-previous,0,0.1);previous=now;
@@ -573,12 +575,13 @@ internal sealed partial class MainWindow : Window
         var w=ShowWindow("machine-code",()=>new MachineCodeWindow(RamLayout.Read(core),a.Size,MachineCodeArea.Largest(a.Size,free)));
         w.Apply=async size=>{try{Notify(ReserveMachineCode(size));return true;}catch(Exception ex){await Ask.Message(w,ex.Message,ProgramLoader.MachineCodeTitle);return false;}};
     }
-    // Paused, the LCD is not read again: with nothing run since, a grey made by blinking would read as solid.
+    // The LCD is read again only when the machine has run since (paused, or Apply in Settings): with nothing
+    // run, a grey made by blinking would read as solid.
+    // LCD は、前に読んでから本体が進んだときだけ読み直す（一時停止中や設定の適用では読まない。何も動いていないと、点滅の灰色が点か消になる）。
     /// <summary>LCD とステータスバーを、変わっていれば描き直す。</summary>
-    /// <param name="lcd">LCD を読み直すか（一時停止中のコマでは読まない。何も動いていないので、点滅の灰色が点か消になってしまう）</param>
-    void Draw(bool lcd=true) {
+    void Draw() {
         frameAt=clock.Elapsed.TotalSeconds;
-        if(core is not null && lcd){core.Refresh();surface.UpdateLcd();}
+        if(core is not null && (core!=drawnCore || core.Cycles!=drawnCycles)){drawnCore=core;drawnCycles=core.Cycles;core.Refresh();surface.UpdateLcd();}
         ShowStatus();
     }
     readonly record struct StatusKey(Core? Core,bool Off,int Speed,bool Paused,string? Audio,bool Muted,Exception? Saving,string? Notice,string? Pad,int MachineCode,bool Sio);

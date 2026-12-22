@@ -58,6 +58,14 @@ internal static class SmokeTest
                 core.Basic.Load(core,listed);
                 Check("BASIC: written back as loaded, and the same in RAM again",listed==basic && core.Dump(0,0x8000).AsSpan().SequenceEqual(ram),listed.Replace("\r\n"," / "));
             }
+            // ---- Text that reads both as UTF-8 and as Shift_JIS: the machine's characters, and told ----
+            // UTF-8 としても Shift_JIS としても読めるテキスト：本体の文字になるほうで読み、決めかねたことを知らせる。
+            {
+                string cafe=TextSource.Decode([0x63,0x61,0x66,0xc3,0xa9],out bool g1),kana=TextSource.Decode([0xc3,0xb7],out bool g2),plain=TextSource.Decode("PRINT 1"u8.ToArray(),out bool g3);
+                Check("Text: UTF-8 \"café\" is read as Shift_JIS, and told",cafe=="cafﾃｩ" && g1,cafe);
+                Check("Text: Shift_JIS \"ﾃｷ\" (also UTF-8 \"÷\") is read as Shift_JIS, and told",kana=="ﾃｷ" && g2,kana);
+                Check("Text: ASCII is not a guess",plain=="PRINT 1" && !g3);
+            }
 
             // ---- machine code: a message, then the code that prints it (entry 0105h) ----
             // 機械語：文字列のあとに、それを出すコード（入口 0105h）。このテストのために書いたもの。

@@ -14,7 +14,7 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
 - With the Settings window open, a mute from the status bar, or "Always on top" from the right-click menu, was undone by "Apply". So was Load program's "Run after loading". A mute, "Always on top", "Run after loading" or another ROM now closes the Settings window.
 - A Shift_JIS file with half-width kana could fail to load with "not on the machine" (bytes such as those of `ﾃｷ` also read as UTF-8). Load program, the command line and files sent on the 11-pin SIO all take the reading that gives the machine's characters. A file that gives them either way (UTF-8 `é` is the same bytes as Shift_JIS `ﾃｩ`) is read as Shift_JIS, and you are told so.
 - A broken controller settings file (`state/controller.json`) went back to the default preset without a word. The broken file is now kept under another name (`.bad-date`) and you are told at start.
-- Pausing turned a grey made by blinking into black or white.
+- Pausing, applying Settings while paused, and resuming turned a grey made by blinking into black or white.
 - The afterimage (real-like, and smooth with motion) ran on the wall clock whatever the speed. It now runs on the machine's time: at 2x or 4x the afterimage and the motion keep pace with the program, and pausing stops it.
 - On Linux, no permission to read a controller showed as "No controller found". The Controller window now says to add the user to the input group.
 - Loading a C source with `#include` files could stop with "Not enough free memory" partway, although there was room for the whole.
