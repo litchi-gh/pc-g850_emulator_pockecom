@@ -390,8 +390,10 @@ internal sealed class SioWindow : AppWindow
             sending=null;guide.Text="";
             // As text, the file is read as UTF-8 or Shift_JIS (TextSource.Decode) and handed on as UTF-8, as the text box is.
             // テキストとして送るときは、ファイルを UTF-8 か Shift_JIS として読み、テキスト欄と同じ UTF-8 にして渡す。
-            var bytes=File.ReadAllBytes(path);bool text=asText.IsChecked==true;
-            Send(text?System.Text.Encoding.UTF8.GetBytes(TextSource.Decode(bytes)):bytes,text);return;
+            var bytes=File.ReadAllBytes(path);bool text=asText.IsChecked==true,guessed=false;
+            Send(text?System.Text.Encoding.UTF8.GetBytes(TextSource.Decode(bytes,out guessed)):bytes,text);
+            if(guessed)guide.Text=TextSource.GuessNote(path);
+            return;
         }
         var core=read()??throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
         if(!IntelHex.TryParseAddress(binAddress.Text??"",out int at))

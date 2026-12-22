@@ -42,26 +42,6 @@ internal static class FileDialogs
             } finally {Marshal.ReleaseComObject(result);}
         } finally {Marshal.ReleaseComObject(dialog);}
     }
-    // Everything but showing the window, for the tests: the calls go through the
-    // interfaces in their vtable order, and the check box reads back as it was set.
-    /// <summary>テスト用：ウィンドウを出す前までを行い、チェックボックスの状態を読み返す。</summary>
-    internal static bool TestPrepare(string folder,bool check) {
-        var dialog=(IFileDialog)new FileOpenDialogClass();
-        try {
-            dialog.SetOptions(FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|FOS_FILEMUSTEXIST|FOS_NOCHANGEDIR);
-            dialog.SetFileTypes(2,[new FilterSpec{Name="BASIC",Spec="*.bas"},new FilterSpec{Name="All",Spec="*.*"}]);dialog.SetFileTypeIndex(1);
-            var iid=typeof(IShellItem).GUID;
-            if(SHCreateItemFromParsingName(folder,IntPtr.Zero,ref iid,out var item)!=0)throw new IOException("No shell item for "+folder);
-            item.GetDisplayName(SIGDN_FILESYSPATH,out var name);
-            try {if(!string.Equals(Marshal.PtrToStringUni(name),Path.GetFullPath(folder).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))throw new IOException("The shell item names another folder");}
-            finally {Marshal.FreeCoTaskMem(name);}
-            dialog.SetFolder(item);Marshal.ReleaseComObject(item);
-            var custom=(IFileDialogCustomize)dialog;
-            custom.AddCheckButton(CheckId,"check",check);
-            custom.GetCheckButtonState(CheckId,out bool back);
-            return back;
-        } finally {Marshal.ReleaseComObject(dialog);}
-    }
     const uint CheckId=1;
     const uint FOS_NOCHANGEDIR=0x8,FOS_FORCEFILESYSTEM=0x40,FOS_PATHMUSTEXIST=0x800,FOS_FILEMUSTEXIST=0x1000;
     const uint SIGDN_FILESYSPATH=0x80058000;

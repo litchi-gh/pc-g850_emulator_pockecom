@@ -55,6 +55,8 @@ If you cleared the memory by mistake, loading `state\before-reset-<date and time
 | `state\settings.json` | The settings, the case (for each ROM), the window's view, the ROM last opened, the check box and folder of Load program, the check for new versions (when it was last made, and the version skipped) |
 | `state\controller.json` | The controller mapping |
 
+When `controller.json` cannot be read, the emulator starts with the default preset and says so. The file that could not be read is kept as `controller.json.bad-<date and time>`.
+
 ---
 
 [← 9. Debug](09_DEBUGGER.md) ｜ [Contents](README.md) ｜ [11. The command line (pokecom-g850) →](11_CLI.md)

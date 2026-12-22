@@ -325,6 +325,7 @@ internal sealed class PadWindow : AppWindow
     void ShowDevice() {
         var picked=GamePad.Pick(devices,config.Device);bool numbered=picked?.Kind==PadKind.DirectInput;
         string text=picked is not null?L.T($"接続中: {picked.Name}",$"Connected: {picked.Name}")
+            :devices.Count==0 && GamePad.Denied?L.T("コントローラー（/dev/input/js*）を読む権限がありません。利用者を input グループに入れて（sudo usermod -aG input $USER）、ログインし直してください。","No permission to read the controller (/dev/input/js*). Add the user to the input group (sudo usermod -aG input $USER) and log in again.")
             :devices.Count==0?L.T("コントローラーが見つかりません。つなぐと自動で見つけます。絵と一覧は Xbox 系の並びです。","No controller found; one plugged in is found by itself. The picture and list show the Xbox layout.")
             :L.T("選んだコントローラーはつながっていません。絵と一覧は Xbox 系の並びです。","The chosen controller is not connected. The picture and list show the Xbox layout.");
         if(numbered)text+=L.T("　番号の位置が実物と違うときは「ボタンの位置合わせ」で合わせられます。","  If the numbers sit elsewhere on the pad, match them with Match button places.");

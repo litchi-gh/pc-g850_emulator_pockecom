@@ -45,7 +45,7 @@ internal sealed partial class MainWindow : Window
     /// <summary>試験用（--shot・--smoke-test・--manual-shots）。試験が本体を動かし（タイマーで動かさない）、設定と自動保存を書かない。</summary>
     readonly bool testing;
     HardwareSettings settings=new();
-    bool paused,settling,lastOff,saveOwed,fault;
+    bool paused,lastOff,saveOwed,fault;
     double previous,lastSaved,frameAt;
     int speedIndex=1;
     static readonly string[] Speeds=["0.5x","1x","2x","4x"];
@@ -76,15 +76,15 @@ internal sealed partial class MainWindow : Window
         // --shot ROM out.png [steps...], --smoke-test ROM folder, --manual-shots ROM folder [ja|en] [Light|Dark]: as the
         // Windows program's (Shot.cs, SmokeTest.cs, ManualShots.cs).
         // --shot・--smoke-test・--manual-shots は Windows 版と同じ使い方（このフォルダの Shot.cs・SmokeTest.cs・ManualShots.cs）。
-        string? job=args.Length>2 && args[0] is "--shot" or "--smoke-test" or "--manual-shots"?args[0]:null;
+        string? job=Program.Job;
         testing=job is not null;
         input=new(()=>core,()=>paused,surface.SetPressed);
-        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,Draw,AskLoader,AskLoaderText);
-        string? problem=null,kept=null;
+        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,()=>Draw(),AskLoader,AskLoaderText);
+        string? problem=null,kept=null,padProblem=null,padKept=null;
         if(!testing) {
             AppFolders.Prepare(root);
             settings=HardwareSettings.LoadOrReset(Path.Combine(root,"state","settings.json"),out problem,out kept);
-            padConfig=PadConfig.Load(PadConfigPath);
+            padConfig=PadConfig.Load(PadConfigPath,out padProblem,out padKept);
         }
         L.Set(job=="--manual-shots" && args.Length>3?args[3]:job is not null?"ja":settings.Language.Length>0?settings.Language:L.Default);
         padConfig.NameBuiltins();
@@ -160,13 +160,16 @@ internal sealed partial class MainWindow : Window
             if(startAfterClose is string program)try{var start=new ProcessStartInfo(program){UseShellExecute=false};foreach(var a in Program.Args)start.ArgumentList.Add(a);start.Environment[Program.Restarted]="1";Process.Start(start);}catch(Exception){}
         };
         // The machine runs between frames too, for the keys and the sound.
-        timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw();};
+        timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw(!paused);};
         Opened+=async (_,_)=>{
             surface.Focus();
             string? rom=job is not null?args[1]:args.FirstOrDefault(a=>!a.StartsWith('-'));
             string? splitProblem=null;
             if(rom is null)await Try(()=>{rom=StartRom(root,settings,out splitProblem);return Task.CompletedTask;});
             if(problem is not null)await Ask.Message(this,HardwareSettings.StartNote(problem,kept,settings.Unread));
+            if(padProblem is not null)await Ask.Message(this,L.T("コントローラーの設定（state/controller.json）を読めなかったため、既定のプリセットで起動します。\n","The controller settings (state/controller.json) could not be read, so the emulator starts with the preset defaults.\n")+padProblem+"\n\n"
+                +(padKept is not null?L.T("元のファイルは別名で残しました: ","The file was kept under another name: ")+padKept
+                    :L.T("元のファイルを別名にできなかったため、上書きしないよう、コントローラーの設定は保存しません。","The file could not be renamed, so the controller settings are not saved, not to write over it.")));
             if(rom is not null)await Try(()=>{SwitchRom(rom,!testing);return Task.CompletedTask;});else Notify(L.T($"ROM を {Path.Combine(root,"rom")} に置くか、「ROMを開く」で選んでください。",$"Put a ROM in {Path.Combine(root,"rom")}, or choose one with Open ROM."));
             if(splitProblem is not null)Notify(L.T("分割された ROM をつなげません: ","Cannot join the split ROM: ")+splitProblem);
             Topmost=settings.TopMost && !testing;
@@ -246,7 +249,7 @@ internal sealed partial class MainWindow : Window
     /// <summary>メッセージをステータスバーに5秒間出す。</summary>
     void Notify(string text){notice=text;noticeUntil=clock.Elapsed.TotalSeconds+5;statusKey=default;ShowStatus();}
     void SetSpeed(int index){speedIndex=index;audio.Flush();statusKey=default;ShowStatus();}
-    void TogglePause(){paused=!paused;ShowPause();ReleaseKeys();audio.Flush();Draw();}
+    void TogglePause(){paused=!paused;ShowPause();ReleaseKeys();audio.Flush();Draw(!paused);}
     /// <summary>キーを離す。keepQueue なら PC のキーの記録だけを消し、待ち行列（貼り付けの残り）は続ける。</summary>
     void ReleaseKeys(bool keepQueue=false) {
         if(keepQueue){input.UnholdAll();downKeys.Clear();charRepeats=false;return;}
@@ -330,8 +333,9 @@ internal sealed partial class MainWindow : Window
         w.Apply=async edit=>{try{ReleaseKeys();ApplySettings(edit(settings));return true;}catch(Exception ex){await Ask.Message(w,ex.Message);return false;}};
     }
     // The settings window holds a copy of the settings and of the ROM's looks; "Apply" writes the whole copy back.
-    // A setting changed elsewhere (mute, always on top) or another ROM closes it, so a stale copy is never applied.
-    // 設定ウィンドウは開いたときの設定と外観の写しを持ち、「適用」で全部を書き戻す。ほかの所で設定を変えたときや ROM を変えたときは閉じる（古い写しを適用しない）。
+    // A setting changed elsewhere (mute, always on top, "Run after loading" in Load program) or another ROM closes it, so a
+    // stale copy is never applied.
+    // 設定ウィンドウは開いたときの設定と外観の写しを持ち、「適用」で全部を書き戻す。ほかの所で設定を変えたとき（消音、手前表示、プログラム読込の「読み込んだら実行する」）や ROM を変えたときは閉じる（古い写しを適用しない）。
     void CloseSettings(){if(windows.TryGetValue("settings",out var w))w.Close();}
     void ShowDisplay() {
         var w=ShowWindow("display",()=>new DisplayWindow());
@@ -509,7 +513,7 @@ internal sealed partial class MainWindow : Window
         }
         return string.Join("\n\n",said);
     }
-    void NextFrame()=>RequestAnimationFrame(_=>{if(!IsVisible)return;Advance();Draw();NextFrame();});
+    void NextFrame()=>RequestAnimationFrame(_=>{if(!IsVisible)return;Advance();Draw(!paused);NextFrame();});
     /// <summary>経過時間の分だけ本体を進め、音声と自動保存を行う。</summary>
     void Advance() {
         double now=clock.Elapsed.TotalSeconds,elapsed=Math.Clamp(now-previous,0,0.1);previous=now;
@@ -569,10 +573,12 @@ internal sealed partial class MainWindow : Window
         var w=ShowWindow("machine-code",()=>new MachineCodeWindow(RamLayout.Read(core),a.Size,MachineCodeArea.Largest(a.Size,free)));
         w.Apply=async size=>{try{Notify(ReserveMachineCode(size));return true;}catch(Exception ex){await Ask.Message(w,ex.Message,ProgramLoader.MachineCodeTitle);return false;}};
     }
+    // Paused, the LCD is not read again: with nothing run since, a grey made by blinking would read as solid.
     /// <summary>LCD とステータスバーを、変わっていれば描き直す。</summary>
-    void Draw() {
+    /// <param name="lcd">LCD を読み直すか（一時停止中のコマでは読まない。何も動いていないので、点滅の灰色が点か消になってしまう）</param>
+    void Draw(bool lcd=true) {
         frameAt=clock.Elapsed.TotalSeconds;
-        if(core is not null){core.Refresh();settling=surface.UpdateLcd();}
+        if(core is not null && lcd){core.Refresh();surface.UpdateLcd();}
         ShowStatus();
     }
     readonly record struct StatusKey(Core? Core,bool Off,int Speed,bool Paused,string? Audio,bool Muted,Exception? Saving,string? Notice,string? Pad,int MachineCode,bool Sio);

@@ -18,7 +18,8 @@ internal static partial class GamePad
     [DllImport("libc",SetLastError=true)] static extern int close(int fd);
     [DllImport("libc",SetLastError=true)] static extern nint read(int fd,byte[] buffer,nint count);
     [DllImport("libc",SetLastError=true)] static extern int ioctl(int fd,nuint request,byte[] data);
-    const int NonBlocking=0x800;
+    // O_NONBLOCK | O_CLOEXEC (a restarted program must not inherit the pad).
+    const int NonBlocking=0x800|0x80000;
     const nuint AxisCount=0x80016a11,ButtonCount=0x80016a12,Name=0x80806a13,AxisMap=0x80406a32,ButtonMap=0x84006a34;
     // Linux's own codes (linux/input-event-codes.h).
     const int South=0x130,HatX=0x10,HatY=0x11;
@@ -30,13 +31,18 @@ internal static partial class GamePad
         internal int[] ButtonCodes=[],AxisCodes=[];
         internal int Vendor;
     }
-    static readonly Dictionary<string,OpenPad> pads=[];
+    // Kept by the js number: the open file is of that path, whatever pad the scan called it.
+    // 開いたファイルは js の番号のパスのものなので、番号で持つ（16 個まで）。
+    static readonly Dictionary<int,OpenPad> pads=[];
+    /// <summary>前に探したとき、js があったのに読む権限がなかったか（input グループに入っていない）。</summary>
+    internal static volatile bool Denied;
     static readonly object gate=new();
     static string Path(int index)=>$"/dev/input/js{index}";
     static string Sys(int index,string name) {try{return File.ReadAllText($"/sys/class/input/js{index}/device/{name}").Trim();}catch(Exception){return "";}}
     static OpenPad? Open(int index) {
         int fd=open(Path(index),NonBlocking);
-        if(fd<0)return null;
+        const int EACCES=13;
+        if(fd<0){if(Marshal.GetLastPInvokeError()==EACCES)Denied=true;return null;}
         var one=new byte[1];
         if(ioctl(fd,AxisCount,one)<0){close(fd);return null;}
         int axes=one[0];ioctl(fd,ButtonCount,one);int buttons=one[0];
@@ -55,6 +61,7 @@ internal static partial class GamePad
     static List<PadDevice> ScanLinux() {
         var list=new List<PadDevice>();
         if(!OperatingSystem.IsLinux())return list;
+        Denied=false;
         try {
             for(int index=0;index<16;index++) {
                 if(!File.Exists(Path(index)))continue;
@@ -84,7 +91,7 @@ internal static partial class GamePad
         pressed.Clear();axes?.Clear();
         if(!OperatingSystem.IsLinux())return false;
         lock(gate) {
-            if(!pads.TryGetValue(device.Id,out var pad)){pad=Open(device.Index);if(pad is null)return false;pads[device.Id]=pad;}
+            if(!pads.TryGetValue(device.Index,out var pad)){pad=Open(device.Index);if(pad is null)return false;pads[device.Index]=pad;}
             // js_event: time (4), value (2), type (1), number (1); the first reads give every control's state.
             var buffer=new byte[8*64];
             while(true) {
@@ -92,7 +99,7 @@ internal static partial class GamePad
                 if(got<0) {
                     const int EAGAIN=11;
                     if(Marshal.GetLastPInvokeError()==EAGAIN)break;
-                    close(pad.Fd);pads.Remove(device.Id);return false;
+                    close(pad.Fd);pads.Remove(device.Index);return false;
                 }
                 if(got==0)break;
                 for(int at=0;at+8<=got;at+=8) {

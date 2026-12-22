@@ -33,7 +33,7 @@ internal static class TextSource
     /// <summary>ソースの 1 行：元の行（0 から）、書いてあった行番号、本体の文字のバイト、#include の名前。</summary>
     internal sealed record Line(int Index,int? Number,byte[] Bytes,string? Include);
     /// <summary>ソースのファイル：パス、RAM ディスクの名前（TEXT に入れるものは null）、行、行番号が書いてあるか。</summary>
-    internal sealed record Source(string Path,byte[]? Name,List<Line> Lines,bool Numbered);
+    internal sealed record Source(string Path,byte[]? Name,List<Line> Lines,bool Numbered){internal bool Guessed {get;init;}}
 
     // The one table between the PC's characters and the machine's codes (BasicImage, SioText use it too).
     // PC の文字と本体の文字コードの対応はここだけ（BasicImage・SioText も使う）。
@@ -44,15 +44,26 @@ internal static class TextSource
     /// <summary>本体の文字コードを PC の文字にする（ASCII と半角カナ。ほかは null）。</summary>
     internal static char? MachineChar(byte b)=>b switch{>=0x20 and <=0x7e=>(char)b,>=0xa1 and <=0xdf=>(char)('｡'+b-0xa1),_=>null};
     static bool OnMachine(string text)=>text.All(c=>c is '\r' or '\n' or '\x1a' || MachineByte(c) is not null);
+    // The same bytes may be both: Shift_JIS "ﾃｷ" is UTF-8 "÷", and UTF-8 "é" is Shift_JIS "ﾃｩ". Then the reading that
+    // gives the machine's characters is taken, and the caller tells it (GuessNote), as it may be the wrong one.
+    // 同じバイトが両方に読めることがある（Shift_JIS の「ﾃｷ」は UTF-8 の「÷」、UTF-8 の「é」は Shift_JIS の「ﾃｩ」）。
+    // そのときは本体の文字になるほうを取り、違うかもしれないので呼ぶ側が知らせる（GuessNote）。
     /// <summary>ファイルを読む：UTF-8 で本体の文字だけならそれ、だめなら Shift_JIS（半角カナのあるソースが多い）。</summary>
-    internal static string Decode(byte[] bytes) {
+    /// <param name="guessed">UTF-8 としても読めた（本体にない文字になる）のに、Shift_JIS として読んだか</param>
+    internal static string Decode(byte[] bytes,out bool guessed) {
+        guessed=false;
         string? utf8=null;
         try {utf8=new UTF8Encoding(false,true).GetString(bytes).TrimStart('﻿');} catch(DecoderFallbackException) {}
         if(utf8 is not null && OnMachine(utf8))return utf8;
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         string sjis=Encoding.GetEncoding(932).GetString(bytes);
-        return utf8 is null || OnMachine(sjis)?sjis:utf8;
+        if(utf8 is null)return sjis;
+        if(!OnMachine(sjis))return utf8;
+        guessed=true;return sjis;
     }
+    /// <summary>Decode が UTF-8 としても読めるファイルを Shift_JIS として読んだことの知らせ。</summary>
+    internal static string GuessNote(string path)=>L.T($"{Path.GetFileName(path)} は UTF-8 としても読めますが、本体の文字になる Shift_JIS として読みました（UTF-8 で書いたのなら、本体にない文字があります）。",
+        $"{Path.GetFileName(path)} also reads as UTF-8, but was read as Shift_JIS, which gives the machine's characters (if it was written in UTF-8, it has characters not on the machine).");
 
     // A line number at the start: digits, then anything but a digit ("10 ORG 100H", "20START: LD A,1", "10main()").
     // 行の頭の行番号：数字のあとに数字でないもの。
@@ -61,7 +72,7 @@ internal static class TextSource
     /// <exception cref="InvalidDataException">本体にない文字、長すぎる行</exception>
     internal static Source Read(string path,byte[]? name=null) {
         if(new FileInfo(path).Length>64*1024)throw new InvalidDataException(L.T("64KB より大きいファイルは読み込めません。","A file over 64KB cannot be loaded."));
-        string text=Decode(File.ReadAllBytes(path));
+        string text=Decode(File.ReadAllBytes(path),out bool guessed);
         int eof=text.IndexOf('\x1a');if(eof>=0)text=text[..eof];
         var all=text.Replace("\r\n","\n").Replace('\r','\n').Split('\n');
         var present=all.Select((t,i)=>(t,i)).Where(l=>l.t.Length>0).ToList();
@@ -87,7 +98,7 @@ internal static class TextSource
             var inc=Regex.Match(plain,@"^\s*#\s*include\s*""([^""]*)""");
             lines.Add(new(index,numbers?[k].Number,bytes.ToArray(),inc.Success?inc.Groups[1].Value:null));
         }
-        return new(path,name,lines,numbers is not null);
+        return new(path,name,lines,numbers is not null){Guessed=guessed};
     }
     /// <summary>1 行のコメントを空白にしたものと、行の終わりでコメントが開いたままか。</summary>
     static (string Text,bool Open) StripComment(string line,bool open) {
@@ -137,6 +148,7 @@ internal static class TextSource
     internal static (Source Main,List<Source> Includes,List<string> Notes) Program(string path) {
         var main=Read(path);
         var includes=new List<Source>();var notes=new List<string>();
+        if(main.Guessed)notes.Add(GuessNote(path));
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string folder=Path.GetDirectoryName(Path.GetFullPath(path))!;
         void Walk(Source s,int depth) {
@@ -146,7 +158,7 @@ internal static class TextSource
                 string? file=Directory.Exists(folder)?Directory.EnumerateFiles(folder).FirstOrDefault(f=>Path.GetFileName(f).Equals(inc,StringComparison.OrdinalIgnoreCase)):null;
                 if(file is null){notes.Add(L.T($"#include \"{inc}\" のファイルが隣にないので、本体の RAM ディスクにあるものを使います。",$"#include \"{inc}\" is not beside it: the one on the machine's RAM disk is used."));continue;}
                 if(depth>16)throw new InvalidDataException(L.T("#include の入れ子が深すぎます。","#include is nested too deep."));
-                var inner=Read(file,name);includes.Add(inner);Walk(inner,depth+1);
+                var inner=Read(file,name);includes.Add(inner);if(inner.Guessed)notes.Add(GuessNote(file));Walk(inner,depth+1);
             }
         }
         Walk(main,0);

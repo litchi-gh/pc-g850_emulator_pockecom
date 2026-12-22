@@ -211,14 +211,14 @@ internal sealed class Ops : IDisposable
                     string text=Ran(s,entry,v.Address("call"),said,seconds,out var reply);
                     return reply ?? new(text);
                 }
-                s.LoadBasic(data);
+                s.LoadBasic(data,v.Text("file"));
                 return Ended(s.RunBasic(v.Text("input"),seconds));
             }),
         new("load","Loads a program without running it, as the emulator's \"Load program\" does: BASIC text straight into RAM, a BIN at address, or an Intel HEX at its own addresses (the machine-code area reserved up to it).",[
             F("file",Kind.Text,"The file; - is standard input",place:1),F("program",Kind.Text,"BASIC text itself"),F("address",Kind.Address,"For a BIN: where to write it, in hex"),
             F("no_reserve",Kind.Flag,"Do not reserve the machine-code area for machine code outside it")],v=>{
                 var (data,form)=Program(v);var s=Machine;
-                if(form==Form.Basic)return new(s.LoadBasic(data));
+                if(form==Form.Basic)return new(s.LoadBasic(data,v.Text("file")));
                 if(form is Form.C or Form.Asm)return new(s.LoadSource(v.Text("file")!,form==Form.C));
                 var (blocks,start)=Code(data,form,v.Address("address"));
                 var entry=s.Entry(blocks,start);
@@ -298,15 +298,16 @@ internal sealed class Ops : IDisposable
                     return new(L.T($"{code.Origin} を {code.Low:X4}〜{code.High:X4} の Intel HEX（{queued} バイト）にして SIO に入れました（まだ送っていないもの {s.Core.SioPending} バイト）。本体で MON → {code.UserCommand} → R。受け終わると {code.InfoText}、実行は {code.RunCommand}。{warn}",
                         $"Queued {code.Origin} as Intel HEX for {code.Low:X4}-{code.High:X4} ({queued} bytes; {s.Core.SioPending} not yet sent). On the machine: MON, {code.UserCommand}, R. It shows {code.InfoText}; run it with {code.RunCommand}. {warn}").TrimEnd(),false);
                 }
+                bool guessed=false;
                 if(v.Flag("raw")==true)data=text is not null?Encoding.Latin1.GetBytes(text):ReadFile(file!);
                 else {
-                    string body=text ?? TextSource.Decode(ReadFile(file!)).TrimEnd('\x1a');
+                    string body=text ?? TextSource.Decode(ReadFile(file!),out guessed).TrimEnd('\x1a');
                     data=[..SioText.ToMachine(body.TrimEnd('\r','\n'),SioText.LineEnd(s.Core)),..SioText.LineEnd(s.Core),SioText.EndOfFileCode(s.Core)];
                 }
                 int n=s.Core.SioSend(data);
                 s.Run(v.Number("seconds",0,36000));
                 return new(L.T($"SIO に {n} バイトを入れました（まだ送っていないもの {s.Core.SioPending} バイト。本体の設定: {SioText.Settings(s.Core)}）。",
-                    $"Queued {n} bytes on the SIO ({s.Core.SioPending} not yet sent; the machine's setting: {SioText.Settings(s.Core)})."),false);
+                    $"Queued {n} bytes on the SIO ({s.Core.SioPending} not yet sent; the machine's setting: {SioText.Settings(s.Core)}).")+(guessed?"\n"+TextSource.GuessNote(file!):""),false);
             }),
         new("sio_received","Shows what the machine sent on the 11-pin SIO since last asked (TEXT's Sio Save, the monitor's W, PRINT #1 after OPEN \"COM:\"), and forgets it. Plugs a PC in first if none is.",[
             F("to",Kind.Text,"Save the bytes to this file as they are"),F("hex",Kind.Flag,"Show the bytes in hex instead of as text")],v=>{

@@ -17,8 +17,9 @@ internal static class Program
     // pictures in the one given (light when left out).
     // Windows 版と同じく、試験と --shot はライト、マニュアルの画像は指定したテーマ（省けばライト）で描く。
     /// <summary>試験の起動のテーマ（"Light" か "Dark"。試験でなければ null）。</summary>
-    internal static string? TestTheme()=>Args.Length>2 && Args[0]=="--manual-shots"?(Args.Length>4 && Args[4].Equals("Dark",StringComparison.OrdinalIgnoreCase)?"Dark":"Light")
-        :Args.Length>0 && (Args[0]=="--smoke-test" || Args.Contains("--shot"))?"Light":null;
+    internal static string? TestTheme()=>Job=="--manual-shots"?(Args.Length>4 && Args[4].Equals("Dark",StringComparison.OrdinalIgnoreCase)?"Dark":"Light"):Job is null?null:"Light";
+    /// <summary>試験の起動（--shot、--smoke-test、--manual-shots。でなければ null）。</summary>
+    internal static string? Job=>Args.Length>2 && Args[0] is "--shot" or "--smoke-test" or "--manual-shots"?Args[0]:null;
     /// <summary>データのフォルダを使う権利（もう動いているものがあれば null。テストの起動では取らない）。</summary>
     internal static IDisposable? Hold;
     /// <summary>ほかのものが同じデータのフォルダで動いている。</summary>
@@ -31,7 +32,7 @@ internal static class Program
         try {
             if(args.Length>0 && args[0]=="--open-folder"){AppFolders.Open(args.Length>1?args[1]:"");return 0;}
             if(OperatingSystem.IsLinux())BindHarfBuzz();
-            if(!args.Contains("--shot") && !(args.Length>0 && args[0] is "--smoke-test" or "--manual-shots")) {
+            if(Job is null) {
                 Hold=HoldData(AppFolders.Data(AppFolders.Program()));
                 Busy=Hold is null;
             }

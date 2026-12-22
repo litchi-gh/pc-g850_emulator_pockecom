@@ -188,14 +188,14 @@ internal sealed class Session : IDisposable
     // A program goes into RAM as the emulator's "Load program" puts it: in the machine's own
     // form, as if every line had been typed in PRO mode.
     /// <summary>BASIC のプログラム（テキスト）を RAM に入れる（今のプログラムと置き換える）。</summary>
-    internal string LoadBasic(byte[] file) {
+    /// <param name="file">ファイルの名前（UTF-8 か Shift_JIS かを見分ける）。null なら、渡された文字（UTF-8）のまま</param>
+    internal string LoadBasic(byte[] data,string? file) {
         Prompt("RUN");
-        return Core.Basic.Load(Core,FromText(file));
-    }
-    static string FromText(byte[] file) {
-        string text=TextSource.Decode(file).TrimEnd('\x1a');
+        bool guessed=false;
+        string text=(file is null?Encoding.UTF8.GetString(data):TextSource.Decode(data,out guessed)).TrimEnd('\x1a');
         if(text.Trim().Length==0)throw new ArgumentException(L.T("プログラムが空です。","The program is empty."));
-        return text;
+        string done=Core.Basic.Load(Core,text);
+        return guessed?done+"\n"+TextSource.GuessNote(file!):done;
     }
     // The machine's own C (.c) and assembler (.asm) sources go into TEXT, as the emulator's "Load program" puts them
     // (TextSource; a C file's #include files on the RAM disk).

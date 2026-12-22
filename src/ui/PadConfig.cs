@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace PokeCom;
 
 // A binding is the machine's key by its name in Keyboard.Matrix, with SHIFT+ or
-// CTRL+ in front for a key pressed with one of them ("UP", "SPACE", "SHIFT+A").
+// 2ndF+ in front for a key pressed with one of them ("UP", "SPACE", "SHIFT+A").
 /// <summary>プリセット1つ：名前と、操作（GamePad の操作の名前）ごとの本体のキー（"UP"、"SHIFT+A" など）。</summary>
 internal sealed class PadPreset
 {
@@ -49,7 +49,7 @@ internal sealed class PadConfig
         return layout;
     }
 
-    /// <summary>割り当ての文字（"SHIFT+A" など）を、本体のキーコードと一緒に押す SHIFT・CTRL（なければ -1）にする。</summary>
+    /// <summary>割り当ての文字（"SHIFT+A" など）を、本体のキーコードと一緒に押す SHIFT・2ndF（なければ -1）にする。</summary>
     /// <returns>読めたか（知らないキーなら false）</returns>
     internal static bool Parse(string binding,out int code,out int modifier) {
         modifier=-1;code=-1;string key=binding;
@@ -57,7 +57,7 @@ internal sealed class PadConfig
         else if(key.StartsWith("2ndF+",StringComparison.Ordinal) && key.Length>5){modifier=Keyboard.Codes["2ndF"];key=key[5..];}
         return Keyboard.Codes.TryGetValue(key,out code);
     }
-    /// <summary>割り当てを作る（modifier は "" か SHIFT か CTRL）。</summary>
+    /// <summary>割り当てを作る（modifier は "" か SHIFT か 2ndF）。</summary>
     internal static string Binding(string modifier,string key)=>modifier.Length>0?modifier+"+"+key:key;
 
     // Two to start from: games on the machine are driven by the cursor keys or by
@@ -111,18 +111,25 @@ internal sealed class PadConfig
         if(!Presets.Any(p=>p.Name==Active))Active=Presets[0].Name;
         return this;
     }
+    // A broken file is kept under another name (.bad-date) and told at start (MainWindow); one that cannot be
+    // renamed is not written over either (Unread), as it holds the only copy of the user's presets.
+    // 壊れたファイルは別名（.bad-日時）で残し、起動時に知らせる。別名にできなければ、利用者のプリセットのただ 1 つの写しなので上書きもしない（Unread）。
     /// <summary>設定ファイルを読む（なければ既定。壊れていれば別名で残して既定）。</summary>
-    internal static PadConfig Load(string path) {
+    /// <param name="problem">壊れていたときのわけ（なければ null）</param>
+    /// <param name="kept">壊れたファイルを残した名前（別名にできなければ null）</param>
+    internal static PadConfig Load(string path,out string? problem,out string? kept) {
+        problem=kept=null;
         if(!File.Exists(path))return Defaults();
         try {return (JsonSerializer.Deserialize<PadConfig>(File.ReadAllText(path))??Defaults()).Repair();}
-        catch(JsonException) {
-            try {File.Move(path,path+".bad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss"),true);} catch(Exception) {}
-            return Defaults();
+        catch(JsonException e) {
+            problem=e.Message;
+            string aside=path+".bad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            try {File.Move(path,aside,true);kept=Path.GetFileName(aside);} catch(Exception) {}
+            var d=Defaults();d.Unread=kept is null;return d;
         }
         // A file that cannot be read now (locked, not synced yet) is left as it is; the emulator still starts.
         catch(Exception e) when (e is IOException or UnauthorizedAccessException) {var d=Defaults();d.Unread=true;return d;}
     }
     static readonly JsonSerializerOptions Indented=new(){WriteIndented=true,Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping};
     internal void Save(string path)=>AtomicFile.Write(path,JsonSerializer.SerializeToUtf8Bytes(this,Indented));
-    internal string Json=>JsonSerializer.Serialize(this,Indented);
 }

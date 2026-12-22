@@ -62,29 +62,29 @@ internal sealed class LcdMotion
         return table;
     }
     /// <summary>実機に近い残像：状態を、行が選ばれたときの点・消に向けて now までの時間だけ進める。</summary>
-    bool SettleReal(double now,byte[] scan) {
+    void SettleReal(double now,byte[] scan) {
         if(levelAt<0 || now<levelAt) {
             for(int i=0;i<state.Length;i++){state[i]=scan[i]/255f;shade[i]=RealShade[(int)(state[i]*(CurveSteps-1)+0.5f)];}
-            levelAt=now;return false;
+            levelAt=now;return;
         }
         double dt=Math.Min(now-levelAt,1);levelAt=now;
-        float keep=(float)Math.Exp(-dt/RealTau);bool settling=false;
+        float keep=(float)Math.Exp(-dt/RealTau);
         for(int i=0;i<state.Length;i++) {
             float d=scan[i]/255f,u=d+(state[i]-d)*keep;
-            if(MathF.Abs(u-d)<0.5f/CurveSteps)u=d;else settling=true;
+            if(MathF.Abs(u-d)<0.5f/CurveSteps)u=d;
             state[i]=u;shade[i]=RealShade[(int)(u*(CurveSteps-1)+0.5f)];
         }
-        return settling;
     }
     readonly byte[] seen=new byte[LcdSize.W*LcdSize.H];
-    /// <summary>ドットの濃さを、LCD のドットに向けて now までの時間だけ進める（残像を使わなければ、そのまま写す）。</summary>
+    // now is the machine's own time, not the wall clock: paused, nothing fades; at 2x, the afterimage
+    // and the steps keep pace with the program.
+    /// <summary>ドットの濃さを、LCD のドットに向けて now（本体の時間。一時停止で止まり、速度に合わせて進む）までの時間だけ進める（残像を使わなければ、そのまま写す）。</summary>
     /// <param name="duty">前に読んでから点いていた時間の割合（0〜255）。目指す濃さ。点滅で出す灰色もこれで出る</param>
     /// <param name="scan">前に読んでから、液晶の走査で行が選ばれたときに点いていた割合（0〜255。実機に近い残像で使う）</param>
-    /// <returns>まだ変わっている途中のドットがあるか</returns>
-    internal bool Settle(double now,byte[] duty,byte[] scan) {
+    internal void Settle(double now,byte[] duty,byte[] scan) {
         if(afterimage && real) {
             offsetsChanged=slides.Count>0;slides.Clear();
-            return SettleReal(now,scan);
+            SettleReal(now,scan);return;
         }
         // Motion is looked for in the dots more on than off, not in the dots of
         // this instant: a grey blinks every frame, and its blinking is no move.
@@ -93,24 +93,23 @@ internal sealed class LcdMotion
         for(int i=0;i<pixels.Length;i++)pixels[i]=duty[i]>=128?(byte)1:(byte)0;
         if(!afterimage || levelAt<0 || now<levelAt) {
             for(int i=0;i<pixels.Length;i++){level[i]=duty[i]/255f;shade[i]=duty[i];}
-            levelAt=now;ResetMotion(pixels);return false;
+            levelAt=now;ResetMotion(pixels);return;
         }
         double dt=now-levelAt;levelAt=now;
         float rise=(float)(1-Math.Exp(-dt/RiseSeconds)),fall=(float)(1-Math.Exp(-dt/FallSeconds));
-        bool settling=Slide(now,pixels);
+        Slide(now,pixels);
         for(int i=0;i<pixels.Length;i++) {
             float target=duty[i]/255f,l=level[i];
             // A dot that moved, and the one it left, change at once: the slide carries the change.
             // A block caught half redrawn at the start of a step keeps its last picture until the rest comes.
-            if(holding[i/LcdSize.W/8*BlockCols+i%LcdSize.W/8]){float was=motionBase[i];level[i]=was;shade[i]=(byte)(was*255);settling=true;continue;}
+            if(holding[i/LcdSize.W/8*BlockCols+i%LcdSize.W/8]){float was=motionBase[i];level[i]=was;shade[i]=(byte)(was*255);continue;}
             if(snap[i]){level[i]=target;shade[i]=duty[i];continue;}
             if(l==target)continue;
             l+=(target-l)*(target>l?rise:fall);
             // Within a step of the last shade, it is there.
-            if(MathF.Abs(target-l)<0.5f/255)l=target;else settling=true;
+            if(MathF.Abs(target-l)<0.5f/255)l=target;
             level[i]=l;shade[i]=(byte)(l*255+0.5f);
         }
-        return settling;
     }
     // Motion: a game moves a picture a dot at a time, a few times a second, and
     // the afterimage alone cannot carry it from one place to the next (a row of
@@ -132,7 +131,7 @@ internal sealed class LcdMotion
     // （止まった文字の間を流れる星）。長く止まっていたあとの変化や、そうでない変化（文字、1行分のスクロール）は
     // 今までどおり。途中まで描かれ、残りが次のコマに描かれたものは1歩と数える。
     const int BlockCols=LcdSize.W/8,BlockRows=LcdSize.H/8,Dots=LcdSize.W*LcdSize.H;
-    /// <summary>この時間より近い変化は同じ1歩（描き直しの途中）、この時間より長く止まったあとは動きと見ない。</summary>
+    /// <summary>この時間より近い変化は同じ1歩（描き直しの途中）、この時間より長く止まったあとは動きと見ない（本体の時間で）。</summary>
     const double JoinSeconds=0.05,MaxStepSeconds=0.6;
     static readonly (sbyte X,sbyte Y)[] Moves=[(-1,0),(1,0),(0,-1),(0,1)];
     readonly byte[] motionPrev=new byte[Dots],motionBase=new byte[Dots];
@@ -193,8 +192,7 @@ internal sealed class LcdMotion
     /// <summary>前の見込みと今の1歩から、次の1歩の時間を見込む（大きく違えば今の1歩）。</summary>
     static double Pace(double guess,double gap)=>guess>0 && gap>guess*0.6 && gap<guess*1.6?(guess+gap)/2:gap;
     /// <summary>新しい1歩を見つけ、滑らせているドットのずれを now まで進める。</summary>
-    /// <returns>まだ滑っているドットがあるか</returns>
-    bool Slide(double now,byte[] pixels) {
+    void Slide(double now,byte[] pixels) {
         Array.Clear(snap);
         bool[] changed=blockChanged,moved=blockMoved,paired=blockPaired;Array.Clear(changed);Array.Clear(moved);Array.Clear(paired);bool any=false;
         for(int b=0;b<changed.Length;b++) {
@@ -331,6 +329,5 @@ internal sealed class LcdMotion
             slides.Add((i,-cameX[i]*left*slideDist[i],-cameY[i]*left*slideDist[i]));snap[i]=true;
         }
         offsetsChanged=was || slides.Count>0;
-        return slides.Count>0;
     }
 }

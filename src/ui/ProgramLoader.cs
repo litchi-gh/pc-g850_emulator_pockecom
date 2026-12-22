@@ -70,9 +70,11 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
 
     /// <summary>ファイルをテキストとして読む（UTF-8 か Shift_JIS か：TextSource.Decode）。</summary>
     /// <param name="kb">読める大きさ（KB）。Intel HEX は 1 バイトが約 2.8 文字なので、32KB の機械語には 256KB を渡す</param>
-    internal static string ReadText(string path,int kb=64) {
+    /// <param name="note">Shift_JIS と決めかねたときの知らせ（TextSource.GuessNote。なければ null）</param>
+    internal static string ReadText(string path,out string? note,int kb=64) {
         if(new FileInfo(path).Length>kb*1024)throw new InvalidDataException(L.T($"{kb}KB より大きいファイルは読み込めません。",$"A file over {kb}KB cannot be loaded."));
-        string text=TextSource.Decode(File.ReadAllBytes(path));
+        string text=TextSource.Decode(File.ReadAllBytes(path),out bool guessed);
+        note=guessed?TextSource.GuessNote(path):null;
         // 1Ah ends the file, as the machine's SIO save ends it (TEXT's Sio Save, then Save... in the SIO window):
         // left in, its line had no number and the program was typed in as keys.
         // 1Ah はファイルの終わり（本体の SIO の Save が最後に付ける）。残すと行番号のない行になり、BASIC がキー入力として打たれた。
@@ -120,7 +122,8 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
             throw new InvalidDataException(L.T($"{Path.GetFileName(path)} は読み込めない種類のファイルです。読み込めるのは BASIC・テキスト（.bas・.txt）、機械語（.bin・.hex・.ihx）、本体の C・アセンブラ（.c・.asm）です（状態は .g850state、ROM は .rom を、ウィンドウに落とすか、それぞれのボタンで）。",
                 $"{Path.GetFileName(path)} is not a kind of file that can be loaded: BASIC and text (.bas, .txt), machine code (.bin, .hex, .ihx), or the machine's C and assembler (.c, .asm). (A .g850state state or a .rom ROM can be dropped on the window, or opened with their buttons.)"));
         if(!LooksLikeText(path))throw new InvalidDataException(L.T($"{Path.GetFileName(path)} の中身はテキストではありません。","The contents of "+Path.GetFileName(path)+" are not text."));
-        var text=ReadText(path);
+        var text=ReadText(path,out string? note);
+        string Noted(string said)=>note is null?said:said+" "+note;
         if(IsBasic(text)) {
             if((core.Symbols&(RunSymbol|ProSymbol))==0)throw new InvalidOperationException(L.T("BASIC の RUN か PRO モード（「>」が出ている状態）にしてから読み込んでください。","Switch to BASIC's RUN or PRO mode (the '>' prompt) before loading."));
             if((core.Symbols&BusySymbol)!=0)throw new InvalidOperationException(L.T("プログラムの実行中です。BREAK（Esc）で止めてから読み込んでください。","A program is running. Stop it with BREAK (Esc) first."));
@@ -131,12 +134,12 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
             // CLS で ROM のエディタを新しいプログラムに戻す（PRO モードでは古いバイトを指したままで、↑↓で消えた行が出て、直すと書き戻された）。
             input.Tap(Keyboard.Codes["CLS"]);
             refreshed();
-            if(!run || !Kinds.Basic)return done;
+            if(!run || !Kinds.Basic)return Noted(done);
             TypeCommand(core,"RUN");
-            return done+L.T(" RUN で実行します。"," Running it with RUN.");
+            return Noted(done+L.T(" RUN で実行します。"," Running it with RUN."));
         }
         if(!text.EndsWith('\n'))text+="\n";
-        return input.Paste(text);
+        return Noted(input.Paste(text));
     }
     // A source for the machine's own C (.c) or assembler (.asm) goes into TEXT (TextSource), with the files a C
     // program #includes on the RAM disk. On the PC-G850 series, "Run after loading" then does what the
@@ -328,7 +331,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     /// <summary>機械語（Intel HEX）を、レコードの番地へ RAM に書く。</summary>
     async Task<string> LoadHex(Core core,string path,bool run) {
         string file=Path.GetFileName(path);
-        var blocks=IntelHex.Read(ReadText(path,256),out int? start);
+        var blocks=IntelHex.Read(ReadText(path,out _,256),out int? start);
         if(blocks.Count==0)throw new InvalidDataException(L.T($"{file} に書き込むデータがありません。",$"{file} has no data to write."));
         return await WriteCode(core,file,blocks,start,run);
     }

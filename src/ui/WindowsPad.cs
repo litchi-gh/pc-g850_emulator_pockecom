@@ -36,7 +36,7 @@ internal static partial class GamePad
     [DllImport("winmm.dll")] static extern int joyGetPosEx(int id,ref JoyInfoEx info);
     [DllImport("winmm.dll",CharSet=CharSet.Unicode,EntryPoint="joyGetDevCapsW")] static extern int joyGetDevCaps(nint id,out JoyCaps caps,int size);
     [DllImport("winmm.dll")] static extern int joyConfigChanged(int flags);
-    const int JOY_RETURNALL=0xFF,JOY_RETURNPOVCTS=0x200,JOYCAPS_HASZ=1,JOYCAPS_HASR=2,JOYCAPS_HASU=4,JOYCAPS_HASV=8,JOYCAPS_HASPOV=0x10,JOYCAPS_POVCTS=0x40;
+    const int JOY_RETURNALL=0xFF,JOY_RETURNPOVCTS=0x200,JOYCAPS_HASZ=1,JOYCAPS_HASR=2,JOYCAPS_HASU=4,JOYCAPS_HASV=8,JOYCAPS_HASPOV=0x10;
 
     // ---- Raw Input, only to tell which HID devices are XInput ones
     [StructLayout(LayoutKind.Sequential)] struct RawInputDeviceList {public nint Device;public int Type;}
@@ -73,7 +73,7 @@ internal static partial class GamePad
     static string ProductName(JoyCaps caps) {
         string key=$@"System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_{caps.Mid:X4}&PID_{caps.Pid:X4}";
         foreach(var hive in new[]{Registry.CurrentUser,Registry.LocalMachine}) {
-            try {if(hive.OpenSubKey(key)?.GetValue("OEMName") is string n && n.Trim().Length>0)return n.Trim();}
+            try {using var k=hive.OpenSubKey(key);if(k?.GetValue("OEMName") is string n && n.Trim().Length>0)return n.Trim();}
             catch(Exception) {}
         }
         return string.IsNullOrWhiteSpace(caps.Pname)?L.T("ゲームコントローラー","Game controller"):caps.Pname.Trim();

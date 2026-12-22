@@ -2,7 +2,6 @@
 // Copied from PockeCom_PC-E500/Emulator/src/avalonia/PocketView.cs (2026-12-02, commit c1f356e) for the layers, the mouse
 // and the LCD; the cases, the keys and the legends are src/desktop/PocketSurface.cs's, drawn with Avalonia.
 // 重ねた絵・マウス・LCD は E500 の PocketView から、ケース・キー・表示シンボルは src/desktop/PocketSurface.cs の描き方を Avalonia に移したもの。
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -34,7 +33,6 @@ internal sealed class PocketView : Panel
     internal List<Key> Keys {get;}=[];
     readonly HashSet<string> pressed=[];
     readonly LcdMotion motion=new();
-    readonly Stopwatch clock=Stopwatch.StartNew();
     readonly Layer caseLayer,symbolLayer,dotLayer;
     internal double Zoom=1,Ox,Oy;
     /// <summary>外観（HardwareSettings の外観の名前）。</summary>
@@ -99,8 +97,6 @@ internal sealed class PocketView : Panel
     Rect ToView(Rect r)=>new(Ox+r.X*Zoom,Oy+r.Y*Zoom,r.Width*Zoom,r.Height*Zoom);
     /// <summary>LCD と表示シンボルの範囲（コントロールの座標）。</summary>
     internal Rect LcdArea=>ToView(LcdRegion);
-    /// <summary>仮想の座標の点を、コントロールの座標にする。</summary>
-    internal Point ToView(double x,double y)=>new(Ox+x*Zoom,Oy+y*Zoom);
 
     // --- The mouse -------------------------------------------------------------
     Key? KeyAt(Point at) {
@@ -158,16 +154,14 @@ internal sealed class PocketView : Panel
     uint shownSymbols;
     bool shownAny;
     /// <summary>LCD を読み直したあとに呼ぶ：ドットか表示シンボルが変わっていれば、それだけを描き直させる。</summary>
-    /// <returns>残像のドットがまだ変わっている途中か（なら、次のコマも呼ぶ）</returns>
-    internal bool UpdateLcd() {
-        if(Core is null)return false;
-        bool settling=motion.Settle(clock.Elapsed.TotalSeconds,Core.Duty,Core.Scan);
+    internal void UpdateLcd() {
+        if(Core is null)return;
+        motion.Settle(Core.Cycles/(double)Core.ClockHz,Core.Duty,Core.Scan);
         var symbols=Symbols;
         if(!shownAny || symbols!=shownSymbols){shownSymbols=symbols;symbolLayer.InvalidateVisual();}
-        if(shownAny && !motion.OffsetsChanged && motion.Shade.AsSpan().SequenceEqual(shown))return settling;
+        if(shownAny && !motion.OffsetsChanged && motion.Shade.AsSpan().SequenceEqual(shown))return;
         motion.Shade.CopyTo(shown,0);shownAny=true;
         dotLayer.InvalidateVisual();
-        return settling;
     }
     WriteableBitmap? picture;
     readonly RealLcd real=new();

@@ -23,7 +23,7 @@ internal sealed partial class MainWindow
             string? picked=FileDialogs.OpenWithCheck(handle.Handle,[(L.T("BASIC・機械語・C・アセンブラ・テキスト (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm)","BASIC, machine code, C, assembler and text (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm)"),"*.bas;*.txt;*.bin;*.hex;*.ihx;*.c;*.asm"),(L.T("すべてのファイル","All files"),"*.*")],
                 settings.LoadFolder,L.T("読み込んだら実行する（BASIC は RUN、機械語は CALL）","Run after loading (RUN for BASIC, CALL for machine code)"),ref check);
             string kept=picked is null?settings.LoadFolder:Path.GetDirectoryName(picked)??"";
-            if(check!=settings.LoadRun || kept!=settings.LoadFolder){settings=settings with{LoadRun=check,LoadFolder=kept};SaveSettings();}
+            if(check!=settings.LoadRun || kept!=settings.LoadFolder){if(check!=settings.LoadRun)CloseSettings();settings=settings with{LoadRun=check,LoadFolder=kept};SaveSettings();}
             if(picked is not null)await Load(picked,check);
             return;
         }
@@ -31,7 +31,7 @@ internal sealed partial class MainWindow
         if(await Ui.OpenFile(this,folder,ProgramType) is not string path)return;
         bool run=await Ask.YesNo(this,L.T($"{Path.GetFileName(path)} を読み込んだあと、実行しますか？（BASIC は RUN、機械語は CALL）",$"Run {Path.GetFileName(path)} after loading it? (RUN for BASIC, CALL for machine code)"),L.T("プログラム読込","Load program"));
         string chosen=Path.GetDirectoryName(path)??"";
-        if(run!=settings.LoadRun || chosen!=settings.LoadFolder){settings=settings with{LoadRun=run,LoadFolder=chosen};SaveSettings();}
+        if(run!=settings.LoadRun || chosen!=settings.LoadFolder){if(run!=settings.LoadRun)CloseSettings();settings=settings with{LoadRun=run,LoadFolder=chosen};SaveSettings();}
         await Load(path,run);
     });
     Task Load(string path,bool run)=>Try(async ()=>{loader.Kinds=settings.LoadKinds;Notify(await loader.Load(path,run));});
