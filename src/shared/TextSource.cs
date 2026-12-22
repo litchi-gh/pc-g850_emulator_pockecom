@@ -35,9 +35,15 @@ internal static class TextSource
     /// <summary>ソースのファイル：パス、RAM ディスクの名前（TEXT に入れるものは null）、行、行番号が書いてあるか。</summary>
     internal sealed record Source(string Path,byte[]? Name,List<Line> Lines,bool Numbered);
 
-    /// <summary>1 文字を本体の文字コードにする（ないものは null）：ASCII、¥、半角カナ、TAB。</summary>
-    static byte? MachineByte(char c)=>c switch{'\t'=>0x09,'‾'=>0x7e,'¥'=>0x5c,>=' ' and <='~'=>(byte)c,>='｡' and <='ﾟ'=>(byte)(0xa1+c-'｡'),_=>null};
-    static bool OnMachine(string text)=>text.All(c=>c is '\r' or '\n' || MachineByte(c) is not null);
+    // The one table between the PC's characters and the machine's codes (BasicImage, SioText use it too).
+    // PC の文字と本体の文字コードの対応はここだけ（BasicImage・SioText も使う）。
+    /// <summary>1 文字を本体の文字コードにする（ないものは null）：ASCII、¥、‾、半角カナ、TAB。</summary>
+    internal static byte? MachineByte(char c)=>c switch{'\t'=>0x09,'‾'=>0x7e,'¥'=>0x5c,>=' ' and <='~'=>(byte)c,>='｡' and <='ﾟ'=>(byte)(0xa1+c-'｡'),_=>null};
+    // 1Ah may end the file (the machine's SIO save puts it last); the callers cut the text there.
+    // 1Ah はファイルの終わり（本体の SIO の Save が最後に付ける）。読む側がそこで切る。
+    /// <summary>本体の文字コードを PC の文字にする（ASCII と半角カナ。ほかは null）。</summary>
+    internal static char? MachineChar(byte b)=>b switch{>=0x20 and <=0x7e=>(char)b,>=0xa1 and <=0xdf=>(char)('｡'+b-0xa1),_=>null};
+    static bool OnMachine(string text)=>text.All(c=>c is '\r' or '\n' or '\x1a' || MachineByte(c) is not null);
     /// <summary>ファイルを読む：UTF-8 で本体の文字だけならそれ、だめなら Shift_JIS（半角カナのあるソースが多い）。</summary>
     internal static string Decode(byte[] bytes) {
         string? utf8=null;
@@ -211,11 +217,15 @@ internal static class TextSource
         var text=Image(main,step);
         var images=includes.Select(s=>(s,Bytes:Image(s,step))).ToList();
         var there=Files(core);
-        int need=text.Length-(r.TextEnd-r.TextTop-1)+images.Sum(x=>Header+x.Bytes.Length-(there.FirstOrDefault(f=>f.Name.AsSpan().SequenceEqual(x.s.Name)).Length));
+        // Each write is checked against the room free at that time, so the ones that shrink go first: then no
+        // write fails while the total fits (a smaller TEXT makes the room for a new #include file, or the other way).
+        // 書くたびにその時の空きで確かめるので、小さくなるものから書く（合計が入れば途中で足りなくならない）。
+        var puts=images.Select(x=>(Delta:Header+x.Bytes.Length-there.FirstOrDefault(f=>f.Name.AsSpan().SequenceEqual(x.s.Name)).Length,Put:(Action)(()=>PutFile(core,x.s.Name!,x.Bytes))))
+            .Append((Delta:text.Length-(r.TextEnd-r.TextTop-1),Put:()=>PutText(core,text))).OrderBy(p=>p.Delta).ToList();
+        int need=puts.Sum(p=>p.Delta);
         if(need>r.Free)throw new InvalidDataException(L.T($"空きが足りません（{need} バイト必要、空き {r.Free} バイト）。ほかのファイルを消すか、機械語の領域（モニタの USER）を小さくしてください。",
             $"Not enough free memory ({need} bytes needed, {r.Free} free). Delete other files, or make the machine-code area (the monitor's USER) smaller."));
-        foreach(var (s,bytes) in images)PutFile(core,s.Name!,bytes);
-        PutText(core,text);
+        foreach(var p in puts)p.Put();
         int first=main.Numbered?main.Lines.FirstOrDefault()?.Number??0:step,last=main.Numbered?main.Lines.LastOrDefault()?.Number??0:main.Lines.Count*step;
         string done=L.T($"{Path.GetFileName(path)} を TEXT に入れました（{main.Lines.Count} 行、行番号 {first}〜{last}{(main.Numbered?"、ソースのまま":$"、{step} ずつ")}）。",
             $"Put {Path.GetFileName(path)} into TEXT ({main.Lines.Count} lines, numbered {first}-{last}{(main.Numbered?" as in the source":$" by {step}")}).");

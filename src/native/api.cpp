@@ -67,12 +67,6 @@ API int g850_write(Machine *m, int address, const uint8_t *data, int length) {
     std::memcpy(m->ram() + address, data, size_t(length));
     return 1;
 }
-/// ROM の頁 bank の offset から読む。
-API int g850_rom(Machine *m, int bank, int offset, uint8_t *out, int length) {
-    if (bank < 0 || bank >= m->rom_banks() || offset < 0 || length < 0 || length > 0x4000 || offset > 0x4000 - length) return 0;
-    for (int i = 0; i < length; i++) out[i] = m->rom_byte(bank, offset + i);
-    return 1;
-}
 /// RAM 32KB の読み書き（write=1 で書く）。
 API int g850_memory(Machine *m, uint8_t *data, int size, int write) {
     if (size != Machine::RamSize) return 0;

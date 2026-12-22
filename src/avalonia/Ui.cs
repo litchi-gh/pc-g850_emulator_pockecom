@@ -75,10 +75,6 @@ internal static class Ui
         var file=await owner.StorageProvider.SaveFilePickerAsync(new(){FileTypeChoices=[..types,AllFiles],DefaultExtension=extension,SuggestedFileName=name,SuggestedStartLocation=start});
         return file?.TryGetLocalPath();
     }
-    internal static async Task<string?> OpenFolder(TopLevel owner,string title) {
-        var f=await owner.StorageProvider.OpenFolderPickerAsync(new(){Title=title});
-        return f.Count>0?f[0].TryGetLocalPath():null;
-    }
     /// <summary>フォルダやページを、システムの既定のもので開く。</summary>
     internal static void Launch(string target)=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target){UseShellExecute=true});
 }

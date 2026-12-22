@@ -35,15 +35,13 @@ internal static class SioText
         string eol=(b[1]&4)!=0?"CR":(b[1]&1)!=0?"LF":"CR LF";
         return $"{(baud>0?baud.ToString():"?")} bps, {((b[1]&0x80)!=0?8:7)} bit, stop {((b[1]&0x10)!=0?2:1)}, parity {parity}, end of line {eol}, end of file {b[2]:X2}h";
     }
-    /// <summary>1 文字を本体の文字コードにする（ないものは null）。</summary>
-    static byte? Code(char c)=>c switch{>=' ' and <='~'=>(byte)c,'¥'=>0x5c,>='｡' and <='ﾟ'=>(byte)(0xa1+c-'｡'),'\t'=>0x09,_=>null};
     /// <summary>テキストを本体の文字コードにする。改行は本体の設定の行の終わりにする。</summary>
     /// <exception cref="InvalidDataException">本体にない文字がある</exception>
     internal static byte[] ToMachine(string text,byte[] lineEnd) {
         var o=new List<byte>();var bad=new HashSet<char>();
         foreach(var line in text.Replace("\r\n","\n").Replace('\r','\n').Split('\n').Select((l,i)=>(l,i))) {
             if(line.i>0)o.AddRange(lineEnd);
-            foreach(char c in line.l){if(Code(c) is byte b)o.Add(b);else bad.Add(c);}
+            foreach(char c in line.l){if(TextSource.MachineByte(c) is byte b)o.Add(b);else bad.Add(c);}
         }
         if(bad.Count>0)throw new InvalidDataException(L.T($"本体にない文字があります: {new string(bad.Take(20).ToArray())}",$"Characters not on the machine: {new string(bad.Take(20).ToArray())}"));
         return o.ToArray();
@@ -60,8 +58,7 @@ internal static class SioText
             if(x==0x0d){b.Append('\n');if(i+1<data.Length && data[i+1]==0x0a)i++;}
             else if(x==0x0a)b.Append('\n');
             else if(x==0x09)b.Append('\t');
-            else if(x is >=0x20 and <=0x7e)b.Append((char)x);
-            else if(x is >=0xa1 and <=0xdf)b.Append((char)('｡'+x-0xa1));
+            else if(TextSource.MachineChar(x) is char c)b.Append(c);
             else{b.Append('?');unknown++;}
         }
         return (b.ToString(),unknown);

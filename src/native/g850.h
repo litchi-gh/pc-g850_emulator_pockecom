@@ -95,10 +95,8 @@ public:
     void watch_reads(const uint32_t *list, int count, int after);
     /// 最後の debug_run を止めた読み出しの番地（なければ -1）。
     int read_hit() const { return read_hit_; }
-    uint8_t rom_byte(int bank, int offset) const { return bank >= 0 && bank < rom_banks_ ? rom_[bank][offset & 0x3fff] : 0xff; }
     /// 11 ピンの SIO の相手（PC-G850 系だけ。sio.h）。状態ファイルには入れない（つなぎ直すもの）。
     Sio &sio() { return sio_; }
-    int rom_bank() const { return rom_bank_; }
 
     // 状態（CPU・ポート・液晶）。RAM は別。init のあとに読む。機種・ROM・形が違えば false（何も変えない）
     size_t state_size() const;
@@ -143,6 +141,13 @@ private:
     // 液晶の濃さ（点いていた回数と、数えた回数）
     uint16_t lit_[Width * MaxHeight]{};
     uint32_t samples_ = 0;
+    // sample() を軽くする：dot() が見るもの（表示 RAM と表示の設定）が前と同じ間は、回数（dots_held_）だけ数え、
+    // 変わったときと読むときに、そのときの点（dots_）× 回数を lit_ に足す（毎ミリ秒 6,912 点を数え直すと、コアの時間の 6 割を使った）
+    uint8_t dots_[Width * MaxHeight]{};
+    uint8_t dots_vram_[VramWidth * 9]{};
+    uint8_t dots_flags_[5]{};
+    uint32_t dots_held_ = 0;
+    bool dots_valid_ = false;
     uint64_t sample_acc_ = 0;
     // 液晶の走査（行ごとに、選ばれたときに点いていた回数と、選ばれた回数）。PC-G850VS の実機を撮って測った
     // 1 周 49,725 ステート（8 MHz のとき。6.19 ms、48 行）。ほかの系統も同じ時間で 1 周する（未確認）
@@ -179,6 +184,7 @@ private:
     int watch_after_ = -1, read_hit_ = -1, watch_seen_ = -1;
     uint64_t debug_end_ = 0;                         // debug_run の今の 1 ミリ秒の区切りの終わり
     void sample();
+    void flush_dots();
     bool dot(int x, int y) const;
     int inport(int a);
     void outport(int a, int v);

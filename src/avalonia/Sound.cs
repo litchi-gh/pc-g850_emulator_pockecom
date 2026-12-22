@@ -77,9 +77,6 @@ internal sealed class AlsaSound : ISound
     public bool Muted {get;set;}
     public float Volume {get;set;}=0.5f;
     public string? Error {get;private set;}
-    /// <summary>デバイスに渡したサンプル数と、足りなくなった回数（テスト用）。</summary>
-    internal long Delivered;
-    internal int Underruns;
     internal AlsaSound() {
         try {
             int result=snd_pcm_open(out pcm,"default",0,0);
@@ -123,11 +120,11 @@ internal sealed class AlsaSound : ISound
             nint wrote=snd_pcm_writei(pcm,chunk,Chunk);
             if(wrote<0) {
                 // Run dry (or suspended): started again, with a cushion.
-                Underruns++;primed=false;
+                primed=false;
                 int result=snd_pcm_recover(pcm,(int)wrote,1);
                 Error=result<0?L.T("音声再生に失敗: ","Audio playback failed: ")+Marshal.PtrToStringUTF8(snd_strerror(result)):null;
                 if(result<0)Thread.Sleep(200);
-            } else {Error=null;Delivered+=wrote;}
+            } else Error=null;
         }
     }
     public void Dispose() {

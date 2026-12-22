@@ -45,23 +45,6 @@ static const uint8_t cyc_ddfd[256] = {4, 4, 4, 4, 4, 4, 4, 4, 4, 15, 4, 4, 4, 4,
 // get bit "n" of number "val"
 #define GET_BIT(n, val) (((val) >> (n)) & 1)
 
-#ifdef Z80_PAGED
-// [PokeComG850] 16KB ごとの頁の表で直接読み書きする（関数ポインタを通さない）。
-// z80_page: 読む頁、z80_wpage: 書く頁（NULL なら書けない）。動かす機械は同時に 1 台だけ
-extern const uint8_t* z80_page[4];
-extern uint8_t* z80_wpage[4];
-
-static inline uint8_t rb(z80* const z, uint16_t addr) {
-  (void)z;
-  return z80_page[addr >> 14][addr & 0x3fff];
-}
-
-static inline void wb(z80* const z, uint16_t addr, uint8_t val) {
-  (void)z;
-  uint8_t* p = z80_wpage[addr >> 14];
-  if (p) p[addr & 0x3fff] = val;
-}
-#else
 static inline uint8_t rb(z80* const z, uint16_t addr) {
   return z->read_byte(z->userdata, addr);
 }
@@ -69,7 +52,6 @@ static inline uint8_t rb(z80* const z, uint16_t addr) {
 static inline void wb(z80* const z, uint16_t addr, uint8_t val) {
   z->write_byte(z->userdata, addr, val);
 }
-#endif
 
 static inline uint16_t rw(z80* const z, uint16_t addr) {
   return (rb(z, addr + 1) << 8) | rb(z, addr);

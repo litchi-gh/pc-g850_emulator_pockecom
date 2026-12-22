@@ -193,12 +193,39 @@ internal sealed class Session : IDisposable
         return Core.Basic.Load(Core,FromText(file));
     }
     static string FromText(byte[] file) {
-        string text;
-        try {text=new UTF8Encoding(false,true).GetString(file.AsSpan(file is [0xef,0xbb,0xbf,..]?3:0));}
-        catch(DecoderFallbackException) {Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);text=Encoding.GetEncoding(932).GetString(file);}
-        text=text.TrimEnd('\x1a');
+        string text=TextSource.Decode(file).TrimEnd('\x1a');
         if(text.Trim().Length==0)throw new ArgumentException(L.T("プログラムが空です。","The program is empty."));
         return text;
+    }
+    // The machine's own C (.c) and assembler (.asm) sources go into TEXT, as the emulator's "Load program" puts them
+    // (TextSource; a C file's #include files on the RAM disk).
+    // 本体の C（.c）・アセンブラ（.asm）のソースは、エミュレータの「プログラム読込」と同じく TEXT に入れる（C の #include は RAM ディスクへ）。
+    /// <summary>ソースを TEXT に入れる。</summary>
+    /// <exception cref="InvalidOperationException">この ROM に C・アセンブラがない</exception>
+    internal string LoadSource(string path,bool c) {
+        if(c?!Core.HasBuiltinC:!Core.HasAssembler)
+            throw new InvalidOperationException(c?L.T("この ROM には C がありません（PC-G850 系・G813・G815 の ROM で使えます）。","This ROM has no C (the PC-G850 series, G813 and G815 have it).")
+                :L.T("この ROM にはアセンブラがありません（PC-G850 系・G802・G813・G815 の ROM で使えます）。","This ROM has no assembler (the PC-G850 series, G802, G813 and G815 have it)."));
+        Prompt("RUN");
+        string said=TextSource.Load(Core,path);
+        Key("CLS");
+        return said;
+    }
+    // The keys were tried on the PC-G850 series' ROMs only: 2ndF TEXT brings the C menu, G compiles and runs
+    // (*EXIT at the end); 2ndF BASIC brings Assembler/Casl/Pic, A A assembles (complete ! at the end).
+    // キーは PC-G850 系の ROM でだけ試した：2ndF TEXT で C のメニュー、G でコンパイルして実行（終わると *EXIT）。
+    // 2ndF BASIC で Assembler・Casl・Pic、A・A でアセンブル（終わると complete !）。
+    /// <summary>TEXT のソースを、C ならコンパイルして実行し、アセンブラならアセンブルする。</summary>
+    /// <returns>終わったか（false なら、まだ動いているか入力待ち）</returns>
+    internal bool BuildSource(bool c,double seconds) {
+        if(Core.Family!=PocketLayout.Family.G850)throw new InvalidOperationException(L.T("C の実行とアセンブルのキーは PC-G850 系でだけ試しています。load で TEXT に入れ、本体のキーで動かしてください。",
+            "The keys to run C and to assemble were tried on the PC-G850 series only: load it into TEXT, and use the machine's keys."));
+        Key("2ndF");Key(c?"TEXT":"BASIC");Run(0.5);
+        if(!c){Key("A");Run(0.5);}
+        Key(c?"G":"A");
+        string end=c?"*EXIT":"complete";
+        for(double t=0;t<seconds;t+=0.1){if(Screen().Contains(end,StringComparison.Ordinal))return true;Run(0.1);}
+        return Screen().Contains(end,StringComparison.Ordinal);
     }
     /// <summary>今の BASIC のプログラムのテキスト（なければ空）。</summary>
     /// <returns>テキストと、PC の文字にないため「?」にした文字の数</returns>

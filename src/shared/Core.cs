@@ -76,7 +76,6 @@ internal sealed class Core : IDisposable
     internal string RomPath {get;}
     /// <summary>ROM の SHA-256（16進）。状態保存ファイルと自動保存の名前に使う。</summary>
     internal string Hash {get;}
-    internal string RomHash=>Hash;
     /// <summary>ROM の頁の数（PC-G850・G850S は 18、PC-G850V・G850VS は 22、PC-E200・E220 は 8）。</summary>
     internal int RomBanks {get;}
     /// <summary>ROM の系統（PC-G850 系、PC-E200 系、PC-G813）。</summary>

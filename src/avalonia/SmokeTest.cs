@@ -47,6 +47,17 @@ internal static class SmokeTest
             form.TestTap("CLS");form.TestSettle(0.5);
             form.TestPaste("PRINT 1+2\n");form.TestSettle(0.5);
             Check("BASIC: PRINT 1+2",Screen().Contains("3.",StringComparison.Ordinal),Screen().Replace("\n"," / "));
+            // ---- BASIC back to text and in again: written as it was loaded (one space between keywords), the same in RAM ----
+            // BASIC をテキストに戻して読み直す：読み込んだとおりに書き出し（命令の間の空白は 1 つ）、読み直すと RAM も同じ。
+            {
+                string basic="10 IF A THEN PRINT B\r\n20 PRINT PI:X=SIN(PI/4)\r\n30 IF X THEN 10 ELSE PRINT \"ｱｲｳ\"\r\n40 DATA 1,\"A:B\",C\r\n"
+                    +"50 *LBL:GOTO 10\r\n60 PRINT A ' NOTE\r\n70 REM HELLO\r\n80 FOR I=1 TO 10 STEP 2:NEXT I\r\n";
+                core.Basic.Load(core,basic);
+                var ram=core.Dump(0,0x8000);
+                string listed=core.Basic.List(core).Text;
+                core.Basic.Load(core,listed);
+                Check("BASIC: written back as loaded, and the same in RAM again",listed==basic && core.Dump(0,0x8000).AsSpan().SequenceEqual(ram),listed.Replace("\r\n"," / "));
+            }
 
             // ---- machine code: a message, then the code that prints it (entry 0105h) ----
             // 機械語：文字列のあとに、それを出すコード（入口 0105h）。このテストのために書いたもの。
@@ -384,6 +395,35 @@ internal static class SmokeTest
                     Check("Display: the window's view is what is picked",views.SequenceEqual(asked),string.Join(", ",views));
                 }
                 finally {display.TestLcd(before.LcdDotLines);display.TestAfterimage(!before.LcdAfterimage?0:before.LcdAfterimageReal?2:1);display.Close();}
+            }
+
+            // ---- restoring the saved RAM and snapshot when a ROM is opened (MainWindow.RestoreSaved), on files in the scratch folder ----
+            // ROM を開くときの保存 RAM と状態の復元を、一時フォルダのファイルで確かめる。
+            {
+                string memory=Path.Combine(scratch,"memory"),snapshot=Path.Combine(scratch,"auto.g850state"),ram=Core.InternalFile(memory);
+                Directory.CreateDirectory(memory);
+                var ramImage=core.InternalImage();var state=core.Snapshot();
+                using(var c=new Core(core.RomPath)) {
+                    File.WriteAllBytes(ram,[1,2,3,4,5,6]);
+                    string told=MainWindow.RestoreSaved(c,memory,snapshot);
+                    Check("Restore: a broken RAM file is put aside",!File.Exists(ram) && Directory.GetFiles(memory,"*.bad-*").Length==1 && told.Contains(".bad-",StringComparison.Ordinal),told);
+                }
+                File.WriteAllBytes(ram,ramImage);
+                File.WriteAllBytes(snapshot,[1,2,3]);File.SetLastWriteTimeUtc(snapshot,File.GetLastWriteTimeUtc(ram).AddMinutes(-1));
+                using(var c=new Core(core.RomPath)) {
+                    string told=MainWindow.RestoreSaved(c,memory,snapshot);
+                    Check("Restore: the RAM file is read, a snapshot older than it is not",told.Length==0 && File.Exists(snapshot) && c.InternalImage().AsSpan().SequenceEqual(ramImage),told);
+                }
+                File.SetLastWriteTimeUtc(snapshot,File.GetLastWriteTimeUtc(ram).AddMinutes(1));
+                using(var c=new Core(core.RomPath)) {
+                    string told=MainWindow.RestoreSaved(c,memory,snapshot);
+                    Check("Restore: a newer broken snapshot is put aside",!File.Exists(snapshot) && Directory.GetFiles(scratch,"auto.g850state.bad-*").Length==1 && told.Length>0,told);
+                }
+                core.Save(snapshot);File.SetLastWriteTimeUtc(snapshot,File.GetLastWriteTimeUtc(ram).AddMinutes(1));
+                using(var c=new Core(core.RomPath)) {
+                    string told=MainWindow.RestoreSaved(c,memory,snapshot);
+                    Check("Restore: a newer snapshot is read",told.Length==0 && c.Snapshot().AsSpan().SequenceEqual(state),told);
+                }
             }
 
             // Give the machine-code area back.

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The Windows program's --shot (src/desktop/Shot.cs), for this program, with the same steps: `PC-G850 --shot ROM out.png
 // [steps...]` runs the machine without the timer and without saving anything, follows the steps and writes the window as
-// a picture, and the LCD three times as large beside it (out.lcd.png). The older form (--shot out.png with the ROM
-// anywhere, and --script file) runs in real time: MainWindow.RunScript.
+// a picture, and the LCD three times as large beside it (out.lcd.png).
 // Windows 版の --shot（src/desktop/Shot.cs）を、同じ手順でこのプログラム用にしたもの。タイマーなしで本体を動かし、何も保存しない。
-// 手順のあとのウィンドウの絵と、液晶を 3 倍にした絵（out.lcd.png）を書く。前からの形（--shot out.png と --script）は MainWindow.RunScript。
+// 手順のあとのウィンドウの絵と、液晶を 3 倍にした絵（out.lcd.png）を書く。
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;

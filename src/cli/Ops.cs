@@ -51,12 +51,7 @@ internal sealed class Values
         // Only a text: a JSON number would be read as decimal (1000 → 03E8h) where every address is hex.
         // 文字列だけ（JSON の数は 10 進に読まれ、1000 が 03E8h になる。番地はどれも 16 進）。
         if(v is double)throw Wrong(name,$"an address in hex given as a text (\"1000\"), up to {max:X}");
-        if(v is string s) {
-            s=s.Trim().ToUpperInvariant();
-            foreach(string prefix in new[]{"0X","&H","&","$"})if(s.StartsWith(prefix,StringComparison.Ordinal)){s=s[prefix.Length..];break;}
-            if(s.EndsWith('H'))s=s[..^1];
-            if(int.TryParse(s,NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out int n) && n>=0 && n<=max)return n;
-        }
+        if(v is string s && IntelHex.TryParseAddress(s,out int n) && n>=0 && n<=max)return n;
         throw Wrong(name,$"an address in hex, up to {max:X}");
     }
     /// <summary>16進のバイト列（空白は読み飛ばす）。</summary>
@@ -114,15 +109,15 @@ internal sealed class Ops : IDisposable
         if(info.Length>0x40000)throw new InvalidDataException(L.T("256KB を超えるファイルは読み込めません。","Files larger than 256KB cannot be loaded."));
         return File.ReadAllBytes(path);
     }
-    enum Form {Basic,Bin,Hex}
-    // A program as given: its text, or a file (a BIN or Intel HEX by its name).
+    enum Form {Basic,Bin,Hex,C,Asm}
+    // A program as given: its text, or a file (a BIN, Intel HEX, C or assembler source by its name).
     (byte[] Data,Form Form) Program(Values v) {
         string? text=v.Text("program"),file=v.Text("file");
         if((text is null)==(file is null))throw new ArgumentException(L.T("file か program のどちらか1つを指定してください。","Give either file or program."));
         if(text is not null)return (Encoding.UTF8.GetBytes(text),Form.Basic);
         byte[] data=ReadFile(file!);
         string extension=Path.GetExtension(file!).ToLowerInvariant();
-        return (data,extension==".bin"?Form.Bin:extension is ".hex" or ".ihx"?Form.Hex:Form.Basic);
+        return (data,extension switch{".bin"=>Form.Bin,".hex" or ".ihx"=>Form.Hex,".c"=>Form.C,".asm"=>Form.Asm,_=>Form.Basic});
     }
     /// <summary>機械語のファイルを、番地とデータの塊にする（BIN は address が要る）。Start は Intel HEX の開始番地のレコード。</summary>
     static (List<(int Address,byte[] Data)> Blocks,int? Start) Code(byte[] data,Form form,int? address) {
@@ -201,9 +196,13 @@ internal sealed class Ops : IDisposable
         }),
         // ---- programs ----
         new("run","Replaces the BASIC program with this one and runs it, showing the screen. Machine code (a BIN at address, or an Intel HEX) is written, with the machine-code area reserved up to it, and CALLed at call, or at the one CALL &H... into it in the BASIC program; with neither it is only loaded, and the address it seems to start at is told.",[
-            F("file",Kind.Text,"Program file: BASIC text (UTF-8 or Shift_JIS), a BIN (.bin) or an Intel HEX (.ihx or .hex); - is standard input",place:1),F("program",Kind.Text,"The program text itself, one numbered line per line"),
+            F("file",Kind.Text,"Program file: BASIC text (UTF-8 or Shift_JIS), a BIN (.bin), an Intel HEX (.ihx or .hex), or the machine's C (.c, compiled and run) or assembler (.asm, assembled) put into TEXT; - is standard input",place:1),F("program",Kind.Text,"The program text itself, one numbered line per line"),
             F("input",Kind.Text,"Typed while it runs, one line per INPUT"),F("address",Kind.Address,"For a BIN: where to write it, in hex"),F("call",Kind.Address,"For machine code: the address to CALL, in hex"),Seconds("Emulated seconds to wait for it to end (60)")],v=>{
                 double seconds=v.Number("seconds",60,36000);var (data,form)=Program(v);var s=Machine;
+                if(form is Form.C or Form.Asm) {
+                    string said=s.LoadSource(v.Text("file")!,form==Form.C);
+                    return s.BuildSource(form==Form.C,seconds)?new(said):new(said+"\n"+L.T("時間内に終わりませんでした（実行中か入力待ち）。","It did not end in time (running, or waiting for input)."),Code:3);
+                }
                 if(form!=Form.Basic) {
                     var (blocks,start)=Code(data,form,v.Address("address"));
                     var entry=s.Entry(blocks,start);
@@ -220,6 +219,7 @@ internal sealed class Ops : IDisposable
             F("no_reserve",Kind.Flag,"Do not reserve the machine-code area for machine code outside it")],v=>{
                 var (data,form)=Program(v);var s=Machine;
                 if(form==Form.Basic)return new(s.LoadBasic(data));
+                if(form is Form.C or Form.Asm)return new(s.LoadSource(v.Text("file")!,form==Form.C));
                 var (blocks,start)=Code(data,form,v.Address("address"));
                 var entry=s.Entry(blocks,start);
                 if(v.Flag("no_reserve")!=true)s.Prompt("RUN");
@@ -300,7 +300,7 @@ internal sealed class Ops : IDisposable
                 }
                 if(v.Flag("raw")==true)data=text is not null?Encoding.Latin1.GetBytes(text):ReadFile(file!);
                 else {
-                    string body=text ?? Encoding.UTF8.GetString(ReadFile(file!)).TrimStart('﻿').TrimEnd('\x1a');
+                    string body=text ?? TextSource.Decode(ReadFile(file!)).TrimEnd('\x1a');
                     data=[..SioText.ToMachine(body.TrimEnd('\r','\n'),SioText.LineEnd(s.Core)),..SioText.LineEnd(s.Core),SioText.EndOfFileCode(s.Core)];
                 }
                 int n=s.Core.SioSend(data);

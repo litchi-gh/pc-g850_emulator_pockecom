@@ -2,6 +2,26 @@
 
 The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japanese version is [CHANGELOG.md](CHANGELOG.md).
 
+## Next version (not released yet)
+
+### Added
+
+- The command line's `run` and `load` put a source for the machine's C (`.c`) or assembler (`.asm`) into TEXT (a C file's `#include` files onto the RAM disk). `run` compiles and runs C and waits for `*EXIT`, or assembles assembler and waits for `complete !` (PC-G850 series). They were read as BASIC before, and failed for want of line numbers ([Chapter 12](manual_en/12_CLI_REFERENCE.md#run)).
+
+### Fixed
+
+- A BASIC program written out had two spaces between keywords that follow each other (`IF A THEN  PRINT B` is now `IF A THEN PRINT B`). The program loaded back was the same before too.
+- With the Settings window open, a mute from the status bar, or "Always on top" from the right-click menu, was undone by "Apply". A mute, "Always on top" or another ROM now closes the Settings window.
+- A Shift_JIS file with half-width kana could fail to load with "not on the machine" (bytes such as those of `ﾃｷ` also read as UTF-8). Load program, the command line and files sent on the 11-pin SIO all take the reading that gives the machine's characters.
+- Loading a C source with `#include` files could stop with "Not enough free memory" partway, although there was room for the whole.
+- An Intel HEX of machine code larger than about 23KB could not be loaded with Load program (files up to 256KB are read now).
+- In the VS Code extension's debugger, a step while HALTed after a state was loaded could make the machine's time jump.
+
+### Changed
+
+- Counting how dark the LCD's dots are is lighter: running the emulated machine takes about a quarter of the time it did.
+- The older ways to take pictures (`--shot out.png` and `--script`) are gone. Use `--shot <ROM> <out.png> [steps...]` ([Chapter 1](manual_en/01_WINDOWS.md)).
+
 ## 0.3.1 (2026-12-21)
 
 ### Fixed

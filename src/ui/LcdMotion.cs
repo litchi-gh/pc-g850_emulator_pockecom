@@ -23,10 +23,6 @@ internal sealed class LcdMotion
     double levelAt=-1;
     /// <summary>ドットの濃さ（描く値。0〜255）。</summary>
     internal byte[] Shade=>shade;
-    /// <summary>残像を使うか。</summary>
-    internal bool Afterimage=>afterimage;
-    /// <summary>残像が実機に近いものか（でなければ、見やすい残像と動きの補完）。</summary>
-    internal bool Real=>real;
     /// <summary>残像を切り替える。切り替えたら、今の絵から始め直す。</summary>
     /// <param name="on">残像を使うか</param>
     /// <param name="realLike">実機に近い残像にするか（でなければ、見やすい残像と動きの補完）</param>

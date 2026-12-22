@@ -303,10 +303,23 @@ void Machine::scan_reset() {
 void Machine::sample() {
     if (samples_ >= 60000) return;
     samples_++;
-    const int h = height();
-    for (int y = 0; y < h; y++)
-        for (int x = 0; x < Width; x++)
-            if (dot(x, y)) lit_[y * Width + x]++;
+    const uint8_t flags[sizeof dots_flags_] = {lcd_disabled_, eff_black_, eff_white_, eff_reverse_, uint8_t(lcd_top_)};
+    if (!dots_valid_ || std::memcmp(vram_, dots_vram_, sizeof vram_) != 0 || std::memcmp(flags, dots_flags_, sizeof flags) != 0) {
+        flush_dots();
+        std::memcpy(dots_vram_, vram_, sizeof vram_);
+        std::memcpy(dots_flags_, flags, sizeof flags);
+        const int h = height();
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < Width; x++) dots_[y * Width + x] = dot(x, y);
+        dots_valid_ = true;
+    }
+    dots_held_++;
+}
+
+void Machine::flush_dots() {
+    if (dots_held_ == 0) return;
+    for (int i = 0; i < Width * MaxHeight; i++) lit_[i] = uint16_t(lit_[i] + dots_[i] * dots_held_);
+    dots_held_ = 0;
 }
 
 // ---- キー ----
@@ -401,6 +414,7 @@ void Machine::pixels_duty(uint8_t *out) {
             for (int x = 0; x < Width; x++) out[y * Width + x] = dot(x, y) ? 255 : 0;
         return;
     }
+    flush_dots();
     for (int i = 0; i < Width * Height; i++) out[i] = uint8_t(lit_[i] * 255u / samples_);
     std::memset(lit_, 0, sizeof lit_);
     samples_ = 0;
@@ -911,6 +925,7 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     lcd_x_ &= 0xff; lcd_x2_ &= 0xff; lcd_y_ &= 0x0f; lcd_y2_ &= 0x0f;
     lcd_begin_ &= 0x07; lcd_top_ &= 0x3f;
     if (cyc_ >= (uint64_t(1) << 62)) cyc_ = key_strobe_last_cyc_ = 0;
+    debug_end_ = 0;   // 前の時刻の区切りの終わりを残すと、HALT 中の debug_step がそこまで時間を飛ばす
     if (z_.interrupt_mode > 2) z_.interrupt_mode = 2;   // z80.c は 3 以上で割り込みのたびに stderr へ書く
     attach();
     zcyc_ = z_.cyc;
@@ -931,6 +946,8 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     aw_ = ar_ = 0;
     std::memset(lit_, 0, sizeof lit_);
     samples_ = 0;
+    dots_held_ = 0;
+    dots_valid_ = false;
     scan_reset();
     return s.ok;
 }

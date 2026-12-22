@@ -39,16 +39,9 @@ internal sealed partial class MainWindow
     // The new version as an automatic check finds it (CheckForUpdate without the network): a skipped one is passed over.
     // 自動の確認で見つけた新しい版として知らせる（CheckForUpdate のネットにつながない部分）。通知しないことにした版は知らせない。
     /// <summary>試験用：新しい版をツールバーとメニューに知らせる。</summary>
-    internal void TestShowUpdate(Release release) {
-        if(release.Tag==settings.SkippedUpdate)return;
-        available=release;
-        if(updateNotice?.Content is StackPanel row && row.Children[1] is TextBlock label){label.Text=L.T($"新しいバージョン {release.Tag}",$"New version {release.Tag}");updateNotice.IsVisible=true;}
-    }
-    /// <summary>試験用：お知らせの「このバージョンは通知しない」（OpenUpdate の Skip のあとと同じ）。</summary>
-    internal void TestSkipUpdate() {
-        if(available is null)return;
-        settings=settings with{SkippedUpdate=available.Tag};SaveSettings();available=null;if(updateNotice is not null)updateNotice.IsVisible=false;
-    }
+    internal void TestShowUpdate(Release release)=>Announce(release,false);
+    /// <summary>試験用：お知らせの「このバージョンは通知しない」。</summary>
+    internal void TestSkipUpdate()=>SkipUpdate();
     /// <summary>試験用：ツールバーのお知らせが見えているか、その文字、右クリックのメニューにあるか。</summary>
     internal (bool Visible,string Text,bool InMenu) TestUpdateNotice=>(updateNotice?.IsVisible==true,
         updateNotice?.Content is StackPanel row && row.Children[1] is TextBlock label?label.Text??"":"",

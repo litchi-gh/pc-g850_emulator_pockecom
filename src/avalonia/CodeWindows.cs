@@ -112,7 +112,7 @@ internal sealed class MachineCodeWindow : AppWindow
         var title=Ui.Heading("");var bytes=Ui.Label("");
         size.Text=current.ToString("X");
         int top=Math.Max(current,largest);
-        int Value()=>int.TryParse(size.Text,NumberStyles.HexNumber,CultureInfo.InvariantCulture,out int v)?Math.Clamp(v,0,top):current;
+        int Value()=>IntelHex.TryParseAddress(size.Text??"",out int v)?Math.Clamp(v,0,top):current;
         void Show() {
             int value=Value();
             bytes.Text=L.T($"= {value:N0} バイト（{RamLayout.Size(value)}）",$"= {value:N0} bytes ({RamLayout.Size(value)})");
@@ -169,7 +169,7 @@ internal sealed class BinWindow : AppWindow
             // where Linux has neither the portal nor GTK ("Unable to select a suitable storage provider").
             // Action に渡す async ラムダなので、ここの例外はプログラムを終わらせる。ファイル選択は portal も GTK もない Linux で例外を出す。
             string? path;
-            try {path=saving?await Ui.SaveFile(this,null,$"{(DebugWindow.TryParse(address.Text??"",out int a)?a:0):X4}.bin","bin",types):await Ui.OpenFile(this,null,types);}
+            try {path=saving?await Ui.SaveFile(this,null,$"{(IntelHex.TryParseAddress(address.Text??"",out int a)?a:0):X4}.bin","bin",types):await Ui.OpenFile(this,null,types);}
             catch(Exception ex){info.Text=L.T("ファイルを選べません: ","Cannot choose a file: ")+ex.Message;return;}
             if(path is null)return;
             file.Text=path;
@@ -205,10 +205,10 @@ internal sealed class BinWindow : AppWindow
     /// <returns>終わったか（手で入れたファイルの番地が変わって、表示だけしたときは false）</returns>
     bool Run() {
         var core=read()??throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
-        if(!DebugWindow.TryParse(address.Text??"",out int at))throw new FormatException(L.T("アドレスは16進で入力してください。","Enter the address in hex."));
+        if(!IntelHex.TryParseAddress(address.Text??"",out int at))throw new FormatException(L.T("アドレスは16進で入力してください。","Enter the address in hex."));
         string path=file.Text??"";
         if(saving) {
-            if(!DebugWindow.TryParse(length.Text??"",out int count))throw new FormatException(L.T("長さは16進で入力してください。","Enter the length in hex."));
+            if(!IntelHex.TryParseAddress(length.Text??"",out int count))throw new FormatException(L.T("長さは16進で入力してください。","Enter the length in hex."));
             if(string.IsNullOrWhiteSpace(path))throw new InvalidOperationException(L.T("書き出すファイルを指定してください。","Choose the file to save to."));
             AtomicFile.Write(path,BinaryTransfer.Save(core,at,count,atFile.IsChecked==true));
             Done=at;Said=L.T($"{at:X4}〜{at+count-1:X4} を {Path.GetFileName(path)} に書き出しました。",$"Saved {at:X4}-{at+count-1:X4} to {Path.GetFileName(path)}.");
@@ -386,9 +386,15 @@ internal sealed class SioWindow : AppWindow
     /// <summary>ファイルを送る：機械語ならモニタの R への Intel HEX にし、ほかはテキスト（「テキストとして送る」に従う）。</summary>
     internal async Task SendPath(string path) {
         if(new FileInfo(path).Length>0x40000)throw new InvalidDataException(L.T("256KB を超えるファイルは送れません。","Files larger than 256KB cannot be sent."));
-        if(!SioMachineCode.IsMachineCode(path)){sending=null;guide.Text="";Send(File.ReadAllBytes(path),asText.IsChecked==true);return;}
+        if(!SioMachineCode.IsMachineCode(path)) {
+            sending=null;guide.Text="";
+            // As text, the file is read as UTF-8 or Shift_JIS (TextSource.Decode) and handed on as UTF-8, as the text box is.
+            // テキストとして送るときは、ファイルを UTF-8 か Shift_JIS として読み、テキスト欄と同じ UTF-8 にして渡す。
+            var bytes=File.ReadAllBytes(path);bool text=asText.IsChecked==true;
+            Send(text?System.Text.Encoding.UTF8.GetBytes(TextSource.Decode(bytes)):bytes,text);return;
+        }
         var core=read()??throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
-        if(!int.TryParse((binAddress.Text??"").Trim().TrimEnd('H','h'),NumberStyles.HexNumber,null,out int at))
+        if(!IntelHex.TryParseAddress(binAddress.Text??"",out int at))
             throw new InvalidDataException(L.T("BIN を置く番地を 16 進で入れてください（例 100）。","Give the address for a BIN in hex (e.g. 100)."));
         var code=SioMachineCode.FromFile(path,at);
         var warnings=code.Warnings();

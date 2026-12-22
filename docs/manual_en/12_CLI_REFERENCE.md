@@ -103,9 +103,11 @@ Replaces the BASIC program with this one, runs it and shows the screen.
 
 Machine code (a BIN written at `--address`, or an Intel HEX) is written with the machine-code area reserved that far, and run by `CALL` at `--call`, or at a sure address (the start-address record of an Intel HEX, or the one `CALL &H…` into its range in the BASIC program). With neither, it is only loaded, and the address to `CALL` guessed from its contents is told (how it is settled: [Chapter 7](07_PROGRAMS.md#run-after-loading-machine-code)).
 
+A source for the machine's C (`.c`) or assembler (`.asm`) goes into TEXT (a C file's `#include` files onto the RAM disk). C is compiled and run with 2ndF, TEXT, G, and waited for until `*EXIT` shows; assembler is assembled with 2ndF, BASIC, A, A, and waited for until `complete !` shows (run it with `exec "CALL &H100"` or the like). These keys work on the PC-G850 series only.
+
 | Argument | What it is |
 |---|---|
-| `file` | The program file: BASIC text (UTF-8 or Shift_JIS), a BIN (`.bin`) or an Intel HEX (`.ihx`, `.hex`). `-` is standard input |
+| `file` | The program file: BASIC text (UTF-8 or Shift_JIS), a BIN (`.bin`), an Intel HEX (`.ihx`, `.hex`), or a source for the machine's C (`.c`) or assembler (`.asm`). `-` is standard input |
 | `--program` | The program's text, one line number to a line |
 | `--input` | Typed while it runs, one line for each `INPUT` |
 | `--address` | The address to write a BIN at (hex) |
@@ -118,7 +120,7 @@ Machine code (a BIN written at `--address`, or an Intel HEX) is written with the
 pokecom-g850 load [file]
 ```
 
-Loads a program (without running it). As the emulator's Load program does, BASIC text goes straight into RAM, a BIN to `--address` and an Intel HEX to the addresses in the file (with the machine-code area reserved that far). For machine code, the address to `CALL` is told too.
+Loads a program (without running it). As the emulator's Load program does, BASIC text goes straight into RAM, a BIN to `--address` and an Intel HEX to the addresses in the file (with the machine-code area reserved that far). A C (`.c`) or assembler (`.asm`) source goes into TEXT. For machine code, the address to `CALL` is told too.
 
 ```console
 > pokecom-g850 load prog.bin --address 100

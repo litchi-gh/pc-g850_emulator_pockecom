@@ -68,14 +68,11 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     /// <returns>やめた機械語の名前（なければ null）</returns>
     internal string? Drop(){string? name=pendingCode?.Name;pendingCode=null;return name;}
 
-    /// <summary>ファイルをテキストとして読む（UTF-8 でなければ Shift_JIS）。</summary>
-    internal static string ReadText(string path) {
-        if(new FileInfo(path).Length>64*1024)throw new InvalidDataException(L.T("64KB より大きいファイルは読み込めません。","A file over 64KB cannot be loaded."));
-        var bytes=File.ReadAllBytes(path);
-        string text;
-        try {text=new System.Text.UTF8Encoding(false,true).GetString(bytes);}
-        catch(System.Text.DecoderFallbackException) {System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);text=System.Text.Encoding.GetEncoding(932).GetString(bytes);}
-        text=text.TrimStart('﻿');
+    /// <summary>ファイルをテキストとして読む（UTF-8 か Shift_JIS か：TextSource.Decode）。</summary>
+    /// <param name="kb">読める大きさ（KB）。Intel HEX は 1 バイトが約 2.8 文字なので、32KB の機械語には 256KB を渡す</param>
+    internal static string ReadText(string path,int kb=64) {
+        if(new FileInfo(path).Length>kb*1024)throw new InvalidDataException(L.T($"{kb}KB より大きいファイルは読み込めません。",$"A file over {kb}KB cannot be loaded."));
+        string text=TextSource.Decode(File.ReadAllBytes(path));
         // 1Ah ends the file, as the machine's SIO save ends it (TEXT's Sio Save, then Save... in the SIO window):
         // left in, its line had no number and the program was typed in as keys.
         // 1Ah はファイルの終わり（本体の SIO の Save が最後に付ける）。残すと行番号のない行になり、BASIC がキー入力として打たれた。
@@ -318,7 +315,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
             string guess=name.Length==4 && int.TryParse(name,System.Globalization.NumberStyles.HexNumber,null,out _)?name.ToUpperInvariant():"0100";
             string? answer=await askText(LoadCodeTitle,L.T($"{file}（{data.Length} バイト）を書き込む番地（16進）",$"Address to write {file} ({data.Length} bytes) at (hex)"),guess);
             if(answer is null)return L.T("読み込みをやめました。","Loading was cancelled.");
-            if(!TryParseAddress(answer,out at))at=-1;
+            if(!IntelHex.TryParseAddress(answer,out at))at=-1;
         }
         if(at<0 || at+data.Length>0x8000)throw new InvalidDataException(L.T("番地は 0000〜7FFF の RAM の中にしてください。","The address must keep the file within RAM (0000-7FFF)."));
         return await WriteCode(core,file,[(at,data)],null,run);
@@ -331,16 +328,8 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     /// <summary>機械語（Intel HEX）を、レコードの番地へ RAM に書く。</summary>
     async Task<string> LoadHex(Core core,string path,bool run) {
         string file=Path.GetFileName(path);
-        var blocks=IntelHex.Read(ReadText(path),out int? start);
+        var blocks=IntelHex.Read(ReadText(path,256),out int? start);
         if(blocks.Count==0)throw new InvalidDataException(L.T($"{file} に書き込むデータがありません。",$"{file} has no data to write."));
         return await WriteCode(core,file,blocks,start,run);
-    }
-    /// <summary>16進の番地を読む（&amp;H・0x・$・&amp; を付けても、終わりに H を付けてもよい）。</summary>
-    internal static bool TryParseAddress(string text,out int value) {
-        text=text.Trim();
-        if(text.StartsWith("&H",StringComparison.OrdinalIgnoreCase)||text.StartsWith("0x",StringComparison.OrdinalIgnoreCase))text=text[2..];
-        else if(text.StartsWith('$')||text.StartsWith('&'))text=text[1..];
-        if(text.EndsWith('h') || text.EndsWith('H'))text=text[..^1];
-        return int.TryParse(text,System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture,out value);
     }
 }

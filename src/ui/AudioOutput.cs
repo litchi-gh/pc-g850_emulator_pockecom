@@ -58,11 +58,6 @@ internal sealed class AudioOutput : IDisposable
     // a burst landing in that moment filled the queue to the cap again, one chunk over.
     // 取り出してまだデバイスに渡していないチャンクの数（数えないと、その間に上限を1チャンク超える）。
     int inFlight;
-    // Kept for the smoke test: it is the only way to see the starvation collapse,
-    // which is silent from the outside apart from the audio being wrong.
-    /// <summary>デバイスに渡したサンプル数と、デバイスが空になって再開した回数（テスト用）。</summary>
-    internal long Delivered;
-    internal int Restarts;
     /// <summary>消音するか。</summary>
     internal bool Muted;
     /// <summary>音量（0〜1）。</summary>
@@ -70,7 +65,6 @@ internal sealed class AudioOutput : IDisposable
     /// <summary>再生のエラー（なければ null）。</summary>
     internal string? Error {get;private set;}
     // What the device is holding, and everything buffered ahead of it.
-    internal int PendingCount=>outstanding;
     internal int BufferedSamples {get{lock(gate)return queued.Count+(outstanding+inFlight)*Chunk;}}
     // What the pace keeps buffered: the cushion in the device, and two chunks
     // waiting behind it, well under the cap so a stalled frame still fits.
@@ -125,7 +119,7 @@ internal sealed class AudioOutput : IDisposable
             }
             Reap();
             bool wrote=false;
-            if(pending.Count==0 && primed){primed=false;Restarts++;}
+            if(pending.Count==0 && primed)primed=false;
             while(device!=IntPtr.Zero && pending.Count<Cushion && Take() is {} chunk){Write(chunk);wrote=true;}
             if(wrote)continue;
             work.Reset();
@@ -163,7 +157,6 @@ internal sealed class AudioOutput : IDisposable
         Error=null;
         pending.Add((header,data));
         lock(gate){inFlight--;outstanding=pending.Count;}
-        Delivered+=pcm.Length;
     }
 
     /// <summary>再生が終わったバッファを解放する。</summary>

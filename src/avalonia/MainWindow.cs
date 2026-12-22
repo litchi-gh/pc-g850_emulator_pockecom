@@ -42,14 +42,12 @@ internal sealed partial class MainWindow : Window
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly DispatcherTimer timer=new(DispatcherPriority.Input){Interval=TimeSpan.FromMilliseconds(8)};
     readonly string root,programRoot;
-    /// <summary>試験用（--shot・--script・--smoke-test・--manual-shots）。設定と自動保存を書かない。</summary>
+    /// <summary>試験用（--shot・--smoke-test・--manual-shots）。試験が本体を動かし（タイマーで動かさない）、設定と自動保存を書かない。</summary>
     readonly bool testing;
-    /// <summary>試験が本体を動かす（--smoke-test・--manual-shots。タイマーで動かさない）。</summary>
-    readonly bool driven;
     HardwareSettings settings=new();
     bool paused,settling,lastOff,saveOwed,fault;
     double previous,lastSaved,frameAt;
-    int speedIndex=1,frames;
+    int speedIndex=1;
     static readonly string[] Speeds=["0.5x","1x","2x","4x"];
     static readonly double[] Rates=[0.5,1,2,4];
     WindowView view=WindowView.Normal;
@@ -75,17 +73,11 @@ internal sealed partial class MainWindow : Window
     }
     internal MainWindow(string[] args) {
         programRoot=AppFolders.Program();root=AppFolders.Data(programRoot);
-        string? Option(string name){int i=Array.IndexOf(args,name);return i>=0 && i+1<args.Length?args[i+1]:null;}
-        // --shot ROM out.png [steps...]: the Windows program's form (Shot.cs), driven as the tests are. --shot out.png with
-        // the ROM anywhere, and --script file: the older form, run in real time (RunScript).
-        // --shot ROM 出力.png [手順...] は Windows 版と同じ形（Shot.cs）。--shot 出力.png（ROM はどこでも）と --script は前からの形（RunScript）。
-        bool steps=args.Length>2 && args[0]=="--shot" && !args[1].EndsWith(".png",StringComparison.OrdinalIgnoreCase) && !args.Contains("--script");
-        string? shot=steps?null:Option("--shot"),script=Option("--script");
-        // --smoke-test ROM folder, --manual-shots ROM folder [ja|en] [Light|Dark]: as the Windows program's (SmokeTest.cs, ManualShots.cs).
-        // --smoke-test・--manual-shots は Windows 版と同じ使い方（このフォルダの SmokeTest.cs・ManualShots.cs）。
-        string? job=steps || args.Length>2 && args[0] is "--smoke-test" or "--manual-shots"?args[0]:null;
-        driven=job is not null;
-        testing=shot is not null || script is not null || driven;
+        // --shot ROM out.png [steps...], --smoke-test ROM folder, --manual-shots ROM folder [ja|en] [Light|Dark]: as the
+        // Windows program's (Shot.cs, SmokeTest.cs, ManualShots.cs).
+        // --shot・--smoke-test・--manual-shots は Windows 版と同じ使い方（このフォルダの Shot.cs・SmokeTest.cs・ManualShots.cs）。
+        string? job=args.Length>2 && args[0] is "--shot" or "--smoke-test" or "--manual-shots"?args[0]:null;
+        testing=job is not null;
         input=new(()=>core,()=>paused,surface.SetPressed);
         loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,Draw,AskLoader,AskLoaderText);
         string? problem=null,kept=null;
@@ -171,7 +163,7 @@ internal sealed partial class MainWindow : Window
         timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw();};
         Opened+=async (_,_)=>{
             surface.Focus();
-            string? rom=job is not null?args[1]:args.FirstOrDefault(a=>!a.StartsWith('-') && a!=shot && a!=script);
+            string? rom=job is not null?args[1]:args.FirstOrDefault(a=>!a.StartsWith('-'));
             string? splitProblem=null;
             if(rom is null)await Try(()=>{rom=StartRom(root,settings,out splitProblem);return Task.CompletedTask;});
             if(problem is not null)await Ask.Message(this,HardwareSettings.StartNote(problem,kept,settings.Unread));
@@ -184,7 +176,6 @@ internal sealed partial class MainWindow : Window
             // Once a day at most, in the background; nothing is said if it fails.
             // 1日に1回まで、裏で新しい版を確認する（失敗しても何も言わない）。
             if(!testing && settings.CheckUpdates && DateTime.UtcNow-settings.UpdateCheckedAt>=TimeSpan.FromDays(1))_=CheckForUpdate(false);
-            if(testing)_=RunScript(shot,script);
         };
     }
     /// <summary>ウィンドウのタイトル：外観の機種名と、このアプリの版。</summary>
@@ -238,13 +229,13 @@ internal sealed partial class MainWindow : Window
         menu.Items.Add(Sub(L.T("速度","Speed"),Icons.Speed,Speeds.Select((s,i)=>Item(s,null,()=>SetSpeed(i),speedIndex==i))));
         menu.Items.Add(new Separator());
         menu.Items.Add(Sub(L.T("ウィンドウの表示","Window"),Icons.View,((WindowView[])[WindowView.Normal,WindowView.Body,WindowView.Screen]).Select(v=>Item(v switch{WindowView.Normal=>L.T("通常（タイトル・ボタンを表示）","Normal (title and buttons)"),WindowView.Body=>L.T("本体だけ","Case only"),_=>L.T("画面だけ","Screen only")},null,()=>SetView(v),view==v))));
-        menu.Items.Add(Item(L.T("常に手前に表示","Always on top"),null,()=>{settings=settings with{TopMost=!settings.TopMost};Topmost=settings.TopMost;SaveSettings();},settings.TopMost));
+        menu.Items.Add(Item(L.T("常に手前に表示","Always on top"),null,()=>{CloseSettings();settings=settings with{TopMost=!settings.TopMost};Topmost=settings.TopMost;SaveSettings();},settings.TopMost));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(L.T("最小化","Minimize"),Icons.Minimize,()=>WindowState=WindowState.Minimized));
         menu.Items.Add(Item(L.T("終了","Exit"),Icons.Close,Close));
     }
-    // An error is said in a message; on a test run (--shot, --script), on the standard error instead, with exit code 1.
-    // エラーはメッセージで知らせる。試験の起動（--shot・--script）では、標準エラーに書いて終了コードを 1 にする。
+    // An error is said in a message; on a test run (--shot and the like), on the standard error instead, with exit code 1.
+    // エラーはメッセージで知らせる。試験の起動（--shot など）では、標準エラーに書いて終了コードを 1 にする。
     async void Try(Action action)=>await Try(()=>{action();return Task.CompletedTask;});
     async Task Try(Func<Task> action) {
         try{await action();}
@@ -338,6 +329,10 @@ internal sealed partial class MainWindow : Window
         var w=ShowWindow("settings",()=>new SettingsWindow(settings,core?.Family??PocketLayout.Family.G850,CurrentLook));
         w.Apply=async edit=>{try{ReleaseKeys();ApplySettings(edit(settings));return true;}catch(Exception ex){await Ask.Message(w,ex.Message);return false;}};
     }
+    // The settings window holds a copy of the settings and of the ROM's looks; "Apply" writes the whole copy back.
+    // A setting changed elsewhere (mute, always on top) or another ROM closes it, so a stale copy is never applied.
+    // 設定ウィンドウは開いたときの設定と外観の写しを持ち、「適用」で全部を書き戻す。ほかの所で設定を変えたときや ROM を変えたときは閉じる（古い写しを適用しない）。
+    void CloseSettings(){if(windows.TryGetValue("settings",out var w))w.Close();}
     void ShowDisplay() {
         var w=ShowWindow("display",()=>new DisplayWindow());
         w.LcdChanged=SetLcd;w.ViewChanged=SetView;
@@ -391,10 +386,20 @@ internal sealed partial class MainWindow : Window
             if(manual)await Ask.Message(this,L.T($"最新のバージョンです（{UpdateCheck.Current}）。",$"This is the latest version ({UpdateCheck.Current})."));
             return;
         }
-        if(!manual && release.Tag==settings.SkippedUpdate)return;
+        if(Announce(release,manual) && manual)await OpenUpdate();
+    }
+    /// <summary>新しい版をツールバーとメニューに知らせる（自動の確認では、通知しないことにした版は知らせない）。</summary>
+    /// <returns>知らせたか</returns>
+    bool Announce(Release release,bool manual) {
+        if(!manual && release.Tag==settings.SkippedUpdate)return false;
         available=release;
         if(updateNotice?.Content is StackPanel row && row.Children[1] is TextBlock label){label.Text=L.T($"新しいバージョン {release.Tag}",$"New version {release.Tag}");updateNotice.IsVisible=true;}
-        if(manual)await OpenUpdate();
+        return true;
+    }
+    /// <summary>知らせている版を、次から知らせない（お知らせの「このバージョンは通知しない」）。</summary>
+    void SkipUpdate() {
+        if(available is null)return;
+        settings=settings with{SkippedUpdate=available.Tag};SaveSettings();available=null;if(updateNotice is not null)updateNotice.IsVisible=false;
     }
     /// <summary>新しい版のお知らせを開く。入れ終えたら新しいものを起動し直し、「通知しない」なら次から知らせない。</summary>
     async Task OpenUpdate() {
@@ -409,8 +414,7 @@ internal sealed partial class MainWindow : Window
             startAfterClose=Path.Combine(programRoot,"PC-G850");
             Close();return;
         }
-        if(!w.Skip)return;
-        settings=settings with{SkippedUpdate=available.Tag};SaveSettings();available=null;updateNotice!.IsVisible=false;
+        if(w.Skip)SkipUpdate();
     }
 
     // --- The machine ---------------------------------------------------------------
@@ -446,30 +450,12 @@ internal sealed partial class MainWindow : Window
     /// <summary>ROM を開き直す（今のコアは RAM などを保存してから破棄する）。</summary>
     /// <param name="restore">保存してある RAM と状態を復元するか</param>
     void SwitchRom(string path,bool restore) {
+        CloseSettings();
         var next=new Core(path);
-        // The saved RAM goes into the new machine before it takes over; then the
-        // machine starts from the reset, as the real one does with its RAM kept.
-        // 保存した RAM は、差し替える前に新しいコアへ読む。読めなければ、それまでのコアのまま。
-        // A RAM file that cannot be read is kept under another name (.bad-date) and the machine starts without it:
-        // left in place, it would stop this ROM from opening at every start. If it cannot be moved, nothing changes
-        // (the autosave would write over it).
-        // 読めない RAM のファイルは別名（.bad-日時）で残し、それなしで起動する（そのままだと、この ROM が毎回開けない）。
-        // 別名にできなければ、それまでのとおり（自動保存が上書きするため）。
-        string ramProblem="";
+        string problem="";
         try {
             if(core is not null){ReleaseKeys();SavePersistent();loader.Drop();}
-            if(restore && !testing) {
-                try {next.LoadMemory(MemoryDirectory(next));}
-                catch(Exception ex) when(ex is InvalidDataException or IOException or UnauthorizedAccessException) {
-                    string ram=Core.InternalFile(MemoryDirectory(next)),aside=ram+".bad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                    bool moved;
-                    try {File.Move(ram,aside,true);moved=true;} catch(Exception) {moved=false;}
-                    if(!moved)throw;
-                    ramProblem=L.T("保存RAMを読めなかったため、RAMを初期化して起動します。\n","Could not read the saved RAM, starting with a cleared RAM.\n")+ex.Message
-                        +L.T($"\n元のファイルは {Path.GetFileName(aside)} として残しました。",$"\nThe file was kept as {Path.GetFileName(aside)}.");
-                }
-                next.Reset();
-            }
+            if(restore && !testing)problem=RestoreSaved(next,MemoryDirectory(next),AutoSavePath(next));
         } catch {next.Dispose();throw;}
         core?.Dispose();core=next;surface.Core=core;audio.Flush();Keyboard.EqualsOnL=core.EqualsOnL;Keyboard.PowerOnSqrt=core.PowerOnSqrt;
         // The PC stays plugged into the new machine. PC はつないだまま。
@@ -478,26 +464,50 @@ internal sealed partial class MainWindow : Window
         // 外観は ROM の系統（PC-G850 系か PC-E200 系）に合わせる。
         SetAppearance(CurrentLook);
         paused=fault=false;ShowPause();statusKey=default;
-        if(ramProblem.Length>0)_=Ask.Message(this,ramProblem);
-        if(restore && !testing) {
-            // The snapshot resumes where the machine was, when it is at least as new as the RAM file.
-            // 自動保存の状態は、RAM のファイル以上に新しいときだけ復元する（続きから動く）。
-            string snapshot=AutoSavePath(core),ram=Core.InternalFile(MemoryDirectory(core));
-            if(File.Exists(snapshot) && (!File.Exists(ram) || File.GetLastWriteTimeUtc(snapshot)>=File.GetLastWriteTimeUtc(ram))) {
-                try {core.Load(snapshot);}
-                catch(Exception ex) {
-                    // The file is kept under another name (.bad-date) first: the autosave would write over it within seconds.
-                    // 先にファイルを別名（.bad-日時）で残す（自動保存が数秒で上書きする）。
-                    string aside=snapshot+".bad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                    try {File.Move(snapshot,aside,true);} catch(Exception) {aside="";}
-                    _=Ask.Message(this,L.T("状態を復元できなかったため、保存RAMから起動します。\n","Could not restore the snapshot, starting from the saved RAM.\n")+ex.Message
-                        +(aside.Length>0?L.T($"\n元のファイルは {Path.GetFileName(aside)} として残しました。",$"\nThe file was kept as {Path.GetFileName(aside)}."):""));
-                }
-            }
-        }
+        if(problem.Length>0)_=Ask.Message(this,problem);
         core.Run(core.ClockHz/2);
         Native.g850_audio(core.Handle,soundBuffer,soundBuffer.Length);previous=clock.Elapsed.TotalSeconds;
         surface.Redraw();Draw();
+    }
+    // The saved RAM goes into the new machine before it takes over; then the
+    // machine starts from the reset, as the real one does with its RAM kept.
+    // 保存した RAM は、差し替える前に新しいコアへ読み、RESET から動かす（実機が RAM を残したまま起動するのと同じ）。
+    // A RAM file that cannot be read is kept under another name (.bad-date) and the machine starts without it:
+    // left in place, it would stop this ROM from opening at every start. If it cannot be moved, nothing changes
+    // (the autosave would write over it).
+    // 読めない RAM のファイルは別名（.bad-日時）で残し、それなしで起動する（そのままだと、この ROM が毎回開けない）。
+    // 別名にできなければ例外（それまでのコアのまま。自動保存が上書きするため）。
+    /// <summary>保存した RAM を読んで RESET し、RAM のファイル以上に新しい自動保存の状態があれば読む（続きから動く）。--smoke-test も呼ぶ。</summary>
+    /// <param name="next">読み込む先のコア（まだ使っていないもの）</param>
+    /// <param name="memory">RAM のファイルのフォルダ</param>
+    /// <param name="snapshot">自動保存の状態のファイル</param>
+    /// <returns>知らせる文（読めずに別名にしたファイル。なければ空）</returns>
+    /// <exception cref="IOException">RAM のファイルが読めず、別名にもできない</exception>
+    internal static string RestoreSaved(Core next,string memory,string snapshot) {
+        string Aside(string file)=>file+".bad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        string Kept(string aside)=>L.T($"\n元のファイルは {Path.GetFileName(aside)} として残しました。",$"\nThe file was kept as {Path.GetFileName(aside)}.");
+        var said=new List<string>();
+        string ram=Core.InternalFile(memory);
+        try {next.LoadMemory(memory);}
+        catch(Exception ex) when(ex is InvalidDataException or IOException or UnauthorizedAccessException) {
+            string aside=Aside(ram);
+            bool moved;
+            try {File.Move(ram,aside,true);moved=true;} catch(Exception) {moved=false;}
+            if(!moved)throw;
+            said.Add(L.T("保存RAMを読めなかったため、RAMを初期化して起動します。\n","Could not read the saved RAM, starting with a cleared RAM.\n")+ex.Message+Kept(aside));
+        }
+        next.Reset();
+        if(File.Exists(snapshot) && (!File.Exists(ram) || File.GetLastWriteTimeUtc(snapshot)>=File.GetLastWriteTimeUtc(ram))) {
+            try {next.Load(snapshot);}
+            catch(Exception ex) {
+                // The file is kept under another name (.bad-date) first: the autosave would write over it within seconds.
+                // 先にファイルを別名（.bad-日時）で残す（自動保存が数秒で上書きする）。
+                string aside=Aside(snapshot);
+                try {File.Move(snapshot,aside,true);} catch(Exception) {aside="";}
+                said.Add(L.T("状態を復元できなかったため、保存RAMから起動します。\n","Could not restore the snapshot, starting from the saved RAM.\n")+ex.Message+(aside.Length>0?Kept(aside):""));
+            }
+        }
+        return string.Join("\n\n",said);
     }
     void NextFrame()=>RequestAnimationFrame(_=>{if(!IsVisible)return;Advance();Draw();NextFrame();});
     /// <summary>経過時間の分だけ本体を進め、音声と自動保存を行う。</summary>
@@ -561,7 +571,7 @@ internal sealed partial class MainWindow : Window
     }
     /// <summary>LCD とステータスバーを、変わっていれば描き直す。</summary>
     void Draw() {
-        frameAt=clock.Elapsed.TotalSeconds;frames++;
+        frameAt=clock.Elapsed.TotalSeconds;
         if(core is not null){core.Refresh();settling=surface.UpdateLcd();}
         ShowStatus();
     }
@@ -598,7 +608,7 @@ internal sealed partial class MainWindow : Window
             Tip:(key.Sio?L.T("11 ピンに PC をつないでいます","A PC is on the 11 pins"):L.T("11 ピンには何もつないでいません","Nothing is on the 11 pins"))+L.T("\n押すと「11ピン通信」を開きます","\nClick to open the 11-pin SIO window"),
             Short:key.Sio?L.T("接続","on"):L.T("未接続","off")));
         fields.Add(
-            new(settings.Muted || audio.Error is not null?Icons.Mute:Icons.Volume,audio.Error??(settings.Muted?L.T("消音","Muted"):L.T("音声ON","Sound on")),Click:()=>{settings=settings with{Muted=!settings.Muted};audio.Muted=settings.Muted;SaveSettings();ShowStatus();},
+            new(settings.Muted || audio.Error is not null?Icons.Mute:Icons.Volume,audio.Error??(settings.Muted?L.T("消音","Muted"):L.T("音声ON","Sound on")),Click:()=>{CloseSettings();settings=settings with{Muted=!settings.Muted};audio.Muted=settings.Muted;SaveSettings();ShowStatus();},
                 Tip:settings.Muted?L.T("押すと音を出します","Click to unmute"):L.T("押すと消音します","Click to mute"),Warn:audio.Error is not null,Short:audio.Error is null && !settings.Muted?"ON":null));
         if(pad is not null)fields.Add(new(Icons.Game,pad,Click:ShowPad,Tip:(padDevice is not null?padDevice.Name+L.T($"\nプリセット: {padConfig.Current.Name}",$"\nPreset: {padConfig.Current.Name}"):L.T("コントローラーが見つかりません","No controller found"))+L.T("\n押すと「コントローラー」を開きます","\nClick to open the Controller window"),Short:padDevice is not null?L.T("接続中","on"):L.T("未接続","off")));
         fields.Add(new(Icons.Speed,L.T("速度 ","Speed ")+Speeds[speedIndex],Click:()=>SetSpeed((speedIndex+1)%Speeds.Length),Tip:L.T("押すと速度を切り替えます（0.5x → 1x → 2x → 4x）","Click for the next speed (0.5x → 1x → 2x → 4x)"),Short:Speeds[speedIndex]));
@@ -828,55 +838,5 @@ internal sealed partial class MainWindow : Window
     internal Window TestWindow(string key) {
         (key switch{"debug"=>(Action)ShowDebugger,"machine-code"=>ShowMachineCode,"sio"=>ShowSio,"text"=>ShowText,"display"=>ShowDisplay,"settings"=>ShowSettings,"controller"=>ShowPad,_=>throw new ArgumentException(key)})();
         return windows[key];
-    }
-    /// <summary>試験用：スクリプトを1行ずつ実行して終わる（スクリプトがなければ3秒後の絵を保存する）。</summary>
-    async Task RunScript(string? shot,string? script) {
-        string[] lines=script is null?["wait 3",$"shot {shot}"]:File.ReadAllLines(script);
-        try {
-            foreach(string line in lines) {
-                string[] part=line.Trim().Split(' ',2);string rest=part.Length>1?part[1]:"";
-                switch(part[0]) {
-                case "wait":await Task.Delay(TimeSpan.FromSeconds(double.Parse(rest,CultureInfo.InvariantCulture)));break;
-                case "key":input.Tap(Keyboard.Codes[rest]);break;
-                case "type":input.Paste(rest);break;
-                case "enter":input.Tap(Keyboard.Codes["ENTER"]);break;
-                case "view":SetView(Enum.Parse<WindowView>(rest,true));break;
-                case "real":SetLcd(!surface.RealLcd,surface.Contrast);break;
-                // "afterimage off|smooth|real": the LCD's afterimage (a test run starts without it).
-                // 液晶の残像（試験の起動では残像なしで始まる）。
-                case "afterimage":surface.SetAfterimage(rest!="off",rest=="real");break;
-                case "model":SetAppearance(rest);break;
-                case "top":Topmost=!Topmost;break;
-                case "press":surface.SetPressed(rest,true);break;
-                case "load":Console.WriteLine(await loader.Load(rest,false));break;
-                case "run":Console.WriteLine(await loader.Load(rest,true));break;
-                case "reserve":Console.WriteLine(ReserveMachineCode(int.Parse(rest,NumberStyles.HexNumber)));break;
-                case "sio":SetSio(rest=="on");break;
-                case "export":Console.WriteLine(WriteProgram(rest,core!.Basic.List(core)));break;
-                case "reset":AllReset();break;
-                case "pause":TogglePause();break;
-                case "save":core?.Save(rest);break;
-                case "restore":core?.Load(rest);break;
-                case "open":switch(rest){case "settings":ShowSettings();break;case "display":ShowDisplay();break;case "text":ShowText();break;case "pad":ShowPad();break;case "debug":ShowDebugger();break;case "code":ShowMachineCode();break;case "sio":ShowSio();break;
-                    case "update":windows["update"]=new UpdateWindow(new Release(new Version(9,9),"v9.9","Test",UpdateCheck.Releases,"- A\n- B"));windows["update"].Show(this);break;}break;
-                case "shot": {
-                    // "shot file [window]": the main window, or one opened, as drawn.
-                    var parts=rest.Split(' ');Window w=parts.Length>1?windows[parts[1]]:this;
-                    var size=new PixelSize((int)(w.ClientSize.Width*w.RenderScaling),(int)(w.ClientSize.Height*w.RenderScaling));
-                    using var bitmap=new RenderTargetBitmap(size,new Vector(96*w.RenderScaling,96*w.RenderScaling));
-                    bitmap.Render(w);
-                    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(parts[0]))!);
-                    bitmap.Save(parts[0],PngBitmapEncoderOptions.Default);break;
-                }
-                case "info":
-                    Console.WriteLine($"view={view} position={Position} size={ClientSize} scaling={RenderScaling} topmost={Topmost} transparency={ActualTransparencyLevel} frames={frames} at {clock.Elapsed.TotalSeconds:F1}s lcd={surface.LcdRepaints} sound={audio.Error??"ok"} {(audio is AlsaSound a?$"delivered={a.Delivered} underruns={a.Underruns}":"")}");
-                    Console.WriteLine("status: "+status.Text);
-                    break;
-                case "pads":foreach(var d in GamePad.Scan()){GamePad.Read(d,padPressed);Console.WriteLine($"{d.Id} {d.Name} {d.Kind} pressed={string.Join(",",padPressed)}");}break;
-                }
-            }
-            if(core is not null)Console.WriteLine(core.ScreenText());
-        } catch(Exception ex) {Console.Error.WriteLine(ex);Environment.ExitCode=1;}
-        Close();
     }
 }

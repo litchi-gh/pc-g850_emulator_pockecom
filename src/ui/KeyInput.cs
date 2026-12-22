@@ -44,8 +44,6 @@ internal sealed class KeyInput<TBy>(Func<Core?> getCore,Func<bool> blocked,Actio
     internal int Wait;
     /// <summary>待ち行列が空で、最後のキーの時間も過ぎたか。</summary>
     public bool Idle=>Queue.Count==0 && Wait==0;
-    /// <summary>送り終えるまでのサイクル数。</summary>
-    internal int Backlog=>Wait+Queue.Sum(x=>x.Cycles);
     static int Shift=>Keyboard.Codes["SHIFT"];
     static bool ChangesMode(int code)=>code==Keyboard.Codes["BASIC"] || code==Keyboard.Codes["TEXT"];
     static string NameOf(int code)=>Keyboard.Name(code);

@@ -65,13 +65,8 @@ internal sealed class BasicImage
         }
         words=list.DistinctBy(w=>w.Item1).OrderByDescending(w=>w.Item1.Length).ToArray();
     }
-    /// <summary>1文字を本体の文字コードにする（半角カナ・¥ も。ないものは null）。</summary>
-    static byte? Code(char c)=>c switch {
-        >=' ' and <='~'=>(byte)c,
-        '¥'=>0x5c,
-        >='｡' and <='ﾟ'=>(byte)(0xa1+c-'｡'),
-        _=>null
-    };
+    /// <summary>1文字を本体の文字コードにする（TextSource.MachineByte。BASIC の行に TAB は入れない。ないものは null）。</summary>
+    static byte? Code(char c)=>c=='\t'?null:TextSource.MachineByte(c);
     /// <summary>行の中身（行番号のあと）を本体の形にする。</summary>
     /// <exception cref="InvalidDataException">本体にない文字がある</exception>
     internal byte[] Tokens(string text,int number) {
@@ -241,15 +236,16 @@ internal sealed class BasicImage
                         if(word>head && line[word-1]!=':' && (Joins(line[^1]) || line[^1]==' '))line.Append(' ');
                         line.Append(name);k++;
                         rest=name=="REM";
-                        if(k+1<last && (bytes[k+1] is 0xfe or 0x1f or 0x20 || Joins((char)bytes[k+1]) || rest))line.Append(' ');
+                        // Not before another keyword (FEh, which Joins counts as a kana): that one puts its own space in front.
+                        // 次が命令（FEh。Joins はかなとして数える）なら付けない（次の命令が前に付ける）。
+                        if(k+1<last && (bytes[k+1]!=0xfe && (bytes[k+1] is 0x1f or 0x20 || Joins((char)bytes[k+1])) || rest))line.Append(' ');
                         continue;
                     }
                     if(b==(byte)':' && k+1<last && bytes[k+1]==(byte)'\'')continue;
                     if(b==(byte)'\'')rest=true;
                 }
                 if(b==(byte)'"' && !rest)quoted=!quoted;
-                char? c=b switch {>=0x20 and <=0x7e=>(char)b,>=0xa1 and <=0xdf=>(char)('｡'+b-0xa1),_=>null};
-                if(c is char ch)line.Append(ch);else {line.Append('?');unknown++;}
+                if(TextSource.MachineChar(b) is char ch)line.Append(ch);else {line.Append('?');unknown++;}
             }
             text.Append(line.ToString().TrimEnd(' ')).Append("\r\n");lines++;
         }

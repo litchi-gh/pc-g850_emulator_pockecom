@@ -47,9 +47,6 @@ internal sealed class PocketView : Panel
     (Color Lit,Color Unlit,Color Off) Colours {get{var c=LcdGlass.Colors(contrast,realLcd);return (Paint.Of(c.Lit),Paint.Of(c.Unlit),Paint.Of(c.Off));}}
     internal bool RealLcd=>realLcd;
     internal int Contrast=>contrast;
-    internal bool Afterimage=>motion.Afterimage;
-    internal bool RealAfterimage=>motion.Real;
-    internal bool ScreenOnly=>screenOnly;
     /// <summary>表示している部分の大きさ（仮想の座標）と、周りの余白（左右・上下それぞれの合計）。</summary>
     internal Size ShownSize=>screenOnly?LcdRegion.Size:new Size(CanvasWidth,400);
     internal double Border=>screenOnly?0:12;
@@ -160,8 +157,6 @@ internal sealed class PocketView : Panel
     readonly byte[] shown=new byte[LcdSize.W*LcdSize.H];
     uint shownSymbols;
     bool shownAny;
-    /// <summary>LCD を描き直させた回数（テスト用）。</summary>
-    internal int LcdRepaints;
     /// <summary>LCD を読み直したあとに呼ぶ：ドットか表示シンボルが変わっていれば、それだけを描き直させる。</summary>
     /// <returns>残像のドットがまだ変わっている途中か（なら、次のコマも呼ぶ）</returns>
     internal bool UpdateLcd() {
@@ -170,7 +165,7 @@ internal sealed class PocketView : Panel
         var symbols=Symbols;
         if(!shownAny || symbols!=shownSymbols){shownSymbols=symbols;symbolLayer.InvalidateVisual();}
         if(shownAny && !motion.OffsetsChanged && motion.Shade.AsSpan().SequenceEqual(shown))return settling;
-        motion.Shade.CopyTo(shown,0);shownAny=true;LcdRepaints++;
+        motion.Shade.CopyTo(shown,0);shownAny=true;
         dotLayer.InvalidateVisual();
         return settling;
     }

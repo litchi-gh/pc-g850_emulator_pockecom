@@ -49,16 +49,28 @@ internal static class IntelHex
         return blocks;
     }
     /// <summary>at からのバイト列を Intel HEX にする（1 行 16 バイト、行の終わりは CR LF、最後に終わりのレコード）。</summary>
-    internal static string Write(int at,byte[] data) {
+    internal static string Write(int at,byte[] data)=>Write([(at,data)],"\r\n");
+    /// <summary>塊を Intel HEX にする（1 行 16 バイト、最後に終わりのレコード）。</summary>
+    /// <param name="eol">行の終わり</param>
+    internal static string Write(IEnumerable<(int Address,byte[] Data)> blocks,string eol) {
         var text=new System.Text.StringBuilder();
-        for(int i=0;i<data.Length;i+=16) {
-            int n=Math.Min(16,data.Length-i),address=at+i;
-            var record=new byte[n+4];
-            record[0]=(byte)n;record[1]=(byte)(address>>8);record[2]=(byte)address;record[3]=0;
-            Array.Copy(data,i,record,4,n);
-            byte sum=0;foreach(byte b in record)sum+=b;
-            text.Append(':').Append(Convert.ToHexString(record)).Append(((byte)-sum).ToString("X2")).Append("\r\n");
-        }
-        return text.Append(":00000001FF\r\n").ToString();
+        foreach(var (at,data) in blocks)
+            for(int i=0;i<data.Length;i+=16) {
+                int n=Math.Min(16,data.Length-i),address=at+i;
+                var record=new byte[n+4];
+                record[0]=(byte)n;record[1]=(byte)(address>>8);record[2]=(byte)address;record[3]=0;
+                Array.Copy(data,i,record,4,n);
+                byte sum=0;foreach(byte b in record)sum+=b;
+                text.Append(':').Append(Convert.ToHexString(record)).Append(((byte)-sum).ToString("X2")).Append(eol);
+            }
+        return text.Append(":00000001FF").Append(eol).ToString();
+    }
+    /// <summary>16 進の番地や長さを読む（&amp;H・0x・$・&amp; を付けても、終わりに H を付けてもよい）。</summary>
+    internal static bool TryParseAddress(string text,out int value) {
+        text=text.Trim();
+        if(text.StartsWith("&H",StringComparison.OrdinalIgnoreCase) || text.StartsWith("0x",StringComparison.OrdinalIgnoreCase))text=text[2..];
+        else if(text.StartsWith('$') || text.StartsWith('&'))text=text[1..];
+        if(text.EndsWith('h') || text.EndsWith('H'))text=text[..^1];
+        return int.TryParse(text,System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture,out value);
     }
 }

@@ -251,20 +251,13 @@ internal sealed class DebugWindow : AppWindow
         // The address is hex digits, not text: no input method (a Japanese IME would hold the keys back).
         // 番地は16進の数字なので、入力方式（日本語の IME）を使わない。
         InputMethod.SetIsInputMethodEnabled(addressBox,false);
-        addressBox.KeyDown+=(_,e)=>{if(e.Key!=Key.Enter)return;e.Handled=true;if(TryParse(addressBox.Text??"",out int v))memory.Jump(v&0xffff);Render();};
+        addressBox.KeyDown+=(_,e)=>{if(e.Key!=Key.Enter)return;e.Handled=true;if(IntelHex.TryParseAddress(addressBox.Text??"",out int v))memory.Jump(v&0xffff);Render();};
         memory.Moved+=()=>{int at=memory.Caret>=0?memory.Caret:memory.Address;addressBox.Text=at.ToString("X4");ShowRegion();map.Marker=at;};
         memory.Note+=text=>note.Text=text;
         note.Text=L.T("メモリ欄をクリックして16進を入力すると、その場で書き換えます（RAM 0000-7FFF のみ）。青はROM、「:」の右は8バイトのチェックサムです。","Click a byte and type hex digits to edit it in place (RAM 0000-7FFF only). Blue is ROM; after each \":\" is the checksum of eight bytes.");
         timer.Tick+=(_,_)=>{if(live.IsChecked==true)Render();};
         Opened+=(_,_)=>{memory.Jump(0x0100);Render();timer.Start();};
         Closed+=(_,_)=>timer.Stop();
-    }
-    /// <summary>16進のアドレスを読む（&amp;H・0x・$・&amp; の付いた形も受け付ける）。</summary>
-    internal static bool TryParse(string text,out int value) {
-        text=text.Trim();
-        if(text.StartsWith("&H",StringComparison.OrdinalIgnoreCase) || text.StartsWith("0x",StringComparison.OrdinalIgnoreCase))text=text[2..];
-        else if(text.StartsWith('$') || text.StartsWith('&'))text=text[1..];
-        return int.TryParse(text,NumberStyles.HexNumber,CultureInfo.InvariantCulture,out value);
     }
     /// <summary>BIN の書込み・書出しのウィンドウを開き、終わったらその位置を表示する。</summary>
     /// <param name="saving">書出しなら true</param>

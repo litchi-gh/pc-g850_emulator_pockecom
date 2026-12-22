@@ -67,19 +67,7 @@ internal sealed class SioMachineCode
     /// <param name="endOfFile">ファイルの終わりのコードを付けるか（PC-G850 系の R だけが待つ）</param>
     /// <param name="eof">ファイルの終わりのコード</param>
     internal byte[] ForMonitor(byte[] lineEnd,bool endOfFile,byte eof) {
-        string eol=Encoding.Latin1.GetString(lineEnd);
-        var text=new StringBuilder();
-        foreach(var (address,data) in Blocks)
-            for(int i=0;i<data.Length;i+=16) {
-                int n=Math.Min(16,data.Length-i),at=address+i;
-                var record=new byte[n+4];
-                record[0]=(byte)n;record[1]=(byte)(at>>8);record[2]=(byte)at;record[3]=0;
-                Array.Copy(data,i,record,4,n);
-                byte sum=0;foreach(byte b in record)sum+=b;
-                text.Append(':').Append(Convert.ToHexString(record)).Append(((byte)-sum).ToString("X2")).Append(eol);
-            }
-        text.Append(":00000001FF").Append(eol);
-        var bytes=Encoding.Latin1.GetBytes(text.ToString());
+        var bytes=Encoding.Latin1.GetBytes(IntelHex.Write(Blocks,Encoding.Latin1.GetString(lineEnd)));
         return endOfFile?[..bytes,eof]:bytes;
     }
 
