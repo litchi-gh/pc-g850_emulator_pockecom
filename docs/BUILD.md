@@ -77,7 +77,7 @@ Visual Studio の C++ x64 ビルドツールと .NET 10 SDK を使います。`E
 
 ### リリースする
 
-1. `src/avalonia/PcG850.Avalonia.csproj` と `src/cli/PokeCom.Cli.csproj` の `<Version>` をそろえて上げます。`docs/CHANGELOG.md` と `docs/CHANGELOG_en.md` の「未リリース」の見出しを、版と日付（例「0.3.1（2026-12-20）」）に変えます。
+1. `src/avalonia/PcG850.Avalonia.csproj` と `src/cli/PokeCom.Cli.csproj` の `<Version>` をそろえて上げます。`docs/CHANGELOG.md` と `docs/CHANGELOG_en.md` の「未リリース」の見出しを、版と日付（例「0.4.0（2026-12-24）」）に変えます。
 2. `package.ps1`（Windows）と `tools/package-linux.sh`（Linux）で配布物を作ります。macOS の `pokecom-g850` は、GitHub の Actions の「macOS command line」（`.github/workflows/macos-cli.yml`）を手で動かして作り、できたもの（Artifacts）を取ってきます。
 3. [GitHub のリポジトリ](https://github.com/litchi-gh/pc-g850_emulator_pockecom)で、タグ `v<版>`（例 `v0.1.0`）のリリースを作り、`dist` の `-setup.exe`、`-win-x64.zip`、`pokecom-g850-…-win-x64.zip`、`-SHA256.txt`、`-linux-x64.tar.gz`、`.deb`、macOS の `pokecom-g850-…-osx-arm64.tar.gz`・`-osx-x64.tar.gz` を付けます。`-SHA256.txt` は全部のファイルの SHA-256 を 1 つにまとめたものにし（Linux の更新もここから探すため）、同じ内容を「## SHA-256」の節としてリリースの本文に貼ります。
 
@@ -126,7 +126,7 @@ Mac がなくても、GitHub の Mac で作れます。Actions の「macOS comma
 ルートの `install.sh` は、配布物の `.tar.gz` を利用者のフォルダに入れます。`--emulator` を付けなければ、[リリース](https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases)の最新のものを取ってきます。
 
 ```sh
-sh install.sh --emulator dist/PC-G850-Emulator-0.3.1-linux-x64.tar.gz --rom 自分のROM
+sh install.sh --emulator dist/PC-G850-Emulator-0.4.0-linux-x64.tar.gz --rom 自分のROM
 ```
 
 - 入れる先は `~/pockecom/Emulator-G850`（`POCKECOM_HOME` で `~/pockecom` を変えられる）、コマンドは `~/.local/bin` の `pc-g850` と `pokecom-g850`（macOS は `pokecom-g850` だけ）です。Linux ではアプリの一覧の項目も作ります。

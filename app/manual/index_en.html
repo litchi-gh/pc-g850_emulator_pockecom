@@ -48,7 +48,7 @@
 <header>
   <h1>PC-G850 Series Emulator User Manual</h1>
   <p>Models: PC-G850, PC-G850S, PC-G850V, PC-G850VS; PC-E200, PC-E220, PC-G802; PC-G813; PC-G815</p>
-  <p>How to use "PokeComG850" v0.3.1, the Windows desktop emulator &nbsp;·&nbsp; <a href="index.html" style="color:#c8d0da">日本語版</a></p>
+  <p>How to use "PokeComG850" v0.4.0, the Windows desktop emulator &nbsp;·&nbsp; <a href="index.html" style="color:#c8d0da">日本語版</a></p>
 </header>
 
 <div class="wrap">
@@ -93,7 +93,7 @@
 <img src="images-en/main-g850v.png" alt="Main window">
 <figcaption>The main window: toolbar on top, the machine in the middle, the status bar at the bottom.</figcaption>
 </figure>
-<p>The title bar shows the look's model name and the version, such as "PC-G850V Emulator v0.3.1 | PokeComG850".</p>
+<p>The title bar shows the look's model name and the version, such as "PC-G850V Emulator v0.4.0 | PokeComG850".</p>
 <p>The status bar at the bottom is split into fields.</p>
 <ul>
 <li>At the left: the machine's state. Green is "Running", yellow "Paused", grey "Power OFF (Esc turns ON)". Click it to pause or resume.</li>
@@ -368,7 +368,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 
 <section id="pad">
 <h2>8. Controller</h2>
-<p>Map game pad buttons to the machine's keys. Windows' own functions read Xbox-type (XInput) pads and pads Windows shows as game controllers (DirectInput). The machine's key is held while the button is. Pads work only while the main window is in front. The mappings are kept in <code>state\controller.json</code>.</p>
+<p>Map game pad buttons to the machine's keys. Windows' own functions read Xbox-type (XInput) pads and pads Windows shows as game controllers (DirectInput). The machine's key is held while the button is. Pads work only while the main window is in front. The mappings are kept in <code>state\controller.json</code>. When it cannot be read, the emulator starts with the default preset, says so, and keeps the file as <code>controller.json.bad-date</code>.</p>
 <table>
 <tr><th>Group</th><th>Contents</th></tr>
 <tr><td>Controller and test</td><td>Choose the pad in <b>Use</b> ("Automatic (the first one found)" too); <b>Search again</b> looks again. The picture and "Pressed:" show the buttons pressed</td></tr>
@@ -598,7 +598,7 @@ OK
 <pre>wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</pre>
 <p>To make the package yourself, with g++ and the .NET 10 SDK, in the <code>Emulator</code> folder:</p>
 <pre>sh tools/package-linux.sh   # a tar.gz and a .deb in dist/ (no ROM in them)
-sh install.sh --emulator dist/PC-G850-Emulator-0.3.1-linux-x64.tar.gz --rom ~/PC-G850V.ROM</pre>
+sh install.sh --emulator dist/PC-G850-Emulator-0.4.0-linux-x64.tar.gz --rom ~/PC-G850V.ROM</pre>
 <table>
 <tr><th>What</th><th>Where</th></tr>
 <tr><td>The program, ROMs, settings, RAM and state</td><td><code>~/pockecom/Emulator-G850</code></td></tr>

@@ -48,7 +48,7 @@
 <header>
   <h1>PC-G850 シリーズ エミュレータ 取扱説明書</h1>
   <p>対応機種：PC-G850・PC-G850S・PC-G850V・PC-G850VS、PC-E200・PC-E220・PC-G802、PC-G813、PC-G815</p>
-  <p>Windows用デスクトップエミュレータ「PokeComG850」v0.3.1 の使い方 &nbsp;·&nbsp; <a href="index_en.html" style="color:#c8d0da">English</a></p>
+  <p>Windows用デスクトップエミュレータ「PokeComG850」v0.4.0 の使い方 &nbsp;·&nbsp; <a href="index_en.html" style="color:#c8d0da">English</a></p>
 </header>
 
 <div class="wrap">
@@ -93,7 +93,7 @@
 <img src="images/main-g850v.png" alt="メインウィンドウ">
 <figcaption>メインウィンドウ。上がツールバー、中央が本体、下がステータスバーです。</figcaption>
 </figure>
-<p>タイトルバーには、外観の機種名とバージョンが「PC-G850V Emulator v0.3.1 | PokeComG850」のように出ます。</p>
+<p>タイトルバーには、外観の機種名とバージョンが「PC-G850V Emulator v0.4.0 | PokeComG850」のように出ます。</p>
 <p>いちばん下のステータスバーは欄に分かれています。</p>
 <ul>
 <li>左端：本体の状態。緑は「実行中」、黄色は「一時停止」、灰色は「電源OFF（EscでON）」。押すと一時停止・再開します。</li>
@@ -368,7 +368,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 
 <section id="pad">
 <h2>8. コントローラー</h2>
-<p>ゲームパッドのボタンに本体のキーを割り当てます。Windows の機能だけで、Xbox 系（XInput）のパッドと、Windows のゲームコントローラーとして見えるパッド（DirectInput 系）を読みます。ボタンを押している間、割り当てた本体のキーを押したままにします。効くのはメインウィンドウが前にあるときだけです。割り当ては <code>state\controller.json</code> に保存します。</p>
+<p>ゲームパッドのボタンに本体のキーを割り当てます。Windows の機能だけで、Xbox 系（XInput）のパッドと、Windows のゲームコントローラーとして見えるパッド（DirectInput 系）を読みます。ボタンを押している間、割り当てた本体のキーを押したままにします。効くのはメインウィンドウが前にあるときだけです。割り当ては <code>state\controller.json</code> に保存します。読めなかったときは既定のプリセットで起動してそう知らせ、ファイルを <code>controller.json.bad-日時</code> の名前で残します。</p>
 <table>
 <tr><th>欄</th><th>内容</th></tr>
 <tr><td>コントローラーと動作の確認</td><td>「使うもの」で使うパッドを選びます（「自動（最初に見つかったもの）」も選べます）。「再検索」で探し直します。押したボタンを絵と「押しているボタン」で確かめられます</td></tr>
@@ -598,7 +598,7 @@ OK
 <pre>wget -qO- https://raw.githubusercontent.com/litchi-gh/pc-g850_emulator_pockecom/main/install.sh | sh</pre>
 <p>自分で作るときは、g++ と .NET 10 SDK で、<code>Emulator</code> フォルダから次のようにします。</p>
 <pre>sh tools/package-linux.sh   # dist/ に tar.gz と .deb（ROM は入らない）
-sh install.sh --emulator dist/PC-G850-Emulator-0.3.1-linux-x64.tar.gz --rom ~/PC-G850V.ROM</pre>
+sh install.sh --emulator dist/PC-G850-Emulator-0.4.0-linux-x64.tar.gz --rom ~/PC-G850V.ROM</pre>
 <table>
 <tr><th>入るもの</th><th>場所</th></tr>
 <tr><td>プログラム、ROM、設定・RAM・状態</td><td><code>~/pockecom/Emulator-G850</code></td></tr>

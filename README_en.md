@@ -124,7 +124,7 @@ PRINT 12*34
 Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the 11 pins.
 
 <details>
-<summary>All the features (v0.3.1)</summary>
+<summary>All the features (v0.4.0)</summary>
 
 - The machine: the Z80 (8MHz on the G850 series, from about 8.03MHz measured by recording the sound of a real PC-G850VS (g800 counts 9MHz); 4MHz on the others), switching ROM banks, 32KB of RAM, the keys, the timer, the buzzer
 - LCD: 144×48 dots and 17 symbols on the G850 series. 24 characters × 4 lines with gaps between the character cells on the E200 family and the G813; 144×32 dots with no gaps on the G815

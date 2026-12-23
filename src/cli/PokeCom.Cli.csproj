@@ -9,7 +9,7 @@
     <RootNamespace>PokeCom</RootNamespace>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <Product>PC-G850 Emulator (PokeComG850) command line</Product>
   </PropertyGroup>
   <!-- The core of the system built for: named by the runtime identifier, or the one building (tools/build-native.sh makes the .so and .dylib).
