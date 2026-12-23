@@ -1,6 +1,6 @@
 # Manual
 
-The manual of the PC-G850 Series Emulator (PokeComG850) v0.4.0. [日本語](../manual/README.md) · [README (overview)](../../README_en.md)
+The manual of the PC-G850 Series Emulator (PokeComG850) v0.3.2. [日本語](../manual/README.md) · [README (overview)](../../README_en.md)
 
 The same is also in HTML with pictures (`app\manual\index.html`, in English `index_en.html`). Help on the emulator's toolbar opens it.
 
