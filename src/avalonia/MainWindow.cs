@@ -563,7 +563,11 @@ internal sealed partial class MainWindow : Window
     void TickTape() {
         if(core is null)return;
         var file=cassette.Tick(core,name=>Notify(L.T($"テープ {name} を最後まで流しました。",$"Tape {name} played to its end.")));
-        if(file is not null && !askingTape && !testing)_=SaveTape(file);
+        if(file is null || testing)return;
+        // The file window does not stop the machine: a tape that comes while it is open is told, not lost unseen.
+        // ファイルの窓を開いていても本体は動く。その間に来たテープは、黙って捨てずに知らせる。
+        if(askingTape)Notify(L.T($"保存先を聞いている間に録音したテープ（{(file.Name.Length>0?file.Name:"TAPE")}）は保存しませんでした。",$"The tape recorded while asking where to save ({(file.Name.Length>0?file.Name:"TAPE")}) was not saved."));
+        else _=SaveTape(file);
     }
     /// <summary>BSAVE（CSAVE）で録音したファイルを、保存先を聞いて WAV にする。</summary>
     Task SaveTape(TapeFile file)=>Try(async ()=>{
