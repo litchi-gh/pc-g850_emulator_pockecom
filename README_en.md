@@ -133,12 +133,14 @@ Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the
 - Saving: the RAM and state of each ROM are saved every 5 seconds, at power-off and at exit, and the next start goes on from there. Save state and Load state
 - The RESET hole and All Reset (the ROM's "MEMORY CLEAR O.K.?" shows; N keeps the memory)
 - Text I/O: reading the LCD's text (24 characters × 6 lines; 4 lines on the E200 family, the G813 and the G815), typing from the clipboard
-- Load program (from the toolbar or by drag and drop): BASIC (text with every line numbered) goes straight into RAM (in RUN or PRO mode, in place of the program there). Machine code is written to RAM: a BIN at the address asked for, an Intel HEX (.ihx, .hex) at the addresses in the file. A source for the machine's C or assembler (.c, .asm) goes into TEXT. Other text (.bas, .txt) is typed on the keys. Files of other kinds and contents that are not text are not loaded. A state (.g850state) dropped on the window is loaded, and a ROM (.rom) opened
+- Load program (from the toolbar or by drag and drop): BASIC (text with every line numbered) goes straight into RAM (in RUN or PRO mode, in place of the program there). Machine code is written to RAM: a BIN at the address asked for, an Intel HEX (.ihx, .hex) at the addresses in the file. A source for the machine's C or assembler (.c, .asm) goes into TEXT. Other text (.bas, .txt) is typed on the keys. A WAV (.wav) is put in the cassette deck as a tape. Files of other kinds and contents that are not text are not loaded. A state (.g850state) dropped on the window is loaded, and a ROM (.rom) opened
 - The machine-code area: when machine code reaches outside the machine-code area (from 0100h, reserved with the monitor's `USER`), you are asked whether to reserve it first. With Yes, `MON` and `USER` are typed to reserve the area before the code is written (the ROM moves the files and the BASIC program up)
 - The Machine-code area window (the right-click menu, the status bar): bars show the RAM as it is and as it will be after a new size, and the size is set by typing `USER`
 - Run after loading: the check box of the file chooser types RUN for BASIC and CALL for machine code, compiles and runs the machine's C and assembles an assembler source (each kind chosen in Settings). The address to CALL is the start address of the Intel HEX, the one `CALL &H…` into its range in the BASIC program when there is one, or else an address guessed from its contents (chosen by following the Z80 instructions; you are asked before it is run)
-- Save program: saves the BASIC program in RAM as text with line numbers (UTF-8). Loaded back with Load program, the RAM is the same
-- Debug: the Z80's registers, flags and stack, a memory map of the RAM (machine-code area, files, TEXT, BASIC, free, variables, work area), viewing and changing the 64KB of memory (RAM only), loading and saving BIN and Intel HEX
+- Save BASIC: saves the BASIC program in RAM as text with line numbers (UTF-8). Loaded back with Load program, the RAM is the same
+- Debug: the Z80's registers, flags and stack, a memory map of the RAM (machine-code area, files, TEXT, BASIC, free, variables, work area), viewing and changing the 64KB of memory (RAM only), loading and saving BIN and Intel HEX (saving a length or up to an end address)
+- Cassette: the sound of `BSAVE` and `BSAVE M` is saved as a WAV, and a WAV put in with Load program is read by `BLOAD` and `BLOAD M` (`CSAVE` and `CLOAD` on the PC-E200 family, PC-G813 and PC-G815)
+- Recording: the machine's picture and sound as an MP4 (1280×720, 60 frames a second)
 - The 11-pin SIO: plugs a PC into the 11 pins and exchanges with TEXT's Sio Save and Load, the monitor's R and W, and `PRINT #` and `INPUT #` after `OPEN "COM:"`. A COM port of the PC can take its place, to exchange with a real machine (with PC-E200 family, PC-G813 and PC-G815 ROMs too)
 - Controllers (gamepads), speed 0.5 to 4 times, Case only and Screen only windows, Japanese and English, light and dark
 
@@ -249,7 +251,7 @@ For checking, there is a mode that takes a picture of the window (settings and R
 app\PC-G850.exe --shot app\rom\PC-G850.ROM out.png tap:Y run:1 tap:CLS "type:PRINT 1+2\n" text
 ```
 
-The steps are run:seconds, tap:key, type:text, press:key, model:case, real, save:file, load:file, reset, resetpin (the RESET hole), view:view, afterimage (afterimage:real for the one like the real LCD), flush, program:file (Load program; a BIN as program:file@address), programrun:file (load and run), export:file (Save program), ram:file (write out the RAM), sound:seconds, and text (put out the LCD's text).
+The steps are run:seconds, tap:key, type:text, press:key, model:case, real, save:file, load:file, reset, resetpin (the RESET hole), view:view, afterimage (afterimage:real for the one like the real LCD), flush, program:file (Load program; a BIN as program:file@address), programrun:file (load and run), export:file (Save BASIC), ram:file (write out the RAM), sound:seconds, and text (put out the LCD's text).
 
 ## Documents
 

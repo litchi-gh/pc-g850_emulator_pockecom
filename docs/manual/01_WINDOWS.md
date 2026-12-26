@@ -146,7 +146,7 @@ app\PC-G850.exe --shot app\rom\PC-G850V.ROM out.png tap:Y run:1 tap:CLS "type:PR
 | `resetpin` | 本体の絵の RESET 穴を押したときと同じにリセットする |
 | `program:ファイル` | プログラム読込（BIN は `program:ファイル@番地`） |
 | `programrun:ファイル` | 読み込んで実行する |
-| `export:ファイル` | プログラム書出 |
+| `export:ファイル` | BASIC保存 |
 | `ram:ファイル` | RAM（32KB）をファイルに書き出す |
 | `sound:秒` | 音の確認（作られたサンプル数を `out.txt` に書く） |
 | `text` | 液晶の文字を出す |

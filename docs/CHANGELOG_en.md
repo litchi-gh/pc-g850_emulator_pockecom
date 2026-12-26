@@ -2,6 +2,18 @@
 
 The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japanese version is [CHANGELOG.md](CHANGELOG.md).
 
+## Next version (not released yet)
+
+### Added
+
+- The cassette. When the sound of `BSAVE` or `BSAVE M` ends, you are asked where to save it as a WAV; a WAV chosen with Load program is put in as a tape and `BLOAD` or `BLOAD M` is typed. `CSAVE` and `CLOAD` on the PC-E200 series, PC-G813 and PC-G815 work the same. A tape put in can be taken out from the right-click menu ([Chapter 7](manual_en/07_PROGRAMS.md#cassette-bsave-bload)).
+- Record on the toolbar: records the machine's picture and sound as an MP4 video (1280×720, 60 frames a second, up to 10 minutes). Linux and macOS use ffmpeg ([Chapter 5](manual_en/05_WINDOW.md#recording)).
+- Save BIN in Debug sets its range by an end address (that address included) as well as by a length ([Chapter 9](manual_en/09_DEBUGGER.md#load-bin-save-bin)).
+
+### Changed
+
+- Save program on the toolbar is now called Save BASIC (the name the PC-E500 emulator uses).
+
 ## 0.3.2 (2026-12-24)
 
 ### Added

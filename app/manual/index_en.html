@@ -238,9 +238,10 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <table>
 <tr><th>Button</th><th>What it does</th></tr>
 <tr><td>Open ROM</td><td>Chooses and opens a ROM (<a href="#rom">chapter 2</a>)</td></tr>
-<tr><td>Load program</td><td>Loads a BASIC, machine-code or text file (<a href="#programs">chapter 7</a>)</td></tr>
-<tr><td>Save program</td><td>Saves the BASIC program in RAM as text</td></tr>
+<tr><td>Load program</td><td>Loads a BASIC, machine-code or text file. A WAV is put in the cassette deck as a tape (<a href="#programs">chapter 7</a>)</td></tr>
+<tr><td>Save BASIC</td><td>Saves the BASIC program in RAM as text</td></tr>
 <tr><td>Pause / Resume</td><td>Stops / runs the machine</td></tr>
+<tr><td>Record</td><td>Records the machine's picture and sound as an MP4 video (Recording below)</td></tr>
 <tr><td>Save state / Load state</td><td>Saves the machine to a file / goes back to it (<a href="#save">chapter 10</a>)</td></tr>
 <tr><td>Settings</td><td>Look, language, theme, volume (<a href="#settings">chapter 6</a>)</td></tr>
 <tr><td>Display</td><td>LCD look, contrast, afterimage, the window view (<a href="#display">chapter 6</a>)</td></tr>
@@ -254,8 +255,15 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <p>The right of the status bar shows the ROM, <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code>...; a click opens the Machine-code area window), the SIO (with a PC-G850 series ROM: <code>SIO plugged in</code> or <code>SIO unplugged</code>, or the port's name such as <code>SIO COM3</code> while a COM port is open; a click opens the 11-pin SIO window), the sound, the controller and the speed.</p>
 <p>Settings, Display, Text I/O, Controller, Debug, Machine-code area and 11-pin SIO stay open while you use the main window. Pressing the same button again brings the open window to the front. If an error stops the machine while it runs, an "Execution stopped" message appears and the machine pauses.</p>
 
+<h3 id="record">Recording</h3>
+<p><b>Record</b> on the toolbar records the machine's picture and sound as an MP4 video (1280×720, 60 frames a second). It shows the view you see (the case or the screen alone) and the keys held down. While recording, the button turns into Stop with the time so far; pressing it stops and asks where to save (offered: a name such as <code>PC-G850V_date_time.mp4</code> in the Videos folder). A recording lasts up to 10 minutes. Closing the window while recording also stops it and asks where to save it first.</p>
+<ul>
+<li>The video's time is the machine's time. Nothing is recorded while paused, and at a speed other than 1x the video moves at that speed.</li>
+<li>On Windows the system makes the video. On Linux and macOS ffmpeg does (<code>sudo apt install ffmpeg</code> on Ubuntu, <code>brew install ffmpeg</code> on macOS).</li>
+</ul>
+
 <h3 id="menu">Right-click menu and views</h3>
-<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands, plus <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">14</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
+<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands, plus <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">14</a>), <b>Take out the tape</b> (while a tape is in; <a href="#cassette">7</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
 <p>A double-click on the case off the keys goes <b>Normal (title and buttons) → Case only → Screen only → Normal</b>.</p>
 <ul>
 <li>Case only drops the title bar and buttons and leaves the picture of the case (see-through around it). Screen only leaves the LCD.</li>
@@ -320,6 +328,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td><code>.ihx</code>, <code>.hex</code> (Intel HEX)</td><td>Written to RAM at the addresses in the file (as <code>g850asm -f hex</code> and the monitor's <code>W</code> write it). A start-address record (<code>03</code>, <code>05</code>) gives the address to CALL. A file with records that change the upper address (<code>02</code>, <code>04</code>) is not loaded</td></tr>
 <tr><td><code>.c</code>, <code>.asm</code> (sources for the machine's C and assembler)</td><td>Put into TEXT, replacing what is there (lines with no number are numbered by 10; the files of a C <code>#include "..."</code> go on the RAM disk when they are beside it). With "Run after loading", the PC-G850 series gets <kbd>2ndF</kbd> TEXT <code>G</code> for C, <kbd>2ndF</kbd> BASIC <code>A</code> <code>A</code> for the assembler (with no machine-code area, the assembler is not started and you are told). Other models are told the steps. C works with PC-G850 series, G813 and G815 ROMs, the assembler with PC-G850 series, G802, G813 and G815 ROMs</td></tr>
 <tr><td>Other text (<code>.bas</code>, <code>.txt</code>)</td><td>Typed in as keys (a newline is Enter)</td></tr>
+<tr><td><code>.wav</code></td><td>Put in the cassette deck as a tape, and <code>BLOAD</code> (<code>BLOAD M</code>) typed (Cassette below)</td></tr>
 <tr><td>Other kinds, contents that are not text</td><td>Not loaded. A <code>.g850state</code> dropped on the window is loaded as a state (as Load state does), a <code>.rom</code> opened as the ROM (as Open ROM does, and used at the next start too)</td></tr>
 </table>
 <ul>
@@ -358,8 +367,17 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </ol>
 <p>When it is not sure you are asked before it is run. Unchecked, the address to CALL is still told in the status bar ("The address to CALL looks like 011Ah (guessed from its contents, confidence: medium; others: 010Eh, 0113h)." and the like). The guess was measured on 24 Z80 programs written for it, alone and with other bytes around them (<code>tests/entry_bench</code>); other programs may be guessed wrong.</p>
 
-<h3>Save program</h3>
-<p><b>Save program</b> on the toolbar saves the BASIC program in RAM as numbered text. The name offered is <code>PROGRAM.bas</code>; the file is UTF-8 without a BOM, with CR LF line ends. Loading it back with <b>Load program</b> gives the same RAM. Characters with no PC character become <code>?</code>, and their number is told.</p>
+<h3>Save BASIC</h3>
+<p><b>Save BASIC</b> on the toolbar saves the BASIC program in RAM as numbered text. The name offered is <code>PROGRAM.bas</code>; the file is UTF-8 without a BOM, with CR LF line ends. Loading it back with <b>Load program</b> gives the same RAM. Characters with no PC character become <code>?</code>, and their number is told.</p>
+
+<h3 id="cassette">Cassette (BSAVE, BLOAD)</h3>
+<p>WAV files stand in for cassette tapes. On the PC-E200 series, PC-G813 and PC-G815 the commands are <code>CSAVE</code> and <code>CLOAD</code>; the rest is the same.</p>
+<ul>
+<li>Saving: when the sound of <code>BSAVE</code> or <code>BSAVE M</code> ends, you are asked where to save it as a WAV (offered: the tape file's name, or <code>TAPE</code>). XOUT of the 11 pins is listened to all the time, and you are asked only when one whole tape file has come, so a <code>BEEP</code> or an SIO send never asks.</li>
+<li>Loading: a WAV chosen with Load program (or dropped on the window) is put in as a tape, and <code>BLOAD</code> or <code>BLOAD M</code>, whichever fits the file, is typed. The tape plays once the machine starts reading. Away from BASIC's RUN or PRO prompt the tape is only put in, and is read when you type <code>BLOAD</code> or the like.</li>
+<li>A tape that has played to its end is taken out. To take it out before that, use Take out the tape in the right-click menu. A reset, All Reset, Load state and another ROM take it out too.</li>
+<li>The WAVs read are PCM (8, 16, 24 or 32 bits) and 32-bit floating point (stereo mixed); WAVs are saved as 44.1 kHz, 8-bit mono. While <code>BSAVE</code> runs, the state is not autosaved.</li>
+</ul>
 
 <h3 id="text">Text I/O</h3>
 <p><b>Text I/O</b> (<kbd>Ctrl</kbd>+<kbd>C</kbd>) opens "LCD text copy and paste", with <b>Refresh</b>, <b>Select all</b>, <b>Copy selection</b> and <b>Paste from clipboard</b>. The LCD is read as 24 × 6 characters on the PC-G850 series and 24 × 4 on the PC-E200 series, PC-G813 and PC-G815.</p>
@@ -403,7 +421,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <h3 id="bin">Load BIN, Save BIN</h3>
 <ul>
 <li>Load BIN: the file (<code>.bin</code> the bytes as they are, <code>.ihx</code> and <code>.hex</code> Intel HEX; up to 256KB) and the address (the caret's at first). Unchecking "Load the Intel HEX at the addresses in it" moves its lowest address to the one given. Only RAM (0000-7FFF) is written, and the machine-code area is not reserved (Load program reserves it).</li>
-<li>Save BIN: the file (an address name such as <code>0100.bin</code> is offered), the address and the length (hex). "Save as Intel HEX", or a name ending in <code>.ihx</code> or <code>.hex</code>, gives Intel HEX; else the bytes as they are. The ROM can be saved too.</li>
+<li>Save BIN: the file (an address name such as <code>0100.bin</code> is offered), the address, and the length or the end address (hex; that address is saved too). "Save as Intel HEX", or a name ending in <code>.ihx</code> or <code>.hex</code>, gives Intel HEX; else the bytes as they are. The ROM can be saved too.</li>
 </ul>
 </section>
 

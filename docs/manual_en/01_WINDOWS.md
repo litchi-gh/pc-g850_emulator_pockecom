@@ -146,7 +146,7 @@ Besides `out.png` (the window's inside, without the title bar), it writes `out.l
 | `resetpin` | Resets as a click on the RESET hole in the picture does |
 | `program:file` | Load program (a BIN as `program:file@address`) |
 | `programrun:file` | Loads it and runs it |
-| `export:file` | Save program |
+| `export:file` | Save BASIC |
 | `ram:file` | Writes the RAM (32KB) to a file |
 | `sound:seconds` | Checks the sound (writes the number of samples made to `out.txt`) |
 | `text` | Puts out the LCD's text |

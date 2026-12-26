@@ -60,8 +60,14 @@ internal sealed partial class MainWindow : Window
     readonly WrapPanel bar=new(){Margin=new Thickness(10,6,10,4)};
     readonly StatusStrip status=new(){ShortOrder=[1,2,0,3]};
     readonly Dictionary<string,Window> windows=[];
-    TextBlock? pauseText;
-    Viewbox? pauseIcon;
+    TextBlock? pauseText,recordText;
+    Viewbox? pauseIcon,recordIcon;
+    /// <summary>している録画（なければ null）と、録画を始めたり止めたりしている途中か。</summary>
+    Recorder? recorder;
+    bool recordBusy;
+    /// <summary>11 ピンのカセット（Cassette.cs）。askingTape：録音したファイルの保存先を聞いている途中か。</summary>
+    readonly Cassette cassette=new();
+    bool askingTape;
     string? notice;
     double noticeUntil;
     /// <summary>新しい版があるときだけ出す、ツールバーのボタンと、見つかった新しい版。</summary>
@@ -81,7 +87,7 @@ internal sealed partial class MainWindow : Window
         string? job=Program.Job;
         testing=job is not null;
         input=new(()=>core,()=>paused,surface.SetPressed);
-        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,Draw,AskLoader,AskLoaderText);
+        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,Draw,AskLoader,AskLoaderText,cassette);
         string? problem=null,kept=null,padProblem=null,padKept=null;
         if(!testing) {
             AppFolders.Prepare(root);
@@ -189,11 +195,11 @@ internal sealed partial class MainWindow : Window
     // --- Commands ----------------------------------------------------------------
     // One list for the toolbar and the right-click menu, so the two cannot differ.
     // ツールバーと右クリックのメニューは同じ一覧から作る（食い違わないように）。
-    sealed record Command(string Text,string Icon,Action Action,bool Pause=false);
+    sealed record Command(string Text,string Icon,Action Action,bool Pause=false,bool Record=false);
     readonly Command[] commands;
     Command[] Commands()=>[
         new(L.T("ROMを開く","Open ROM"),Icons.OpenFolder,()=>_=OpenRom()),new(L.T("プログラム読込","Load program"),Icons.Import,()=>_=LoadFile()),
-        new(L.T("プログラム書出","Save program"),Icons.Export,()=>_=SaveProgram()),new(L.T("一時停止","Pause"),Icons.Pause,TogglePause,true),
+        new(L.T("BASIC保存","Save BASIC"),Icons.Export,()=>_=SaveProgram()),new(L.T("一時停止","Pause"),Icons.Pause,TogglePause,true),new(L.T("録画","Record"),Icons.Record,()=>_=ToggleRecord(),Record:true),
         new(L.T("ステータス保存","Save state"),Icons.Save,()=>_=SaveState()),new(L.T("ステータス読込","Load state"),Icons.Load,()=>_=LoadState()),
         new(L.T("設定","Settings"),Icons.Settings,ShowSettings),new(L.T("画面","Display"),Icons.Display,ShowDisplay),
         new(L.T("文字入出力","Text I/O"),Icons.Text,ShowText),new(L.T("コントローラー","Controller"),Icons.Game,ShowPad),new(L.T("オールリセット","All Reset"),Icons.Reset,()=>Try(AllReset)),
@@ -207,14 +213,16 @@ internal sealed partial class MainWindow : Window
         foreach(var c in commands) {
             bar.Children.Add(Tool(c.Text,c.Icon,c.Action,out var label,out var picture));
             if(c.Pause){pauseText=label;pauseIcon=picture;}
+            if(c.Record){recordText=label;recordIcon=picture;}
         }
         updateNotice=Tool("",Icons.Download,()=>_=OpenUpdate(),out _,out _);updateNotice.IsVisible=false;bar.Children.Add(updateNotice);
     }
     void ShowPause() {
         if(pauseText is null || pauseIcon is null)return;
         pauseText.Text=paused?L.T("再開","Resume"):L.T("一時停止","Pause");
-        var now=(Viewbox)Ui.Icon(paused?Icons.Play:Icons.Pause,16,Ui.Accent);var child=now.Child;now.Child=null;pauseIcon.Child=child;
+        SetIcon(pauseIcon,paused?Icons.Play:Icons.Pause);
     }
+    static void SetIcon(Viewbox target,string icon){var now=(Viewbox)Ui.Icon(icon,16,Ui.Accent);var child=now.Child;now.Child=null;target.Child=child;}
     /// <summary>右クリックのメニューを作る：ツールバーと同じ操作、データフォルダ、速度、ウィンドウの表示、常に手前、最小化・終了。</summary>
     void FillMenu(ContextMenu menu,Command[] commands) {
         MenuItem Item(string text,string? icon,Action action,bool? isChecked=null) {
@@ -227,6 +235,7 @@ internal sealed partial class MainWindow : Window
         menu.Items.Clear();
         if(available is not null)menu.Items.Add(Item(L.T($"新しいバージョン {available.Tag}",$"New version {available.Tag}"),Icons.Download,()=>_=OpenUpdate()));
         foreach(var c in commands)menu.Items.Add(c.Pause?Item(paused?L.T("再開","Resume"):c.Text,paused?Icons.Play:c.Icon,c.Action):Item(c.Text,c.Icon,c.Action));
+        if(core is not null && cassette.TapeName is {} tape)menu.Items.Add(Item(L.T($"テープを取り出す（{tape}）",$"Take out the tape ({tape})"),Icons.Close,EjectTape));
         menu.Items.Add(Item(L.T("新しいバージョンを確認...","Check for a new version..."),Icons.Download,()=>_=CheckForUpdate(true)));
         menu.Items.Add(Item(L.T("機械語の領域...","Machine-code area..."),Icons.Code,()=>Try(ShowMachineCode)));
         menu.Items.Add(Item(L.T("11ピン通信（SIO）...","11-pin SIO..."),Icons.Serial,()=>Try(ShowSio)));
@@ -265,7 +274,7 @@ internal sealed partial class MainWindow : Window
     /// <summary>RESET 穴：RAM を保存してから CPU を再起動する（RAM は消さない。ROM が初期化するかを聞くことがある）。</summary>
     void ResetPin() {
         if(core is null)return;
-        ReleaseKeys();SavePersistent();core.Reset();audio.Flush();
+        ReleaseKeys();SavePersistent();cassette.Eject(core);core.Reset();audio.Flush();
         core.Run(core.ClockHz/2);fault=false;Draw();
     }
     /// <summary>オールリセット：状態を別のファイルに残してからリセットし、ROM の確認画面（MEMORY CLEAR O.K.?）を出す。</summary>
@@ -273,7 +282,7 @@ internal sealed partial class MainWindow : Window
         if(core is null)return;
         ReleaseKeys();SavePersistent();
         if(!testing)core.Save(Path.Combine(root,"state","before-reset-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".g850state"));
-        core.Reset();audio.Flush();core.Run(core.ClockHz);paused=false;ShowPause();Draw();
+        cassette.Eject(core);core.Reset();audio.Flush();core.Run(core.ClockHz);paused=false;ShowPause();Draw();
         Notify(L.T("オールリセット: 画面の Y／N で、メモリを消去するか選んでください。","All reset: answer Y/N on the screen to choose whether to clear the memory."));
     }
     // A Task, not async void: Try catches what Ui.Launch throws (no xdg-open on the system), which an
@@ -286,8 +295,8 @@ internal sealed partial class MainWindow : Window
     }
     // The Windows program's help (src/desktop/Program.cs), for a copy without its manual folder.
     // manual フォルダのないときの使い方（Windows 版と同じ文）。
-    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。.c と .asm（本体の C・アセンブラのソース）は TEXT に入れます。ほかのテキストはキー入力として送ります。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。右クリックのメニューの「機械語の領域...」でも大きさを決められます。\n「読み込んだら実行する」に印を付けると、BASIC は RUN、機械語は CALL を打ちます（CALL する番地は、分からなければ中身から推定して聞きます）。種類ごとにするかどうかは「設定」で選べます。\n11ピン通信：右クリックのメニューの「11ピン通信（SIO）...」で、TEXT の Sio、モニタの R・W、OPEN \"COM:\" の相手になります。\nプログラム書出：RAM の BASIC のプログラムをテキストで保存します。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。\n\nPC-E200系（E200・E220・G802）、PC-G813、PC-G815 の ROM も開けます。外観は「設定」で、ROM が動かす液晶の作りに合うものから選び、ROM ごとに覚えます（ROM のない機種の外観は写真から描いたもの）。\nPCのキーは、G850 と同じ位置のキーに当たります（例：E220 では F1 が CAL、F2 が BASIC）。";
-    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. A .c or .asm (a source for the machine's C or assembler) goes into TEXT. Other text is typed in as keys. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first. \"Machine-code area...\" in the right-click menu sets its size too.\nWith \"Run after loading\" checked, RUN is typed for BASIC and CALL for machine code (where to CALL, when not known, is guessed from its bytes and asked). Settings chooses this for each kind.\n11-pin SIO: \"11-pin SIO...\" in the right-click menu plugs a PC into TEXT's Sio, the monitor's R and W, and OPEN \"COM:\".\nSave program: the BASIC program in RAM is saved as text.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.\n\nPC-E200 series (E200, E220, G802), PC-G813 and PC-G815 ROMs open too. In Settings, choose a case made for the glass the ROM drives; the choice is kept for each ROM (the looks of models with no ROM here are drawn from photos).\nThe PC keys reach the keys in the G850 places (on the E220, F1 is CAL and F2 is BASIC).";
+    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。.c と .asm（本体の C・アセンブラのソース）は TEXT に入れます。ほかのテキストはキー入力として送ります。.wav はカセットのテープとして入れ、BLOAD（PC-E200 系・G813・G815 は CLOAD）を打ちます。BSAVE（CSAVE）の音が終わると、WAV の保存先を聞きます。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。右クリックのメニューの「機械語の領域...」でも大きさを決められます。\n「読み込んだら実行する」に印を付けると、BASIC は RUN、機械語は CALL を打ちます（CALL する番地は、分からなければ中身から推定して聞きます）。種類ごとにするかどうかは「設定」で選べます。\n11ピン通信：右クリックのメニューの「11ピン通信（SIO）...」で、TEXT の Sio、モニタの R・W、OPEN \"COM:\" の相手になります。\nBASIC保存：RAM の BASIC のプログラムをテキストで保存します。\n録画：本体の絵と音を MP4 の動画にします。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。\n\nPC-E200系（E200・E220・G802）、PC-G813、PC-G815 の ROM も開けます。外観は「設定」で、ROM が動かす液晶の作りに合うものから選び、ROM ごとに覚えます（ROM のない機種の外観は写真から描いたもの）。\nPCのキーは、G850 と同じ位置のキーに当たります（例：E220 では F1 が CAL、F2 が BASIC）。";
+    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. A .c or .asm (a source for the machine's C or assembler) goes into TEXT. Other text is typed in as keys. A .wav is put in the cassette deck as a tape and BLOAD (CLOAD on the PC-E200 series, G813 and G815) is typed; when the sound of BSAVE (CSAVE) ends, you are asked where to save it as a WAV. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first. \"Machine-code area...\" in the right-click menu sets its size too.\nWith \"Run after loading\" checked, RUN is typed for BASIC and CALL for machine code (where to CALL, when not known, is guessed from its bytes and asked). Settings chooses this for each kind.\n11-pin SIO: \"11-pin SIO...\" in the right-click menu plugs a PC into TEXT's Sio, the monitor's R and W, and OPEN \"COM:\".\nSave BASIC: the BASIC program in RAM is saved as text.\nRecord: the machine's picture and sound become an MP4 video.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.\n\nPC-E200 series (E200, E220, G802), PC-G813 and PC-G815 ROMs open too. In Settings, choose a case made for the glass the ROM drives; the choice is kept for each ROM (the looks of models with no ROM here are drawn from photos).\nThe PC keys reach the keys in the G850 places (on the E220, F1 is CAL and F2 is BASIC).";
     static FilePickerFileType RomType=>Ui.Type(L.T("PC-G850系・PC-E200系・PC-G813・PC-G815 の ROM","PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM"),"*.rom","*.bin");
     static FilePickerFileType SplitRomType=>Ui.Type(L.T("頁ごとに分かれた ROM の1枚（rom00.txt など）","One bank of a split ROM (rom00.txt ...)"),"rom*.txt","rom*.ihx","rom*.hex","rom*.bin","bank*.bin");
     Task OpenRom()=>Try(async ()=>{
@@ -306,7 +315,7 @@ internal sealed partial class MainWindow : Window
     void OpenRomFile(string path){SwitchRom(path,!testing);settings=settings with{RomFile=core!.RomPath};SaveSettings();}
     void LoadStateFile(string path) {
         if(core is null)throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
-        ReleaseKeys();SavePersistent();core.Load(path);
+        ReleaseKeys();SavePersistent();cassette.Eject(core);core.Load(path);
         audio.Flush();surface.Redraw();Draw();
     }
     static FilePickerFileType StateType=>Ui.Type(L.T("PC-G850系・PC-E200系 state","PC-G850 or PC-E200 series state"),"*.g850state");
@@ -450,7 +459,8 @@ internal sealed partial class MainWindow : Window
         return candidates.OrderBy(Rank).ThenBy(x=>Path.GetFileName(x),StringComparer.Ordinal).FirstOrDefault();
     }
     /// <summary>保存するもの：内蔵 RAM と、自動保存の状態。</summary>
-    List<PersistentWriter.Item> PersistentItems()=>[core!.InternalItem(MemoryDirectory(core)),core.StateItem(AutoSavePath(core))];
+    // Not in the middle of a BSAVE: the state would come back with the tape lost. BSAVE の途中では状態を保存しない（戻すと、テープの続きがない）。
+    List<PersistentWriter.Item> PersistentItems()=>cassette.Saving?[core!.InternalItem(MemoryDirectory(core))]:[core!.InternalItem(MemoryDirectory(core)),core.StateItem(AutoSavePath(core))];
     /// <summary>内蔵 RAM と状態を保存する（その場で書く。失敗は例外）。</summary>
     void SavePersistent(){if(core is not null && !testing)writer.WriteNow(PersistentItems());}
     /// <summary>ROM を開き直す（今のコアは RAM などを保存してから破棄する）。</summary>
@@ -460,7 +470,7 @@ internal sealed partial class MainWindow : Window
         var next=new Core(path);
         string problem="";
         try {
-            if(core is not null){ReleaseKeys();SavePersistent();loader.Drop();}
+            if(core is not null){ReleaseKeys();SavePersistent();loader.Drop();cassette.Eject(core);}
             if(restore && !testing)problem=RestoreSaved(next,MemoryDirectory(next),AutoSavePath(next));
         } catch {next.Dispose();throw;}
         core?.Dispose();core=next;surface.Core=core;audio.Flush();Keyboard.EqualsOnL=core.EqualsOnL;Keyboard.PowerOnSqrt=core.PowerOnSqrt;
@@ -525,7 +535,9 @@ internal sealed partial class MainWindow : Window
             // At 1x the pace follows the sound, so nothing buffered for it is ever cut (AudioPace).
             double rate=Rates[speedIndex];if(rate==1)rate=audio.Pace();
             RunCycles((int)(elapsed*core.ClockHz*rate));
-            audio.Submit(soundBuffer,Native.g850_audio(core.Handle,soundBuffer,soundBuffer.Length));
+            TickTape();
+            int sound=Native.g850_audio(core.Handle,soundBuffer,soundBuffer.Length);
+            audio.Submit(soundBuffer,sound);recorder?.Audio(soundBuffer,sound);
             bool off=core.Off;
             // A round that finds the last write still going is owed, and tried again on the next tick.
             if(!testing && (saveOwed || now-lastSaved>=5 || (off && !lastOff))){saveOwed=writer.Busy || !writer.Start(PersistentItems());if(!saveOwed)lastSaved=now;}
@@ -546,6 +558,30 @@ internal sealed partial class MainWindow : Window
             // PC の代わりの COM ポート（SioComBridge）：本体が送ったものを出し、入ってきたものを本体へ渡す。
             if(com is not null){com.Send(got);var came=com.Take();if(came.Length>0)core.SioSend(came);}
         }
+    }
+    /// <summary>カセットを進める：BSAVE（CSAVE）が終わっていれば保存先を聞き、テープを流し終えたら知らせる。</summary>
+    void TickTape() {
+        if(core is null)return;
+        var file=cassette.Tick(core,name=>Notify(L.T($"テープ {name} を最後まで流しました。",$"Tape {name} played to its end.")));
+        if(file is not null && !askingTape && !testing)_=SaveTape(file);
+    }
+    /// <summary>BSAVE（CSAVE）で録音したファイルを、保存先を聞いて WAV にする。</summary>
+    Task SaveTape(TapeFile file)=>Try(async ()=>{
+        askingTape=true;
+        try {
+            int hz=core?.ClockHz??0;
+            string name=file.Name.Length>0?file.Name:"TAPE";
+            string? folder=Directory.Exists(settings.LoadFolder)?settings.LoadFolder:null;
+            if(await Ui.SaveFile(this,folder,name+".wav","wav",Ui.Type(L.T("テープ (WAV)","Tape (WAV)"),"*.wav")) is not string path){Notify(L.T("テープの音を保存しませんでした。","The tape sound was not saved."));return;}
+            AtomicFile.Write(path,TapeWav.Write(file.Pulses,hz));
+            Notify(L.T("テープの音を保存しました: ","Saved the tape sound: ")+path);
+        } finally{askingTape=false;}
+    });
+    /// <summary>入れたテープを取り出す（右クリックのメニュー）。</summary>
+    void EjectTape() {
+        if(core is null || cassette.TapeName is not {} name)return;
+        cassette.Eject(core);
+        Notify(L.T($"テープ {name} を取り出しました。",$"Took out the tape {name}."));
     }
     // The 11-pin SIO's PC end (SioWindow): plugged in by the user, not kept in the settings (CTS up
     // would also answer the printer's ACK). What the machine sends is kept here until cleared.
@@ -582,8 +618,52 @@ internal sealed partial class MainWindow : Window
     void Draw() {
         frameAt=clock.Elapsed.TotalSeconds;
         if(core is not null && (core!=drawnCore || core.Cycles!=drawnCycles)){drawnCore=core;drawnCycles=core.Cycles;core.Refresh();surface.UpdateLcd();}
+        if(recorder is not null && !recordBusy)Record(recorder);
         ShowStatus();
     }
+
+    // --- Recording (as PockeCom_PC-E500/Emulator/src/avalonia/MainWindow.cs, 2026-12-27) --------------------------
+    /// <summary>録画の1コマを描き、ボタンの時間を進める。上限の長さか失敗で止める。</summary>
+    void Record(Recorder r) {
+        r.Capture(surface);ShowRecord();
+        if(r.Full || r.Failed)_=ToggleRecord();
+    }
+    /// <summary>ツールバーの録画のボタンを、録画しているか（しているなら時間）に合わせる。</summary>
+    void ShowRecord() {
+        if(recordText is null || recordIcon is null)return;
+        int s=(int)(recorder?.Seconds??0);
+        string text=recorder is null?L.T("録画","Record"):L.T($"停止 {s/60}:{s%60:00}",$"Stop {s/60}:{s%60:00}");
+        if(recordText.Text==text)return;
+        recordText.Text=text;SetIcon(recordIcon,recorder is null?Icons.Record:Icons.Stop);
+    }
+    // Windows writes with the system's own Media Foundation, other systems with ffmpeg (VideoEncoder).
+    // Windows は OS の Media Foundation、ほかの OS は ffmpeg で書く。
+    /// <summary>録画を始める。録画中なら止め、保存先を聞いて MP4 を移す（「録画」）。途中に押しても何もしない。</summary>
+    Task ToggleRecord()=>Try(async ()=>{
+        // Stopping needs no machine: a closing window must always get the recording out.
+        if(recordBusy || (core is null && recorder is null))return;
+        recordBusy=true;
+        try {
+            if(recorder is null) {
+                if(!VideoEncoder.Available())throw new InvalidOperationException(L.T(
+                    "録画には ffmpeg が要ります。端末で、Ubuntu なら「sudo apt install ffmpeg」、macOS なら「brew install ffmpeg」を実行してから、もう一度押してください。",
+                    "Recording needs ffmpeg. In a terminal, run \"sudo apt install ffmpeg\" on Ubuntu or \"brew install ffmpeg\" on macOS, then press Record again."));
+                recorder=await Recorder.Start();
+                Notify(L.T($"録画を始めました（最長 {Recorder.MaxSeconds/60} 分）。",$"Recording started (up to {Recorder.MaxSeconds/60} minutes)."));
+                return;
+            }
+            var r=recorder;recorder=null;ShowRecord();
+            string made=await r.Stop();int s=(int)r.Seconds;
+            string folder=Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+            string name=$"{CurrentLook}_{DateTime.Now:yyyyMMdd_HHmmss}.mp4";
+            if(await Ui.SaveFile(this,folder.Length>0?folder:null,name,"mp4",Ui.Type(L.T("動画 (MP4)","Video (MP4)"),"*.mp4")) is not string path) {
+                File.Delete(made);Notify(L.T("録画を保存しませんでした。","The recording was not saved."));return;
+            }
+            File.Move(made,path,true);
+            Notify(L.T($"録画を保存しました（{s/60}:{s%60:00}）: {path}",$"Saved the recording ({s/60}:{s%60:00}): {path}"));
+        }
+        finally{recordBusy=false;ShowRecord();}
+    });
     readonly record struct StatusKey(Core? Core,bool Off,int Speed,bool Paused,string? Audio,bool Muted,Exception? Saving,string? Notice,string? Pad,int MachineCode,bool Sio);
     StatusKey statusKey;
     /// <summary>ステータスバーを、表示する内容が変わったときだけ書き直す。</summary>
@@ -632,6 +712,9 @@ internal sealed partial class MainWindow : Window
     /// <summary>セッションの終わりを聞かれたときの保存（失敗しても止めない。終わりは Windows が決める）。</summary>
     void SaveAtEnd(){if(core is null || testing)return;try{SaveForExit();}catch(Exception){}}
     async void OnClosing(object? sender,WindowClosingEventArgs e) {
+        // A recording still going is stopped and offered for saving first, as the Record button does.
+        // 録画中なら、閉じる前に止めて保存先を聞く（「録画」のボタンと同じ）。
+        if(recorder is not null){e.Cancel=true;await ToggleRecord();Close();return;}
         if(core is null || testing || closing)return;
         try {
             SaveForExit();

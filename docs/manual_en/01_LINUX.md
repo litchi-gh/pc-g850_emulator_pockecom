@@ -123,7 +123,7 @@ On Ubuntu 26.04 under WSL, these were checked:
 - It starts with ROMs of the PC-G850 series, the E200 series, the G813 and the G815, and the cases (PC-G850, G850S, G850V, G850VS, PC-E200, E220, G801, G802, G803, G805, G811, G813, G820, G830, PC-G815) are drawn as on Windows.
 - The Screen only and Case only views, and the real look of the LCD.
 - The Settings, Display, Text I/O, Controller, Debug, Machine-code area, 11-pin SIO, Load BIN and Save BIN windows open.
-- Loading a BASIC program and RUN, and Save program (the file written ends its lines in CR LF, as on Windows).
+- Loading a BASIC program and RUN, and Save BASIC (the file written ends its lines in CR LF, as on Windows).
 - The `--smoke-test` test passes in full, with the same items as on Windows: loading machine code (reserving the machine-code area, guessing the address to CALL and CALLing it), the Machine-code area window, the debugger's memory map and loading and saving BIN and Intel HEX, the 11-pin SIO (`PRINT #1` from the machine to the PC, the monitor's `R` from the PC to the machine), "Machine-code area..." and "11-pin SIO..." in the right-click menu, and the ML and SIO fields of the status bar.
 - Autosave: the RAM and state of each ROM appear in `state`.
 - Under WSL, which has no sound output, the status bar says "Could not open the audio output" and it runs on.

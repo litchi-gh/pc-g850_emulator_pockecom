@@ -15,8 +15,9 @@ namespace PokeCom;
 /// <param name="refreshed">メモリを書き換えたあと、画面を更新する</param>
 /// <param name="ask">はい・いいえを聞く（題、質問、取り消しも選べるか）</param>
 /// <param name="askText">1 行を聞く（題、質問、初めの値。やめたら null）</param>
+/// <param name="cassette">本体のカセット（WAV をテープとして入れる）</param>
 internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<bool> paused,Action releaseKeys,Action<string> notify,Action refreshed,
-    Func<string,string,bool,Task<ProgramLoader.Answer>> ask,Func<string,string,string,Task<string?>> askText)
+    Func<string,string,bool,Task<ProgramLoader.Answer>> ask,Func<string,string,string,Task<string?>> askText,Cassette cassette)
 {
     /// <summary>質問の答え。</summary>
     internal enum Answer {Yes,No,Cancel}
@@ -115,12 +116,13 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         if(extension==".bin")return await LoadBin(core,path,run,address);
         if(extension is ".hex" or ".ihx")return await LoadHex(core,path,run);
         if(extension is ".c" or ".asm")return LoadSource(core,path,run,extension==".c");
+        if(extension==".wav")return LoadTape(core,path);
         // Only text files from here (BASIC, or text typed in as keys): another kind, or bytes that are not text,
         // would be typed in as keys (an image, a state file).
         // ここからはテキストのファイルだけ（BASIC か、キー入力として打つテキスト）。ほかの種類やテキストでない中身は、キー入力として打ってしまう。
         if(extension is not (".bas" or ".txt"))
-            throw new InvalidDataException(L.T($"{Path.GetFileName(path)} は読み込めない種類のファイルです。読み込めるのは BASIC・テキスト（.bas・.txt）、機械語（.bin・.hex・.ihx）、本体の C・アセンブラ（.c・.asm）です（状態は .g850state、ROM は .rom を、ウィンドウに落とすか、それぞれのボタンで）。",
-                $"{Path.GetFileName(path)} is not a kind of file that can be loaded: BASIC and text (.bas, .txt), machine code (.bin, .hex, .ihx), or the machine's C and assembler (.c, .asm). (A .g850state state or a .rom ROM can be dropped on the window, or opened with their buttons.)"));
+            throw new InvalidDataException(L.T($"{Path.GetFileName(path)} は読み込めない種類のファイルです。読み込めるのは BASIC・テキスト（.bas・.txt）、機械語（.bin・.hex・.ihx）、本体の C・アセンブラ（.c・.asm）、テープ（.wav）です（状態は .g850state、ROM は .rom を、ウィンドウに落とすか、それぞれのボタンで）。",
+                $"{Path.GetFileName(path)} is not a kind of file that can be loaded: BASIC and text (.bas, .txt), machine code (.bin, .hex, .ihx), the machine's C and assembler (.c, .asm), or a tape (.wav). (A .g850state state or a .rom ROM can be dropped on the window, or opened with their buttons.)"));
         if(!LooksLikeText(path))throw new InvalidDataException(L.T($"{Path.GetFileName(path)} の中身はテキストではありません。","The contents of "+Path.GetFileName(path)+" are not text."));
         var text=ReadText(path,out string? note);
         string Noted(string said)=>note is null?said:said+" "+note;
@@ -140,6 +142,25 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         }
         if(!text.EndsWith('\n'))text+="\n";
         return Noted(input.Paste(text));
+    }
+    // A WAV goes into the cassette deck and is read by the ROM's BLOAD (CLOAD on the PC-E200 series, G813 and G815),
+    // as on the real machine. The command typed follows the first header: BSAVE M is read by BLOAD M only, BSAVE
+    // by BLOAD only (each passes over the other kind).
+    // WAV はカセットに入れ、ROM の BLOAD（PC-E200 系、G813、G815 は CLOAD）が読む（実物と同じ）。打つ命令は最初のヘッダで決める：
+    // BSAVE M は BLOAD M だけ、BSAVE は BLOAD だけが読む（ほかの種類は読み飛ばす）。
+    /// <summary>WAV をカセットのテープとして入れ、BASIC の入力待ちなら読み込む命令を打つ。</summary>
+    /// <exception cref="InvalidDataException">WAV として読めないとき</exception>
+    string LoadTape(Core core,string path) {
+        var wave=TapeWav.Read(File.ReadAllBytes(path),core.ClockHz);
+        string name=Path.GetFileName(path);
+        cassette.Insert(core,wave,name);
+        string load=core.Family==PocketLayout.Family.G850?"BLOAD":"CLOAD";
+        string? command=TapeReader.FirstHeader(wave,core.ClockHz) switch{{Kind:1}=>load+" M",{Kind:2}=>load,_=>null};
+        string inserted=L.T($"{name} をテープとして入れました。",$"Put {name} in as a tape.");
+        if(command is null)return inserted+L.T($" {load} などで読み込んでください。",$" Read it with {load} or the like.");
+        if(!AtBasicPrompt(core))return inserted+L.T($" BASIC の RUN か PRO の表示で {command} を打ってください。",$" Type {command} at BASIC's RUN or PRO prompt.");
+        TypeCommand(core,command);
+        return L.T($"{name} をテープとして入れ、{command} で読み込んでいます。",$"Put {name} in as a tape; reading it with {command}.");
     }
     // A source for the machine's own C (.c) or assembler (.asm) goes into TEXT (TextSource), with the files a C
     // program #includes on the RAM disk. On the PC-G850 series, "Run after loading" then does what the

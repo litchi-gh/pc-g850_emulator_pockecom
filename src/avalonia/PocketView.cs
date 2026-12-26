@@ -74,9 +74,12 @@ internal sealed class PocketView : Panel
     internal byte[] TestShade=>motion.Shade;
     internal void SetScreenOnly(bool value){if(screenOnly==value)return;screenOnly=value;Redraw();}
     /// <summary>全部を描き直す。</summary>
-    internal void Redraw(){InvalidateArrange();caseLayer.InvalidateVisual();symbolLayer.InvalidateVisual();dotLayer.InvalidateVisual();}
-    internal void SetPressed(string id,bool down){if(down?pressed.Add(id):pressed.Remove(id))caseLayer.InvalidateVisual();}
-    internal void ReleaseKeys(){if(pressed.Count==0)return;pressed.Clear();caseLayer.InvalidateVisual();}
+    internal void Redraw(){InvalidateArrange();InvalidateCase();symbolLayer.InvalidateVisual();dotLayer.InvalidateVisual();}
+    internal void SetPressed(string id,bool down){if(down?pressed.Add(id):pressed.Remove(id))InvalidateCase();}
+    internal void ReleaseKeys(){if(pressed.Count==0)return;pressed.Clear();InvalidateCase();}
+    /// <summary>ケースの絵を描き直すたびに増える数（録画がケースの絵を描き直すかを決める）。</summary>
+    internal int CaseVersion {get;private set;}
+    void InvalidateCase(){CaseVersion++;caseLayer.InvalidateVisual();}
 
     protected override Size MeasureOverride(Size available) {
         foreach(var c in Children)c.Measure(available);
@@ -84,18 +87,36 @@ internal sealed class PocketView : Panel
     }
     protected override Size ArrangeOverride(Size size) {
         var was=(Zoom,Ox,Oy);
-        if(screenOnly) {
-            var region=LcdRegion;
-            Zoom=Math.Max(0.01,Math.Min(size.Width/region.Width,size.Height/region.Height));
-            Ox=(size.Width-region.Width*Zoom)/2-region.X*Zoom;Oy=(size.Height-region.Height*Zoom)/2-region.Y*Zoom;
-        } else {
-            Zoom=Math.Max(0.01,Math.Min((size.Width-12)/CanvasWidth,(size.Height-12)/400));
-            Ox=(size.Width-CanvasWidth*Zoom)/2;Oy=(size.Height-400*Zoom)/2;
-        }
+        (Zoom,Ox,Oy)=Fit(size);
         foreach(var c in Children)c.Arrange(new Rect(size));
-        if(was!=(Zoom,Ox,Oy)){caseLayer.InvalidateVisual();symbolLayer.InvalidateVisual();dotLayer.InvalidateVisual();}
+        if(was!=(Zoom,Ox,Oy)){InvalidateCase();symbolLayer.InvalidateVisual();dotLayer.InvalidateVisual();}
         return size;
     }
+    /// <summary>その大きさに絵が収まる倍率と位置（ArrangeOverride の決め方）。</summary>
+    (double Zoom,double Ox,double Oy) Fit(Size size) {
+        if(screenOnly) {
+            var region=LcdRegion;
+            double zoom=Math.Max(0.01,Math.Min(size.Width/region.Width,size.Height/region.Height));
+            return (zoom,(size.Width-region.Width*zoom)/2-region.X*zoom,(size.Height-region.Height*zoom)/2-region.Y*zoom);
+        }
+        double fit=Math.Max(0.01,Math.Min((size.Width-12)/CanvasWidth,(size.Height-12)/400));
+        return (fit,(size.Width-CanvasWidth*fit)/2,(size.Height-400*fit)/2);
+    }
+    // Copied from PockeCom_PC-E500/Emulator/src/avalonia/PocketView.cs (RenderFrame, 2026-12-27).
+    /// <summary>録画の1コマ：見えているのと同じ絵（ケースか画面だけか）を、その大きさに収めて描く。</summary>
+    /// <remarks>ウィンドウの絵とは別のビットマップで LCD を描くので、ウィンドウの表示は変わらない。UI スレッドから呼ぶ。</remarks>
+    /// <param name="body">true ならケースの1枚、false なら表示シンボルと LCD のドットを描く</param>
+    internal void RenderFrame(DrawingContext g,Size size,bool body) {
+        var was=(Zoom,Ox,Oy);
+        (Zoom,Ox,Oy)=Fit(size);frameSize=size;
+        try {
+            if(body)DrawCase(g);
+            else{DrawSymbolLayer(g);DrawDots(g);}
+        }
+        finally{frameSize=null;(Zoom,Ox,Oy)=was;}
+    }
+    /// <summary>録画の1コマを描いている間だけ、その大きさ（ほかは null）。</summary>
+    Size? frameSize;
     Rect ToView(Rect r)=>new(Ox+r.X*Zoom,Oy+r.Y*Zoom,r.Width*Zoom,r.Height*Zoom);
     /// <summary>LCD と表示シンボルの範囲（コントロールの座標）。</summary>
     internal Rect LcdArea=>ToView(LcdRegion);
@@ -165,8 +186,9 @@ internal sealed class PocketView : Panel
         motion.Shade.CopyTo(shown,0);shownAny=true;
         dotLayer.InvalidateVisual();
     }
-    WriteableBitmap? picture;
-    readonly RealLcd real=new();
+    WriteableBitmap? picture,framePicture;
+    /// <summary>ドットの濃さから LCD の絵のピクセルを作るもの（frameReal は録画の1コマ用）。</summary>
+    readonly RealLcd real=new(),frameReal=new();
     // The pixels are worked out at the screen's own resolution and drawn one to
     // one: scaled by the system, the gaps between the dots would come out uneven.
     /// <summary>LCD のドットを、画面の実際のピクセルで作って等倍で描く（標準の表示も、ドットの縁をピクセルに合わせる）。</summary>
@@ -176,18 +198,20 @@ internal sealed class PocketView : Panel
             using(g.PushTransform(Transform))Paint.TextAt(g,PokeCom.L.T("ROMを開いてください","Open a ROM"),DotRegion.X+6,DotRegion.Y+10,12,lit);
             return;
         }
-        double scaling=TopLevel.GetTopLevel(this)?.RenderScaling??1;
+        double scaling=frameSize is null?TopLevel.GetTopLevel(this)?.RenderScaling??1:1;
+        var lcd=frameSize is null?real:frameReal;
+        ref var bitmap=ref frameSize is null?ref picture:ref framePicture;
         var area=ToView(DotRegion);
         var r=new PixelRect((int)Math.Round(area.X*scaling),(int)Math.Round(area.Y*scaling),Math.Max(1,(int)Math.Round(area.Width*scaling)),Math.Max(1,(int)Math.Round(area.Height*scaling)));
         bool spaced=realLcd && PokeCom.RealLcd.Fits(r.Width,r.Height);
         var drawLit=System.Drawing.Color.FromArgb(lit.R,lit.G,lit.B);var drawUnlit=System.Drawing.Color.FromArgb(unlit.A,unlit.R,unlit.G,unlit.B);
-        bool changed=real.Update(r.Width,r.Height,drawLit,drawUnlit,spaced,motion.Shade,motion.Slides);
-        if(picture is null || picture.PixelSize!=r.Size){picture?.Dispose();picture=new WriteableBitmap(r.Size,new Vector(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);changed=true;}
+        bool changed=lcd.Update(r.Width,r.Height,drawLit,drawUnlit,spaced,motion.Shade,motion.Slides);
+        if(bitmap is null || bitmap.PixelSize!=r.Size){bitmap?.Dispose();bitmap=new WriteableBitmap(r.Size,new Vector(96,96),PixelFormat.Bgra8888,AlphaFormat.Premul);changed=true;}
         if(changed) {
-            using var frame=picture.Lock();
-            for(int y=0;y<r.Height;y++)Marshal.Copy(real.Argb,y*r.Width,frame.Address+y*frame.RowBytes,r.Width);
+            using var frame=bitmap.Lock();
+            for(int y=0;y<r.Height;y++)Marshal.Copy(lcd.Argb,y*r.Width,frame.Address+y*frame.RowBytes,r.Width);
         }
-        g.DrawImage(picture,new Rect(0,0,r.Width,r.Height),new Rect(r.X/scaling,r.Y/scaling,r.Width/scaling,r.Height/scaling));
+        g.DrawImage(bitmap,new Rect(0,0,r.Width,r.Height),new Rect(r.X/scaling,r.Y/scaling,r.Width/scaling,r.Height/scaling));
     }
     Matrix Transform=>Matrix.CreateScale(Zoom,Zoom)*Matrix.CreateTranslation(Ox,Oy);
     /// <summary>LCD の表示シンボル（RUN・PRO・2ndF・CAPS・BUSY・BATT など）を、点灯していれば濃く、消えていれば薄く描く。</summary>
@@ -245,7 +269,8 @@ internal sealed class PocketView : Panel
         if(screenOnly) {
             // The glass alone, square and out to the edges.
             var (glass,top,bottom)=GlassPanel;
-            g.FillRectangle(Paint.Gradient(glass,top,bottom),new Rect(-Ox/Zoom,-Oy/Zoom,Bounds.Width/Zoom,Bounds.Height/Zoom));
+            var view=frameSize??Bounds.Size;
+            g.FillRectangle(Paint.Gradient(glass,top,bottom),new Rect(-Ox/Zoom,-Oy/Zoom,view.Width/Zoom,view.Height/Zoom));
             return;
         }
         DrawBody(g);

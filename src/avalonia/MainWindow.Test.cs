@@ -28,7 +28,19 @@ internal sealed partial class MainWindow
     internal void TestModel(string model)=>SetAppearance(model);
     internal void TestAfterimage(bool on,bool real=false)=>surface.SetAfterimage(on,real);
     internal void TestResetPin()=>ResetPin();
+    internal Cassette TestCassette=>cassette;
     internal void TestPause()=>TogglePause();
+    /// <summary>試験用：本体の seconds 秒を録画して、MP4 を path に移す（保存先は聞かない）。</summary>
+    internal async Task TestRecord(double seconds,string path) {
+        // The sound made before the start is not part of the recording.
+        Native.g850_audio(TestCore.Handle,soundBuffer,soundBuffer.Length);
+        var r=await Recorder.Start();recorder=r;
+        try {
+            for(int i=0;i<seconds*Recorder.Fps;i++){RunCycles(TestCore.ClockHz/Recorder.Fps);r.Audio(soundBuffer,Native.g850_audio(TestCore.Handle,soundBuffer,soundBuffer.Length));Draw();}
+        }
+        finally{recorder=null;}
+        File.Move(await r.Stop(),path,true);
+    }
     internal string TestExport(string path)=>WriteProgram(path,TestCore.Basic.List(TestCore));
     /// <summary>試験用：設定を変えて適用する（「設定」の窓の適用と同じ。試験では保存しない）。</summary>
     internal void TestSettings(Func<HardwareSettings,HardwareSettings> edit){ReleaseKeys();ApplySettings(edit(settings));}

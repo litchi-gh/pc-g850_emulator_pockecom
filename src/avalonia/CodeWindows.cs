@@ -141,7 +141,10 @@ internal sealed class BinWindow : AppWindow
 {
     readonly bool saving;
     readonly Func<Core?> read;
-    readonly TextBox file=new(){Width=330},address=new(){Width=100,FontFamily=Ui.Mono},length=new(){Width=100,FontFamily=Ui.Mono,Text="100"};
+    readonly TextBox file=new(){Width=300},address=new(){Width=100,FontFamily=Ui.Mono},length=new(){Width=100,FontFamily=Ui.Mono,Text="100"},end=new(){Width=100,FontFamily=Ui.Mono,IsEnabled=false};
+    /// <summary>書き出す範囲を、長さ（byLength）か終了アドレス（byEnd。その番地も含む）のどちらで決めるか（E500 版と同じ）。</summary>
+    readonly RadioButton byLength=new(){Content=L.T("長さ (16進)","Length (hex)"),GroupName="binRange",Width=150,IsChecked=true},
+        byEnd=new(){Content=L.T("終了アドレス (16進)","End address (hex)"),GroupName="binRange",Width=150};
     readonly CheckBox atFile=new();
     readonly TextBlock info=Ui.Note("",520);
     byte[]? loaded;
@@ -176,10 +179,13 @@ internal sealed class BinWindow : AppWindow
             if(saving)atFile.IsChecked=BinaryTransfer.IsHex(path);
             else try{Inspect();}catch(Exception ex){loaded=null;info.Text=L.T("読み込めません: ","Could not read the file: ")+ex.Message;}
         });
-        var rows=Ui.Stack(Ui.Row(Ui.Label(L.T("ファイル","File"),120),file,browse),Ui.Row(Ui.Label(L.T("アドレス (16進)","Address (hex)"),120),address));
-        if(saving)rows.Children.Add(Ui.Row(Ui.Label(L.T("長さ (16進)","Length (hex)"),120),length));
+        var rows=Ui.Stack(Ui.Row(Ui.Label(L.T("ファイル","File"),150),file,browse),Ui.Row(Ui.Label(L.T("アドレス (16進)","Address (hex)"),150),address));
+        if(saving) {
+            byEnd.IsCheckedChanged+=(_,_)=>{end.IsEnabled=byEnd.IsChecked==true;length.IsEnabled=!end.IsEnabled;};
+            rows.Children.Add(Ui.Row(byLength,length));rows.Children.Add(Ui.Row(byEnd,end));
+        }
         rows.Children.Add(atFile);rows.Children.Add(info);
-        info.Text=saving?L.T("指定した範囲のメモリ（ROM も読めます）を、BIN（そのままのバイト）か Intel HEX でファイルに書き出します。","Writes the memory range (the ROM too) to a file, as BIN (the bytes as they are) or Intel HEX.")
+        info.Text=saving?L.T("指定した範囲のメモリ（ROM も読めます）を、BIN（そのままのバイト）か Intel HEX でファイルに書き出します。範囲は長さか終了アドレス（その番地も含む）で決めます。","Writes the memory range (the ROM too) to a file, as BIN (the bytes as they are) or Intel HEX. The range is a length or an end address (that address included).")
             :L.T("ファイルの内容を RAM（0000〜7FFF）に書き込みます。機械語の領域は確保しません（「プログラム読込」は確保します）。","Writes the file to RAM (0000-7FFF). The machine-code area is not reserved (Load program reserves it).");
         var ok=Ui.Button(saving?L.T("書出し","Save"):L.T("書込み","Load"),async ()=>{try{if(Run())Close();}catch(Exception ex){await Ask.Message(this,ex.Message,Title??"");}},true);ok.IsDefault=true;
         Fill(Ui.CardOf(null,rows),Ui.Footer(null,ok,Ui.Button(L.T("キャンセル","Cancel"),Close)));
@@ -208,7 +214,13 @@ internal sealed class BinWindow : AppWindow
         if(!IntelHex.TryParseAddress(address.Text??"",out int at))throw new FormatException(L.T("アドレスは16進で入力してください。","Enter the address in hex."));
         string path=file.Text??"";
         if(saving) {
-            if(!IntelHex.TryParseAddress(length.Text??"",out int count))throw new FormatException(L.T("長さは16進で入力してください。","Enter the length in hex."));
+            int count;
+            if(byEnd.IsChecked==true) {
+                if(!IntelHex.TryParseAddress(end.Text??"",out int last))throw new FormatException(L.T("終了アドレスは16進で入力してください。","Enter the end address in hex."));
+                if(last<at)throw new FormatException(L.T("終了アドレスは開始アドレス以上にしてください。","The end address must not be below the start."));
+                count=last-at+1;
+            }
+            else if(!IntelHex.TryParseAddress(length.Text??"",out count))throw new FormatException(L.T("長さは16進で入力してください。","Enter the length in hex."));
             if(string.IsNullOrWhiteSpace(path))throw new InvalidOperationException(L.T("書き出すファイルを指定してください。","Choose the file to save to."));
             AtomicFile.Write(path,BinaryTransfer.Save(core,at,count,atFile.IsChecked==true));
             Done=at;Said=L.T($"{at:X4}〜{at+count-1:X4} を {Path.GetFileName(path)} に書き出しました。",$"Saved {at:X4}-{at+count-1:X4} to {Path.GetFileName(path)}.");
@@ -228,9 +240,11 @@ internal sealed class BinWindow : AppWindow
         return true;
     }
     /// <summary>テスト用：欄を埋める。</summary>
-    internal void TestSet(string path,string at,bool useFile,string? count=null) {
+    /// <param name="last">終了アドレスの欄（null でなければ、範囲を終了アドレスで決める）</param>
+    internal void TestSet(string path,string at,bool useFile,string? count=null,string? last=null) {
         file.Text=path;if(!saving)Inspect();
         address.Text=at;atFile.IsChecked=useFile && (saving || atFile.IsEnabled);if(count is not null)length.Text=count;
+        if(last is not null){byEnd.IsChecked=true;end.Text=last;}
     }
     /// <summary>テスト用：書込み・書出しを実行する。</summary>
     internal bool TestRun()=>Run();

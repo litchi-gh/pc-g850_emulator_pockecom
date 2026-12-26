@@ -140,5 +140,45 @@ API int g850_sio_errors(Machine *m) { return m ? int(m->sio().framing_errors) : 
 /// 本体へ送っていないバイトを捨てる。
 API void g850_sio_clear(Machine *m) { if (m) m->sio().input.clear(); }
 
+// ---- カセットの相手（cassette.h。PC-G850 系、PC-E200 系、PC-G813、PC-G815）----
+// 時間は CPU のサイクル数（g850_clock の Hz）、レベルは 0 か 1。バイトやヘッダーはここでは解読しない（C# の Tape.cs）。
+/// デッキをつなぐ（on = 1）・外す（0）。外すと録音を終え、再生を止める。本体がなければ 0。
+API int g850_tape_connect(Machine *m, int on) { return m && m->tape().connect(on != 0, m->cycles()) ? 1 : 0; }
+/// 再生する区間を置き換える（append = 0）・後ろに足す（1）。count = 0 で置き換えると空にする。できなければ 0。
+API int g850_tape_load(Machine *m, const uint32_t *durations, const uint8_t *levels, int count, int append) {
+    if (!m || count < 0 || (count && (!durations || !levels))) return 0;
+    std::vector<CassettePulse> pulses(static_cast<size_t>(count));
+    for (int i = 0; i < count; i++) pulses[size_t(i)] = {durations[i], levels[i] != 0};
+    return (append ? m->tape().appendInput(pulses) : m->tape().load(pulses)) ? 1 : 0;
+}
+/// 再生を始める。できなければ 0（つないでいない、録音中、区間がない）。
+API int g850_tape_play(Machine *m) { return m && m->tape().play(m->cycles()) ? 1 : 0; }
+/// 録音を始める（XOUT の今のレベルから）。できなければ 0。
+API int g850_tape_record(Machine *m) { return m && m->tape().startRecording(m->cycles(), m->xout()) ? 1 : 0; }
+/// 録音と再生を止める（再生の位置は残す）。
+API int g850_tape_stop(Machine *m) {
+    if (!m) return 0;
+    bool okay = m->tape().stopRecording(m->cycles());
+    return m->tape().stopPlayback(m->cycles()) && okay ? 1 : 0;
+}
+/// 状態のビット：0 つないでいる、1 再生中、2 録音中、6 ROM がテープを読もうとしている（3〜5 は使わない）。
+API int g850_tape_status(Machine *m) {
+    if (!m) return 0;
+    auto &t = m->tape();
+    return (t.connected() ? 1 : 0) | (t.playing() ? 2 : 0) | (t.recording() ? 4 : 0) | (m->tape_listening() ? 64 : 0);
+}
+/// 記録した区間を古い順に取り出し、取り出した分を消す（取り出した数）。
+API int g850_tape_read(Machine *m, uint32_t *durations, uint8_t *levels, int count) {
+    if (!m || !durations || !levels || count < 0) return 0;
+    int copied = 0;
+    CassettePulse pulse{};
+    while (copied < count && m->tape().read(&pulse, 1)) {
+        durations[copied] = pulse.cycles;
+        levels[copied] = pulse.high ? 1 : 0;
+        copied++;
+    }
+    return copied;
+}
+
 /// 表示シンボルの名前（g850_symbols のビットの順）。
 API const char *g850_symbol_name(int i) { return Machine::symbol_name(i); }

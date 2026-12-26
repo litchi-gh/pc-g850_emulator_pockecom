@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copied from PockeCom_PC-E500/Emulator/src/avalonia/Ui.cs (2026-12-02, commit c1f356e); the title is PC-G850's, with a one-line
-// question (src/desktop/Prompt.cs) and the icon of "Save program".
-// 題は PC-G850。1 行の入力を聞く窓（src/desktop/Prompt.cs）と「プログラム書出」のアイコンを足した。
+// question (src/desktop/Prompt.cs) and the icon of "Save BASIC".
+// 題は PC-G850。1 行の入力を聞く窓（src/desktop/Prompt.cs）と「BASIC保存」のアイコンを足した。
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -151,7 +151,7 @@ internal static class Ask
 /// <summary>アイコンの絵（24×24 の線）。</summary>
 internal static class Icons
 {
-    internal const string OpenFolder="M3 19 V6 H9 L11 8 H20 V11 M3 19 L6 11 H22 L19 19 Z",Import="M3 12 H14 M10 8 L14 12 L10 16 M14 5 H20 V19 H14",Export="M10 5 H4 V19 H10 M9 12 H20 M16 8 L20 12 L16 16",Pause="M9 5 V19 M15 5 V19",Play="M8 5 L19 12 L8 19 Z",
+    internal const string OpenFolder="M3 19 V6 H9 L11 8 H20 V11 M3 19 L6 11 H22 L19 19 Z",Import="M3 12 H14 M10 8 L14 12 L10 16 M14 5 H20 V19 H14",Export="M10 5 H4 V19 H10 M9 12 H20 M16 8 L20 12 L16 16",Pause="M9 5 V19 M15 5 V19",Record="M12 6 A6 6 0 1 1 11.99 6 Z M12 10 A2 2 0 1 1 11.99 10 Z",Stop="M7 7 H17 V17 H7 Z",Play="M8 5 L19 12 L8 19 Z",
         Save="M5 4 H16 L20 8 V20 H5 Z M8 4 V9 H15 V4 M8 20 V13 H17 V20",Load="M3 19 V6 H9 L11 8 H20 V19 Z M12 17 V11 M9.5 13.5 L12 11 L14.5 13.5",
         Settings="M12 9 A3 3 0 1 1 11.99 9 Z M12 3 V6 M12 18 V21 M3 12 H6 M18 12 H21 M5.6 5.6 L7.8 7.8 M16.2 16.2 L18.4 18.4 M5.6 18.4 L7.8 16.2 M16.2 7.8 L18.4 5.6",
         Display="M3 5 H21 V16 H3 Z M9 20 H15 M12 16 V20",Drive="M3 8 H21 V16 H3 Z M16 12 H18",Print="M7 9 V4 H17 V9 M7 17 H4 V9 H20 V17 H17 M7 14 H17 V20 H7 Z",

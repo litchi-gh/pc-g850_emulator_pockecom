@@ -152,6 +152,7 @@ void Machine::int1() {
 // 0000h〜003Fh を作り直し、「MEMORY CLEAR O.K.?」を聞く。g800 のように RAM の先頭を写したりポートを代わりに
 // 初期化したりはしない。
 void Machine::boot() {
+    tape_.resetTimeline(cyc_, cyc_);                // 録音を区切り、流していたテープを捨てる（記録した区間は残す）
     if (kind_ != Kind::G850) {
         // g800 の boot と同じ：RAM の先頭へ base（0000h の JP で ROM の起動へ）、ポートと液晶を初期化して 0000h から
         for (int i = 0; i < 64; i++) ram_[i] = base_[i];
@@ -654,6 +655,8 @@ int Machine::inport(int a) {
         // 下がっているとき（18h = 03h。SIORXON の値）に sio.h が出す。同じピンは CE-126P の ACK・BUSY でもあり、
         // ROM は XOUT を上げ DOUT（= DTR）を下げてプリンタを探すので、何もつないでいないときと同じに「ない」となる。
         int v = key_break_ | pin11_in_;
+        tape_.advance(cyc_);
+        if (tape_.inputHigh()) v |= 0x04;            // カセットの XIN（cassette.h）
         if (sio_.connected) {
             if (pin11_out_ & PIN11_OUT_FO2) v |= 0x02;
             if (sio_.rx_level(cyc_, (pin11_out_ & (PIN11_OUT_FO1 | PIN11_OUT_FO2 | PIN11_OUT_XOUT)) == (PIN11_OUT_FO1 | PIN11_OUT_FO2), ram_)) v |= 0x04;
@@ -700,6 +703,7 @@ void Machine::outport(int a, int v) {
         bool lv = (pin11_out_ & (PIN11_OUT_BEEP | PIN11_OUT_XOUT)) != 0;
         if (lv != level_) { audio_until(cyc_); level_ = lv; }
         sio_.tx_level((v & PIN11_OUT_XOUT) != 0, cyc_, ram_);   // TXD（sio.h）
+        if (tape_.recording()) tape_.observeOutput(cyc_, (v & PIN11_OUT_XOUT) != 0);   // カセットの XOUT
         break;
     }
     case 0x19:
@@ -919,6 +923,7 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     std::memcpy(&magic, src, 4); std::memcpy(&ver, src + 4, 4); std::memcpy(&h, src + 8, 4);
     if (magic != StateMagic || ver != StateVersion || h != rom_hash_) return false;
     StateIo s{nullptr, src, 0, n, true};
+    const uint64_t old_cyc = cyc_;
     state_all(s);
     // 液晶の列・段などを、ポートの処理が前提にする範囲に収める（壊れた・作られた状態ファイルで、表示 RAM の外を読み書きしないように）。
     // サイクル数が大きすぎると区切りの終わりが桁あふれして進まなくなるので、0 からにする
@@ -941,6 +946,7 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     // 消さないと、前の時刻に戻った状態では rx_next が未来に残り、時間が追いつくまで受信が止まる
     sio_.reset();
     sio_.rx_read = cyc_;
+    tape_.resetTimeline(old_cyc, cyc_);              // テープは状態に入れない。録音を区切り、流していたテープを捨てる
     audio_cyc_ = cyc_;
     audio_phase_ = 0;
     aw_ = ar_ = 0;
@@ -951,5 +957,8 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     scan_reset();
     return s.ok;
 }
+
+// 読む前にポート 15h を 90h にし、終われば 00h に戻す（PC-G850 系の CASRXON、FAD2h。PC-E200、G813、G815 の CLOAD も同じ。エミュレータで確かめた）
+bool Machine::tape_listening() const { return (port15_ & 0x90) == 0x90; }
 
 } // namespace g850

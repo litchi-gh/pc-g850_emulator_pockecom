@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// "Load program" and "Save program", as the PC-G850 Windows program does them: the loading itself is
+// "Load program" and "Save BASIC", as the PC-G850 Windows program does them: the loading itself is
 // src/ui/ProgramLoader.cs, shared with the Windows program; its questions are answered here with this
 // program's windows. Off Windows the system's file window has no room for the check box "Run after loading",
 // so it is asked after.
-// 「プログラム読込」と「プログラム書出」。読み込みそのものは共通の src/ui/ProgramLoader.cs で、その質問にこのプログラムの窓で答える。
+// 「プログラム読込」と「BASIC保存」。読み込みそのものは共通の src/ui/ProgramLoader.cs で、その質問にこのプログラムの窓で答える。
 // Windows 以外のシステムでは、ファイルを選ぶ窓に「読み込んだら実行する」のチェックを置けないので、選んだあとで聞く。
 using Avalonia.Platform.Storage;
 namespace PokeCom;
 
 internal sealed partial class MainWindow
 {
-    static FilePickerFileType ProgramType=>Ui.Type(L.T("BASIC・機械語・C・アセンブラ・テキスト","BASIC, machine code, C, assembler and text"),"*.bas","*.txt","*.bin","*.hex","*.ihx","*.c","*.asm");
+    static FilePickerFileType ProgramType=>Ui.Type(L.T("BASIC・機械語・C・アセンブラ・テキスト・テープ","BASIC, machine code, C, assembler, text and tapes"),"*.bas","*.txt","*.bin","*.hex","*.ihx","*.c","*.asm","*.wav");
     /// <summary>「プログラム読込」：ファイルを選び、読み込んだあと実行するかを聞いて、本体に読み込む。</summary>
     // The answer is remembered, and a file dropped on the window goes the same way.
     // 答えは設定に残し、ウィンドウに落としたファイルも同じにする。
@@ -20,7 +20,7 @@ internal sealed partial class MainWindow
         // Windows では、チェックをシステムのファイルの窓の「開く」の横に置く（src/ui/FileDialogs.cs。WinForms 版と同じ）。
         if(OperatingSystem.IsWindows() && TryGetPlatformHandle() is {} handle) {
             bool check=settings.LoadRun;
-            string? picked=FileDialogs.OpenWithCheck(handle.Handle,[(L.T("BASIC・機械語・C・アセンブラ・テキスト (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm)","BASIC, machine code, C, assembler and text (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm)"),"*.bas;*.txt;*.bin;*.hex;*.ihx;*.c;*.asm"),(L.T("すべてのファイル","All files"),"*.*")],
+            string? picked=FileDialogs.OpenWithCheck(handle.Handle,[(L.T("BASIC・機械語・C・アセンブラ・テキスト・テープ (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm;*.wav)","BASIC, machine code, C, assembler, text and tapes (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm;*.wav)"),"*.bas;*.txt;*.bin;*.hex;*.ihx;*.c;*.asm;*.wav"),(L.T("すべてのファイル","All files"),"*.*")],
                 settings.LoadFolder,L.T("読み込んだら実行する（BASIC は RUN、機械語は CALL）","Run after loading (RUN for BASIC, CALL for machine code)"),ref check);
             string kept=picked is null?settings.LoadFolder:Path.GetDirectoryName(picked)??"";
             if(check!=settings.LoadRun || kept!=settings.LoadFolder){if(check!=settings.LoadRun)CloseSettings();settings=settings with{LoadRun=check,LoadFolder=kept};SaveSettings();}
@@ -35,7 +35,7 @@ internal sealed partial class MainWindow
         await Load(path,run);
     });
     Task Load(string path,bool run)=>Try(async ()=>{loader.Kinds=settings.LoadKinds;Notify(await loader.Load(path,run));});
-    /// <summary>「プログラム書出」：今の BASIC のプログラムを、テキストのファイルに書く。</summary>
+    /// <summary>「BASIC保存」：今の BASIC のプログラムを、テキストのファイルに書く。</summary>
     Task SaveProgram()=>Try(async ()=>{
         if(core is null)throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
         var listing=core.Basic.List(core);

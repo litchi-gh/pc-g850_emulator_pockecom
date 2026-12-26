@@ -45,7 +45,7 @@ Load BIN and Save BIN copy bytes as they are between a file and memory. The addr
 |---|---|---|
 | File | Choose it with Browse, or type its path. `.bin` is read as the bytes as they are, `.ihx` and `.hex` as Intel HEX (up to 256KB) | The file to save to. Its name is at first an address, as in `0100.bin` |
 | Address (hex) | The address to write at. Not used when an Intel HEX goes to the addresses in the file | The first address to save |
-| Length (hex) | − | The bytes to save (100 at first) |
+| Length (hex), End address (hex) | − | Choose one to set the range. The length is the bytes to save (100 at first); the end address is the last address (saved too) |
 | Check box | "Load the Intel HEX at the addresses in it" (can be chosen for an Intel HEX; unchecked, its lowest address is moved to the address box) | "Save as Intel HEX (a name ending in .ihx or .hex is Intel HEX)" (checked by itself for a name ending in `.ihx` or `.hex`) |
 
 - Only RAM (0000-7FFF) can be written. When the range reaches outside RAM, nothing is written.

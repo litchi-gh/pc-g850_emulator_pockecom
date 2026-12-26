@@ -13,6 +13,7 @@ How a file is loaded depends on its kind.
 | `.ihx`, `.hex` (Intel HEX) | Written to RAM at the addresses in the file |
 | `.c`, `.asm` (sources for the machine's C and assembler) | Put into TEXT (in place of the TEXT there). Files a C program reads with `#include "…"` are put on the machine's RAM disk when they are beside it |
 | Other text (`.bas`, `.txt`) | Typed on the keys as it is (a newline is Enter) |
+| `.wav` | Put in the cassette deck as a tape, and `BLOAD` (`BLOAD M`) typed (Cassette below) |
 | Files of any other kind, and contents that are not text (with NUL or control characters) | Not loaded (so that they are not typed in as keys) |
 
 - Text is read as UTF-8, and as Shift_JIS when it is not UTF-8. Files over 64KB cannot be loaded.
@@ -115,14 +116,24 @@ When the start of the range loaded is a clean entry and does not just run on int
 
 The confidence is told as high, medium or low. It was checked on 24 Z80 programs written for it, and on 192 cases with random bytes, text, zeros or another program before and after them (`tests/entry_bench`; as of 2026-12-02 the first candidate was the right entry for all 24 as they are, and for 164 of the 168 with something before or after them). Other programs written by people may be guessed wrong more often.
 
-## Save program
+## Save BASIC
 
-Save program on the toolbar saves the BASIC program in RAM as text with line numbers.
+Save BASIC on the toolbar saves the BASIC program in RAM as text with line numbers.
 
 - The name is `PROGRAM.bas` at first. It is saved as BASIC (*.bas) or Text (*.txt).
 - UTF-8 (without a BOM), lines ending in CR LF. Loaded back with Load program, the RAM is the same.
 - Characters with no PC character become `?`, and how many is told.
 - With no BASIC program, it says "There is no BASIC program."
+
+## Cassette (BSAVE, BLOAD)
+
+WAV files stand in for cassette tapes. On the PC-E200 series, PC-G813 and PC-G815 the commands are `CSAVE` and `CLOAD`; the rest is the same.
+
+- Saving: when the sound of `BSAVE` or `BSAVE M` ends, you are asked where to save it as a WAV. The name offered is the tape file's name (`TAPE` without one). The emulator listens to what the machine puts out on XOUT of the 11 pins all the time and asks only when one whole tape file has come, so a `BEEP` or an SIO send never asks.
+- Loading: a WAV chosen with Load program (or dropped on the window) is put in as a tape. `BLOAD` or `BLOAD M`, whichever fits the file, is typed, and the tape plays once the machine starts reading. It is typed only at BASIC's RUN or PRO prompt; elsewhere the tape is only put in, and is read when you type `BLOAD` or the like.
+- A tape that has played to its end is taken out. To take it out before that, use Take out the tape in the right-click menu. A reset, All Reset, Load state and another ROM take it out too.
+- The WAVs read are PCM (8, 16, 24 or 32 bits) and 32-bit floating point; stereo is read with both channels mixed. WAVs are saved as 44.1 kHz, 8-bit mono.
+- While `BSAVE` runs, the state is not autosaved (the RAM is).
 
 ## Drag and drop
 

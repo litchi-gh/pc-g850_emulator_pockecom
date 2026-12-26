@@ -48,6 +48,14 @@ internal static class Native
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_sio_pending(IntPtr m);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_sio_errors(IntPtr m);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern void g850_sio_clear(IntPtr m);
+    // The cassette deck on XOUT/XIN (src/native/cassette.h; durations in CPU cycles). カセットデッキ（XOUT と XIN）。
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_connect(IntPtr m,int on);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_load(IntPtr m,uint[]? durations,byte[]? levels,int count,int append);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_play(IntPtr m);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_record(IntPtr m);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_stop(IntPtr m);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_status(IntPtr m);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_read(IntPtr m,[Out] uint[] durations,[Out] byte[] levels,int count);
 }
 
 /// <summary>状態保存ファイル（*.g850state、JSON）の中身。</summary>

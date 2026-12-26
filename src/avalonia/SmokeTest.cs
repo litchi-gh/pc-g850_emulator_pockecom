@@ -118,6 +118,9 @@ internal static class SmokeTest
             string binFile=Path.Combine(scratch,"7000.bin");
             var save=new BinWindow(()=>core,true,0x100);save.Show(form);save.TestSet(binFile,"0100",false,code.Length.ToString("X"));save.TestRun();save.Close();
             Check("Debugger: BIN saved",File.Exists(binFile) && File.ReadAllBytes(binFile).SequenceEqual(code));
+            string rangeFile=Path.Combine(scratch,"range.bin");
+            var ranged=new BinWindow(()=>core,true,0x100);ranged.Show(form);ranged.TestSet(rangeFile,"0102",false,last:"0104");ranged.TestRun();ranged.Close();
+            Check("Debugger: BIN saved by end address (included)",File.Exists(rangeFile) && File.ReadAllBytes(rangeFile).SequenceEqual(code[2..5]));
             // Editing in the memory view: two hex digits write one byte of RAM; ROM is refused. The view takes no text
             // from an input method (it is no text-input client), so the IME stays off there.
             // メモリの欄の書き換え：16 進 2 桁で RAM の 1 バイトを書く。ROM は書かない。欄は文字入力の相手にならないので、日本語入力は働かない。
@@ -391,8 +394,88 @@ internal static class SmokeTest
                 form.TestPause();int paused=Band();
                 form.TestSettings(s=>s);int applied=Band();
                 form.TestPause();int resumed=Band();
+                if(VideoEncoder.Available()) {
+                    // Recording (as PockeCom_PC-E500): two seconds of the blinking band, as MP4.
+                    // 録画（E500 版と同じ）：点滅を 2 秒、MP4 にする。
+                    string video=Path.Combine(output,"record.mp4");
+                    await form.TestRecord(2,video);
+                    long size=File.Exists(video)?new FileInfo(video).Length:0;
+                    Check("Record: an MP4 comes out",size>10000 && Encoding.ASCII.GetString(File.ReadAllBytes(video),4,4)=="ftyp",$"{size} bytes");
+                }
                 form.TestTap("ON/BRK");form.TestSettle(0.5);
                 Check("LCD: a blinking grey stays when paused, applied and resumed",running is >10 and <245 && paused==running && applied==running && resumed==running,$"running {running}, paused {paused}, applied {applied}, resumed {resumed}");
+            }
+
+            // ---- the cassette: BSAVE (BSAVE M) comes out as a WAV when its sound ends, a BEEP does not; "Load program" puts the
+            // WAV in as a tape and types BLOAD (BLOAD M), which reads it back. The PC-E200 series and PC-G815, when their ROMs
+            // are beside this one, the same with CSAVE and CLOAD. ----
+            // カセット：BSAVE（BSAVE M）は音の終わりで WAV になり、BEEP はならない。「プログラム読込」でその WAV をテープとして入れると
+            // BLOAD（BLOAD M）を打ち、読み戻す。PC-E200 系と PC-G815 も、ROM がこの ROM と同じフォルダにあれば、CSAVE と CLOAD で同じことを確かめる。
+            {
+                var cassette=form.TestCassette;
+                TapeFile? RunTape(double seconds,Func<bool>? until=null) {
+                    TapeFile? found=null;
+                    for(int i=0;i<seconds*10 && until?.Invoke()!=true;i++){form.TestSettle(0.1);found??=cassette.Tick(core,_=>{});if(found is not null && until is null)break;}
+                    return found;
+                }
+                form.TestTap("CLS");form.TestPaste("BEEP 3\n");
+                Check("Tape: a BEEP is no tape file",RunTape(3) is null);
+                core.Basic.Load(core,"10 PRINT 6*7\n");
+                form.TestTap("CLS");form.TestPaste("BSAVE \"TT\"\n");
+                var saved=RunTape(40);
+                Check("Tape: BSAVE comes out as a file when its sound ends",saved is {Kind:2,Name:"TT"},saved is null?"none":$"kind {saved.Kind}, {saved.Name}");
+                if(saved is not null) {
+                    string wav=Path.Combine(scratch,"tape-basic.wav");File.WriteAllBytes(wav,TapeWav.Write(saved.Pulses,core.ClockHz));
+                    RunTape(15,()=>(core.Symbols&0x8000)==0);
+                    core.Basic.Load(core,"10 END\n");
+                    string heard=await form.TestLoad(wav);
+                    RunTape(60,()=>cassette.TapeName is null);RunTape(1);
+                    string listed=core.Basic.List(core).Text;
+                    Check("Tape: the WAV is put in, BLOAD typed, and the program comes back",heard.Contains("BLOAD",StringComparison.Ordinal) && cassette.TapeName is null && listed.Contains("PRINT 6*7",StringComparison.Ordinal),heard+" / "+listed.Trim());
+                }
+                byte[] codeBytes=[0x3e,0x41,0xc9,0x12,0x34];
+                core.Write(0x6000,codeBytes);
+                form.TestTap("CLS");form.TestPaste("BSAVE M \"MM\";&H6000,&H6004\n");
+                var machine=RunTape(40);
+                Check("Tape: BSAVE M comes out as a file",machine is {Kind:1,Name:"MM"},machine is null?"none":$"kind {machine.Kind}, {machine.Name}");
+                if(machine is not null) {
+                    string wav=Path.Combine(scratch,"tape-code.wav");File.WriteAllBytes(wav,TapeWav.Write(machine.Pulses,core.ClockHz));
+                    RunTape(15,()=>(core.Symbols&0x8000)==0);
+                    core.Write(0x6000,new byte[codeBytes.Length]);
+                    string heard=await form.TestLoad(wav);
+                    RunTape(60,()=>cassette.TapeName is null);RunTape(1);
+                    Check("Tape: BLOAD M reads the bytes back",heard.Contains("BLOAD M",StringComparison.Ordinal) && core.Dump(0x6000,codeBytes.Length).SequenceEqual(codeBytes),heard+" / "+Convert.ToHexString(core.Dump(0x6000,codeBytes.Length)));
+                }
+                foreach(string other in (string[])["PC-E200.ROM","PC-G815.ROM"]) {
+                    string path=Path.Combine(Path.GetDirectoryName(core.RomPath)??"",other);
+                    if(!File.Exists(path))continue;
+                    using var c=new Core(path);
+                    var deck=new Cassette();
+                    void Run(double s)=>c.Run((int)(c.ClockHz*s));
+                    void Push(string key){c.Key(Keyboard.Codes[key],true);Run(0.05);c.Key(Keyboard.Codes[key],false);Run(0.05);}
+                    void Type(string text){foreach(char ch in text)Push(ch=='\n'?"ENTER":ch==' '?"SPACE":ch.ToString());Run(0.2);}
+                    TapeFile? Tape(double seconds,Func<bool>? until=null) {
+                        TapeFile? found=null;
+                        for(int i=0;i<seconds*10 && until?.Invoke()!=true;i++){Run(0.1);found??=deck.Tick(c,_=>{});if(found is not null && until is null)break;}
+                        return found;
+                    }
+                    Run(1.5);
+                    for(int i=0;i<3 && c.ScreenText().Contains("MEMORY CLEAR",StringComparison.Ordinal);i++){Push("Y");Run(1);}
+                    if((c.Symbols&1)==0){Push(c.BasicKey);Run(0.5);}
+                    c.Basic.Load(c,"10 PRINT 6*7\n");
+                    Push("CLS");Type("CSAVE\n");
+                    var file=Tape(40);
+                    if(file is not null) {
+                        Tape(3);
+                        c.Basic.Load(c,"10 END\n");
+                        deck.Insert(c,TapeWav.Read(TapeWav.Write(file.Pulses,c.ClockHz),c.ClockHz),"tape.wav");
+                        Push("CLS");Run(0.3);Type("CLOAD\n");
+                        Tape(60,()=>deck.TapeName is null);Tape(1);
+                    }
+                    string restored=c.Basic.List(c).Text;
+                    Check($"Tape: {c.RomFamily} CSAVE and CLOAD through a WAV",file is {Kind:2} && deck.TapeName is null && restored.Contains("PRINT 6*7",StringComparison.Ordinal),
+                        (file is null?"no file":$"kind {file.Kind}")+" / "+restored.Trim()+" / "+c.ScreenText().Replace("\r\n"," / "));
+                }
             }
 
             // The Display window's choices: what is picked is what is set, whichever was picked before. A radio button says it is
