@@ -499,14 +499,17 @@ internal static class EntryFinder
             foreach(var c in ok)c.Garbage=c.Offset==0 || !Late(3)?Garbage(c.Offset):"?";
             var ranked=ok.OrderByDescending(c=>c.Back).ThenBy(c=>c.Garbage.Length!=0).ThenByDescending(c=>Math.Round(c.Score,6)).ThenByDescending(c=>c.Bytes)
                 .ThenByDescending(c=>c.Offset==0).ThenByDescending(c=>AfterStop(c.Offset)).ThenBy(c=>c.Offset).ToList();
-            // The start of the block, when it is a clean way in and does not run into the top one (data
-            // before code does): programs are loaded to be CALLed at their first byte.
-            // ブロックの先頭がきれいな入口で、上位の候補へそのまま流れ込む前置き（コードの前のデータ）でなければ、先頭を選ぶ。
+            // The start of the block, when it is a clean way in and does not just run straight into the top
+            // one (data before code does, with no call or branch on the way): programs are loaded to be
+            // CALLed at their first byte. Start-up code that calls and loops before it reaches the top one
+            // (CALL init ... main:) is the way in, even when the top one covers a little more.
+            // ブロックの先頭がきれいな入口で、上位の候補へ分岐も CALL もなくまっすぐ流れ込む前置き（コードの前のデータ）でなければ、
+            // 先頭を選ぶ。CALL やループをしてから上位の候補へ進む初めの処理（CALL 準備 … 本体:）は、先頭が入口。
             var byOffset=ok.ToDictionary(c=>c.Offset);
             if(ranked[0].Offset!=0 && byOffset.TryGetValue(0,out var c0) && c0.Back && c0.Garbage.Length==0 && c0.Score>=MinStart) {
-                var r0=new HashSet<int>();
-                Trace(0,r0,out _,good);
-                if(!r0.Contains(ranked[0].Offset)){ranked.Remove(c0);ranked.Insert(0,c0);}
+                int q=0;
+                while(q<ranked[0].Offset && at[q].Kind==0)q+=at[q].Len;
+                if(q!=ranked[0].Offset){ranked.Remove(c0);ranked.Insert(0,c0);}
             }
             // A JP into the block at its very first byte (START: JP main) lays the program out to be CALLed
             // there, even when the code never seems to get back to BASIC (a game that leaves by LD SP,(saved)
