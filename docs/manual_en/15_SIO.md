@@ -12,7 +12,8 @@ The 11-pin SIO window below, the command line (`sio-send`, `sio-received`) and M
 | The monitor's `R` / `W` (Intel HEX) | Yes |
 | BASIC's `PRINT #1`, `INPUT #1` and `CLOSE` after `OPEN "COM:"` | Yes |
 | `OPEN "COM1:"` (the SIO through the UART circuit) | No (the circuit is not there) |
-| The CE-126P printer (`LPRINT` and the like), the cassette (`BSAVE`, `BLOAD`) | No |
+| The CE-126P printer (`LPRINT` and the like) | No |
+| The cassette (`BSAVE`, `BLOAD`) | With WAV files, not on the 11 pins ([Chapter 7](07_PROGRAMS.md#cassette-bsave-bload)) |
 
 The machine's SIO is made by the ROM moving bits of ports 18h and 1Fh one at a time (chapter 23 §23.3 of the analysis documents). The emulator turns what the ROM puts out on TXD (bit 7 of 18h) into bytes, and turns the bytes it is given into the signal on RXD (bit 2 of 1Fh). The speed, the data bits, the parity and the stop bits follow the machine's setting (TEXT → `Sio` → `Format`; 1200 bits a second, 8 bits, no parity, 1 stop bit at first). The monitor's `R` and `W` were checked to go through at 300, 1200, 2400 and 9600 bits a second, with even and odd parity, and with 7 bits and 2 stop bits (experiment).
 

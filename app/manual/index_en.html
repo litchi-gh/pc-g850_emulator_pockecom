@@ -48,25 +48,25 @@
 <header>
   <h1>PC-G850 Series Emulator User Manual</h1>
   <p>Models: PC-G850, PC-G850S, PC-G850V, PC-G850VS; PC-E200, PC-E220, PC-G802; PC-G813; PC-G815</p>
-  <p>How to use "PokeComG850" v0.3.2, the Windows desktop emulator &nbsp;·&nbsp; <a href="index.html" style="color:#c8d0da">日本語版</a></p>
+  <p>How to use "PokeComG850", the Windows desktop emulator &nbsp;·&nbsp; <a href="index.html" style="color:#c8d0da">日本語版</a></p>
 </header>
 
 <div class="wrap">
 <nav>
   <ol>
-    <li><a href="#start">1. Starting up and the window</a></li>
+    <li><a href="#start">1. On Windows</a></li>
     <li class="sub"><a href="#install">Getting and installing it</a></li>
     <li class="sub"><a href="#update">New versions and updating</a></li>
     <li class="sub"><a href="#build">Building and folders</a></li>
-    <li><a href="#rom">2. Getting a ROM</a></li>
+    <li><a href="#rom">2. Getting the ROM</a></li>
     <li><a href="#first">3. First steps</a></li>
-    <li><a href="#keys">4. Keys</a></li>
+    <li><a href="#keys">4. Keys and resetting</a></li>
     <li class="sub"><a href="#reset">Resets</a></li>
     <li><a href="#window">5. The window</a></li>
     <li class="sub"><a href="#menu">Right-click menu and views</a></li>
-    <li><a href="#settings">6. Settings</a></li>
+    <li><a href="#settings">6. Settings and display</a></li>
     <li class="sub"><a href="#display">Display (LCD look and contrast)</a></li>
-    <li><a href="#programs">7. Loading and saving programs</a></li>
+    <li><a href="#programs">7. Programs and text</a></li>
     <li class="sub"><a href="#machine-code">Machine code and its area</a></li>
     <li class="sub"><a href="#entry">Where machine code is CALLed</a></li>
     <li class="sub"><a href="#text">Text I/O</a></li>
@@ -74,20 +74,20 @@
     <li><a href="#debug">9. Debug</a></li>
     <li class="sub"><a href="#memory-map">Memory map</a></li>
     <li class="sub"><a href="#bin">Load BIN, Save BIN</a></li>
-    <li><a href="#save">10. Saving and restoring</a></li>
-    <li><a href="#cli">11. Command line (pokecom-g850)</a></li>
-    <li class="sub"><a href="#cli-ref">Commands</a></li>
-    <li><a href="#mcp">12. MCP server (for AI tools)</a></li>
-    <li><a href="#faq">13. Troubleshooting</a></li>
-    <li><a href="#sio">14. The 11-pin SIO</a></li>
-    <li><a href="#linux">15. Linux and macOS</a></li>
+    <li><a href="#save">10. Saving and resetting</a></li>
+    <li><a href="#cli">11. The command line (pokecom-g850)</a></li>
+    <li><a href="#cli-ref">12. pokecom-g850 commands</a></li>
+    <li><a href="#mcp">13. The MCP server (from AI tools)</a></li>
+    <li><a href="#faq">14. Troubleshooting</a></li>
+    <li><a href="#sio">15. The 11-pin SIO</a></li>
+    <li><a href="#linux">Appendix: Linux and macOS</a></li>
   </ol>
 </nav>
 
 <main>
 
 <section id="start">
-<h2>1. Starting up and the window</h2>
+<h2>1. On Windows</h2>
 <p>The emulator comes from <a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">Releases</a> as an installer (<code>PC-G850-Emulator-&lt;version&gt;-win-x64-setup.exe</code>) and as a zip (<code>…-win-x64.zip</code>). Both bundle the .NET runtime, so nothing else needs to be installed. It has been checked on Windows 11 (x64). No ROM comes with it: put one in the data folder's <code>rom</code> first, as in <a href="#rom">chapter 2</a>.</p>
 <figure>
 <img src="images-en/main-g850v.png" alt="Main window">
@@ -98,7 +98,7 @@
 <ul>
 <li>At the left: the machine's state. Green is "Running", yellow "Paused", grey "Power OFF (Esc turns ON)". Click it to pause or resume.</li>
 <li>Next to it: messages such as those of <b>Load program</b>, for five seconds. While autosaving fails, "Autosave failed: …" shows here.</li>
-<li>At the right: the ROM family and its number of banks (hover for its size and file), <code>RAM 32KB</code>, sound (click to mute or unmute), the controller ("Pad off" when not in use; click to open the Controller window) and the speed (click for 0.5x → 1x → 2x → 4x). In a narrow window these switch to short forms such as <code>1x</code> and <code>32KB</code>.</li>
+<li>At the right: the ROM family and its number of banks (hover for its size and file), <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code> and so on; click to open the Machine-code area window), the SIO (<code>SIO plugged in</code>, <code>SIO unplugged</code>; with a COM port open, the port's name, as in <code>SIO COM3</code>; click to open the 11-pin SIO window), sound (click to mute or unmute), the controller ("Pad off" when not in use; click to open the Controller window) and the speed (click for 0.5x → 1x → 2x → 4x). In a narrow window these switch to short forms such as <code>1x</code> and <code>32KB</code>.</li>
 </ul>
 <div class="box tip">The UI language (Japanese / English) is chosen in <b>Settings</b>. The first run follows the Windows display language.</div>
 
@@ -129,7 +129,7 @@
 <figure><img src="images-en/update.png" alt="New version"><figcaption>A new version announced (an installed copy)</figcaption></figure>
 
 <h3 id="build">Building and folders</h3>
-<p>The emulator can also be built from source. On Windows it takes the Visual Studio C++ x64 build tools and the .NET 10 SDK; run these from PowerShell in the <code>Emulator</code> folder (for Linux and macOS, see <a href="#linux">chapter 15</a>).</p>
+<p>The emulator can also be built from source. On Windows it takes the Visual Studio C++ x64 build tools and the .NET 10 SDK; run these from PowerShell in the <code>Emulator</code> folder (for Linux and macOS, see the <a href="#linux">appendix</a>).</p>
 <pre>./build.ps1   # builds the core (g850core.dll) and puts app\PC-G850.exe and app\pokecom-g850.exe
 ./test.ps1    # tests of the core, the command line and the window, and the bench of the CALL-address guess (with a G850 ROM in app\rom)</pre>
 <table>
@@ -149,16 +149,16 @@
 <tr><td><code>PC-G850.exe --open-folder</code></td><td>Opens the data folder and quits (<code>--open-folder rom</code> opens the <code>rom</code> folder)</td></tr>
 <tr><td><code>PC-G850.exe --shot &lt;ROM&gt; &lt;out.png&gt; [steps...]</code></td><td>For checks: takes a picture of the window and quits, saving no settings or RAM</td></tr>
 <tr><td><code>PC-G850.exe --smoke-test &lt;ROM&gt; &lt;folder&gt;</code></td><td>Tests the window without showing it and quits (the result goes to <code>smoke-result.txt</code> in the folder; exit code 1 if anything failed)</td></tr>
-<tr><td><code>PC-G850.exe --manual-shots &lt;ROM&gt; &lt;folder&gt; [ja or en]</code></td><td>Takes this manual's pictures in a fixed state, writes them to the folder and quits (no state file is read or written)</td></tr>
+<tr><td><code>PC-G850.exe --manual-shots &lt;ROM&gt; &lt;folder&gt; [ja or en] [Light or Dark]</code></td><td>Takes this manual's pictures in a fixed state, writes them to the folder and quits (the theme is Light when left out; no state file is read or written)</td></tr>
 </table>
 <p>Only one emulator runs on one data folder. A second one says "The PC-G850 emulator is already running." and does not start (two would save their RAM and state over each other).</p>
 <p>The steps of the picture mode are <code>run:seconds</code>, <code>tap:KEY</code>, <code>type:text</code> (<code>\n</code> is Enter), <code>press:KEY</code>, <code>model:LOOK</code>, <code>real</code>, <code>save:FILE</code>, <code>load:FILE</code>, <code>reset</code>, <code>program:FILE</code> (a BIN as <code>program:FILE@address</code>), <code>programrun:FILE</code>, <code>export:FILE</code>, <code>ram:FILE</code>, <code>sound:seconds</code> and <code>text</code>. It writes the window's inside (no title bar) as a PNG and the LCD three times as large as <code>.lcd.png</code>. Errors go to standard error with exit code 1.</p>
-<p>The 11-pin port can be the other end of the ROM's own software SIO (<code>COM:</code>, TEXT's <code>Sio</code>, the monitor's <code>R</code> and <code>W</code>), with PC-E200 family, PC-G813 and PC-G815 ROMs too (<a href="#sio">14</a>). The CE-126P printer, the cassette and the UART's SIO (<code>COM1:</code>) are not there yet. The licence is GPL-2.0-or-later (<code>app\LICENSE</code>).</p>
+<p>The 11-pin port can be the other end of the ROM's own software SIO (<code>COM:</code>, TEXT's <code>Sio</code>, the monitor's <code>R</code> and <code>W</code>), with PC-E200 family, PC-G813 and PC-G815 ROMs too (<a href="#sio">15</a>). The cassette works with WAV files (<a href="#cassette">chapter 7</a>). The CE-126P printer and the UART's SIO (<code>COM1:</code>) are not there yet. The licence is GPL-2.0-or-later (<code>app\LICENSE</code>).</p>
 </section>
 
 <section id="rom">
-<h2>2. Getting a ROM</h2>
-<p><b>No ROM is included.</b> Dump one from your own machine and put it in the data folder's <code>rom</code> (beside <code>PC-G850.exe</code> with the zip or a build, <code>%LocalAppData%\PockeComG850\rom</code> when installed; for Linux and macOS see <a href="#linux">chapter 15</a>).</p>
+<h2>2. Getting the ROM</h2>
+<p><b>No ROM is included.</b> Dump one from your own machine and put it in the data folder's <code>rom</code> (beside <code>PC-G850.exe</code> with the zip or a build, <code>%LocalAppData%\PockeComG850\rom</code> when installed; for Linux and macOS see the <a href="#linux">appendix</a>).</p>
 <table>
 <tr><th>Model</th><th>ROM banks (16KB)</th><th>CPU (Z80) clock</th><th>LCD</th></tr>
 <tr><td>PC-G850</td><td>18</td><td>8MHz</td><td>144×48 dots and 17 symbols</td></tr>
@@ -203,7 +203,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </section>
 
 <section id="keys">
-<h2>4. Keys</h2>
+<h2>4. Keys and resetting</h2>
 <p>Click the keys on the screen or use the PC keyboard. Neither works while the machine is paused.</p>
 <table>
 <tr><th>PC key</th><th>Machine key</th></tr>
@@ -238,12 +238,12 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <table>
 <tr><th>Button</th><th>What it does</th></tr>
 <tr><td>Open ROM</td><td>Chooses and opens a ROM (<a href="#rom">chapter 2</a>)</td></tr>
-<tr><td>Load program</td><td>Loads a BASIC, machine-code or text file. A WAV is put in the cassette deck as a tape (<a href="#programs">chapter 7</a>)</td></tr>
+<tr><td>Load program</td><td>Loads a BASIC, machine-code, text file or a source for the machine's C or assembler into the machine. A WAV is put in the cassette deck as a tape, and a .g850 brings back the machine-code area and BASIC (<a href="#programs">chapter 7</a>)</td></tr>
 <tr><td>Save BASIC</td><td>Saves the BASIC program in RAM as text</td></tr>
 <tr><td>Pause / Resume</td><td>Stops / runs the machine</td></tr>
 <tr><td>Record</td><td>Records the machine's picture and sound as an MP4 video (Recording below)</td></tr>
 <tr><td>Save state / Load state</td><td>Saves the machine-code area and the BASIC program (.g850, the type at first) or the machine's state (.g850state) to a file / goes back to it (<a href="#save">chapter 10</a>)</td></tr>
-<tr><td>Settings</td><td>Look, language, theme, volume (<a href="#settings">chapter 6</a>)</td></tr>
+<tr><td>Settings</td><td>Look, language, theme, running after Load program, volume and the check for new versions (<a href="#settings">chapter 6</a>)</td></tr>
 <tr><td>Display</td><td>LCD look, contrast, afterimage, the window view (<a href="#display">chapter 6</a>)</td></tr>
 <tr><td>Text I/O</td><td>Copies the LCD's text, types the clipboard's (<a href="#text">chapter 7</a>)</td></tr>
 <tr><td>All Reset</td><td>Resets and brings up <code>MEMORY CLEAR O.K.?</code> (<a href="#reset">chapter 4</a>)</td></tr>
@@ -251,7 +251,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td>Help</td><td>Opens this manual in the browser (<code>index_en.html</code> with the English UI)</td></tr>
 <tr><td>New version v…</td><td>Shown only when a new version is out; opens the notice (<a href="#update">chapter 1</a>)</td></tr>
 </table>
-<p>The right of the status bar shows the ROM, <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code>...; a click opens the Machine-code area window), the SIO (with a PC-G850 series ROM: <code>SIO plugged in</code> or <code>SIO unplugged</code>, or the port's name such as <code>SIO COM3</code> while a COM port is open; a click opens the 11-pin SIO window), the sound, the controller (a click opens the Controller window) and the speed.</p>
+<p>The right of the status bar shows the ROM, <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code>...; a click opens the Machine-code area window), the SIO (<code>SIO plugged in</code> or <code>SIO unplugged</code>, or the port's name such as <code>SIO COM3</code> while a COM port is open; a click opens the 11-pin SIO window), the sound, the controller (a click opens the Controller window) and the speed.</p>
 <p>Settings, Display, Text I/O, Controller, Debug, Machine-code area and 11-pin SIO stay open while you use the main window. Pressing the same button (the status bar field, the right-click menu item) again brings the open window to the front. If an error stops the machine while it runs, an "Execution stopped" message appears and the machine pauses.</p>
 
 <h3 id="record">Recording</h3>
@@ -262,7 +262,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </ul>
 
 <h3 id="menu">Right-click menu and views</h3>
-<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands, plus <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">14</a>), <b>Controller...</b> (<a href="#pad">8</a>), <b>Take out the tape</b> (while a tape is in; <a href="#cassette">7</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
+<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands. Only when a new version is out, <b>New version vX.Y.Z</b> at the top of the menu opens the notice. The menu also has <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">15</a>), <b>Controller...</b> (<a href="#pad">8</a>), <b>Take out the tape</b> (while a tape is in; <a href="#cassette">7</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
 <p>A double-click on the case off the keys goes <b>Normal (title and buttons) → Case only → Screen only → Normal</b>.</p>
 <ul>
 <li>Case only drops the title bar and buttons and leaves the picture of the case (see-through around it). Screen only leaves the LCD.</li>
@@ -273,15 +273,15 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </section>
 
 <section id="settings">
-<h2>6. Settings</h2>
+<h2>6. Settings and display</h2>
 <p><b>Settings</b> on the toolbar opens it; <b>Apply</b> applies it. Settings are kept in <code>state\settings.json</code>.</p>
 <table>
 <tr><th>Group</th><th>Item</th><th>Meaning</th></tr>
 <tr><td>Display</td><td>Language / 言語</td><td>日本語, English</td></tr>
-<tr><td>Display</td><td>Theme</td><td>As Windows, Light, Dark</td></tr>
+<tr><td>Display</td><td>Theme</td><td>As the system, Light, Dark</td></tr>
 <tr><td>Machine</td><td>Appearance</td><td>A look that fits the open ROM (table below)</td></tr>
 <tr><td>Load program</td><td>Run after loading (the same as the check box in the file window)</td><td>The same value as the check box in Load program's file window (changing either changes both). Also used for a file dropped on the window (off by default)</td></tr>
-<tr><td>Load program</td><td>RUN BASIC; CALL machine code; Ask first when the address to CALL is a guess from the bytes; Compile and run C, assemble assembler (G850 series)</td><td>What Run after loading does for each kind. They can be changed only while the box above is ticked (all on by default)</td></tr>
+<tr><td>Load program</td><td>RUN BASIC; CALL machine code; Ask first when the address to CALL is a guess from the bytes; Compile and run C, assemble assembler (G850 series)</td><td>What Run after loading does for each kind. They can be changed only while the box above is ticked. "Ask first" can be chosen only while "CALL machine code" is checked (all on by default)</td></tr>
 <tr><td>Sound and more</td><td>Volume (%), Mute</td><td>0 to 100 (50 by default). The sound field of the status bar mutes too</td></tr>
 <tr><td>Sound and more</td><td>Always on top</td><td>Keeps the main window in front of the others</td></tr>
 <tr><td>Sound and more</td><td>Check for a new version at start-up (once a day)</td><td>Asks GitHub once a day at most and announces a new version (<a href="#update">chapter 1</a>). Off, it asks only when you check from the menu (on by default)</td></tr>
@@ -318,7 +318,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </section>
 
 <section id="programs">
-<h2>7. Loading and saving programs</h2>
+<h2>7. Programs and text</h2>
 <p>Choose a file with <b>Load program</b> on the toolbar to load it into the machine. The file dialog has a check box, "<b>Run after loading (RUN for BASIC, CALL for machine code)</b>"; it and the last folder are remembered. What it does for each kind of file is set under Load program in Settings (<a href="#settings">chapter 6</a>). A file dropped on the window loads the same way (the first one, if several; "Run after loading" as last chosen).</p>
 <table>
 <tr><th>File</th><th>How it is loaded</th></tr>
@@ -328,7 +328,8 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td><code>.c</code>, <code>.asm</code> (sources for the machine's C and assembler)</td><td>Put into TEXT, replacing what is there (lines with no number are numbered by 10; the files of a C <code>#include "..."</code> go on the RAM disk when they are beside it). With "Run after loading", the PC-G850 series gets <kbd>2ndF</kbd> TEXT <code>G</code> for C, <kbd>2ndF</kbd> BASIC <code>A</code> <code>A</code> for the assembler (with no machine-code area, the assembler is not started and you are told). Other models are told the steps. C works with PC-G850 series, G813 and G815 ROMs, the assembler with PC-G850 series, G802, G813 and G815 ROMs</td></tr>
 <tr><td>Other text (<code>.bas</code>, <code>.txt</code>)</td><td>Typed in as keys (a newline is Enter)</td></tr>
 <tr><td><code>.wav</code></td><td>Put in the cassette deck as a tape, and <code>BLOAD</code> (<code>BLOAD M</code>) typed (Cassette below)</td></tr>
-<tr><td>Other kinds, contents that are not text</td><td>Not loaded. A <code>.g850state</code> dropped on the window is loaded as a state (as Load state does), a <code>.rom</code> opened as the ROM (as Open ROM does, and used at the next start too)</td></tr>
+<tr><td><code>.g850</code> (machine code and BASIC)</td><td>Takes the place of the BASIC program, widens the machine-code area to its size when saved and writes the area (<a href="#save">chapter 10</a>)</td></tr>
+<tr><td>Other kinds, contents that are not text</td><td>Not loaded. A <code>.g850state</code> dropped on the window is loaded as a state (as Load state does), a <code>.rom</code> opened as the ROM (as Open ROM does, and used at the next start too). A dropped <code>.g850</code> loads as in the row above</td></tr>
 </table>
 <ul>
 <li>Text is read as UTF-8, else as Shift_JIS. Files over 64KB cannot be loaded.</li>
@@ -384,7 +385,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 
 <section id="pad">
 <h2>8. Controller</h2>
-<p>Map game pad buttons to the machine's keys. Windows' own functions read Xbox-type (XInput) pads and pads Windows shows as game controllers (DirectInput). The machine's key is held while the button is. Pads work only while the main window is in front. The mappings are kept in <code>state\controller.json</code>. When it cannot be read, the emulator starts with the default preset, says so, and keeps the file as <code>controller.json.bad-date</code>.</p>
+<p>Map game pad buttons to the machine's keys. On Windows, Windows' own functions read Xbox-type (XInput) pads and pads Windows shows as game controllers (DirectInput). On Linux, pads seen as joysticks (<code>/dev/input/js*</code>) are read (not checked yet). The machine's key is held while the button is. Pads work only while the main window is in front. The mappings are kept in <code>state\controller.json</code>. When it cannot be read, the emulator starts with the default preset, says so, and keeps the file as <code>controller.json.bad-date</code>.</p>
 <table>
 <tr><th>Group</th><th>Contents</th></tr>
 <tr><td>Controller and test</td><td>Choose the pad in <b>Use</b> ("Automatic (the first one found)" too); <b>Search again</b> looks again. The picture and "Pressed:" show the buttons pressed</td></tr>
@@ -424,7 +425,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </section>
 
 <section id="save">
-<h2>10. Saving and restoring</h2>
+<h2>10. Saving and resetting</h2>
 <p>The RAM (32KB) and the machine's state are saved for each ROM every 5 seconds, at power off, at exit and when another ROM is opened. The next time the same ROM is opened, the machine goes on from there.</p>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
@@ -433,12 +434,12 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td><code>state\before-reset-date.g850state</code></td><td>The state from before an All Reset</td></tr>
 <tr><td><code>state\settings.json</code>, <code>state\controller.json</code></td><td>Settings, controller mappings</td></tr>
 </table>
-<p><b>Save state</b> with the file type "State (.g850state)" saves the machine to a <code>.g850state</code> file and <b>Load state</b> goes back to it. A file saved with another ROM cannot be loaded. With the type at first, "Machine code and BASIC (.g850)" (a name ending in <code>.g850</code>), only the machine-code area (the monitor's <code>USER</code>) and the BASIC program are saved, to hand to another PC or to the browser version of the emulator: no ROM, files on the RAM disk, TEXT, variables or command to run it. A <code>.g850</code> chosen with <b>Load state</b> (or dropped) takes the place of the BASIC program, widens the machine-code area by typing the monitor's <code>USER</code> when it is too small, and writes the machine code from 0100h (the rest of the state stays; in BASIC's RUN or PRO mode). With "Run after loading", <code>RUN</code> is typed when it has BASIC, else <code>CALL</code>. It loads only on a ROM of the same family. The state file is the same as that of the command line's <code>--state</code>, <code>save-state</code> and <code>load-state</code>.</p>
+<p><b>Save state</b> with the file type "State (.g850state)" saves the machine to a <code>.g850state</code> file and <b>Load state</b> goes back to it. A file saved with another ROM cannot be loaded. With the type at first, "Machine code and BASIC (.g850)" (a name ending in <code>.g850</code>), only the machine-code area (the monitor's <code>USER</code>) and the BASIC program are saved, to hand to another PC or to the browser version of the emulator: no ROM, files on the RAM disk, TEXT, variables or command to run it. A <code>.g850</code> chosen with <b>Load state</b> or <b>Load program</b> (or dropped) takes the place of the BASIC program, widens the machine-code area by typing the monitor's <code>USER</code> when it is too small, and writes the area at its saved size from 0100h (the 00h bytes left out are written too, so nothing that was there stays; the rest of the state stays; in BASIC's RUN or PRO mode). With "Run after loading", <code>RUN</code> is typed when it has BASIC (with RUN BASIC on in Settings), else <code>CALL</code>. It loads only on a ROM of the same family. The state file is the same as that of the command line's <code>--state</code>, <code>save-state</code> and <code>load-state</code>.</p>
 <p>A state that cannot be restored gives "Could not restore the snapshot, starting from the saved RAM." While autosaving fails, the status bar shows "Autosave failed: …".</p>
 </section>
 
 <section id="cli">
-<h2>11. Command line (pokecom-g850)</h2>
+<h2>11. The command line (pokecom-g850)</h2>
 <p><code>app\pokecom-g850.exe</code> runs the emulator with no window, from a terminal, a script or an automated test.</p>
 <pre>&gt; pokecom-g850 exec "PRINT 12*34"
 PRINT 12*34
@@ -479,8 +480,10 @@ OK
 <tr><td>3</td><td>Not ended in time (running, or waiting for input)</td></tr>
 <tr><td>4</td><td>A BASIC error (told by a line such as <code>ERROR 10</code> on the LCD)</td></tr>
 </table>
+</section>
 
-<h3 id="cli-ref">Commands</h3>
+<section id="cli-ref">
+<h2>12. pokecom-g850 commands</h2>
 <p><code>pokecom-g850 help &lt;command&gt;</code> shows these too. Addresses and byte counts are hex (only the byte count of <code>memory</code> is decimal); defaults are in brackets.</p>
 <table>
 <tr><th>Command</th><th>Meaning and arguments</th></tr>
@@ -490,7 +493,7 @@ OK
 <tr><td><code>all-reset [answer]</code></td><td>RESET and MEMORY CLEAR: <code>yes</code> erases, <code>no</code> keeps, none stops at the question</td></tr>
 <tr><td><code>save-state &lt;path&gt;</code> / <code>load-state &lt;path&gt;</code></td><td>Save the machine / go back to it (<code>.g850state</code>)</td></tr>
 <tr><td><code>roms</code></td><td>The ROMs found</td></tr>
-<tr><td><code>run [file]</code></td><td>Load a program and run it (machine code is CALLed at <code>--call</code> or a sure address; otherwise the address it seems to start at is told). <code>--program</code>, <code>--input</code>, <code>--address</code> (for a BIN), <code>--call</code> (address to CALL), <code>--seconds</code> (60)</td></tr>
+<tr><td><code>run [file]</code></td><td>Load a program and run it (machine code is CALLed at <code>--call</code> or a sure address; otherwise the address it seems to start at is told; a source for the machine's C or assembler, <code>.c</code> or <code>.asm</code>, goes into TEXT, and on the PC-G850 series C is compiled and run, assembler assembled). <code>--program</code>, <code>--input</code>, <code>--address</code> (for a BIN), <code>--call</code> (address to CALL), <code>--seconds</code> (60)</td></tr>
 <tr><td><code>load [file]</code></td><td>Load a program without running it. <code>--program</code>, <code>--address</code>, <code>--no-reserve</code> (do not reserve the machine-code area)</td></tr>
 <tr><td><code>program</code></td><td>Read the BASIC program. <code>--to</code> (write it to a file)</td></tr>
 <tr><td><code>exec &lt;line&gt;</code></td><td>Run one line of BASIC. <code>--seconds</code> (60)</td></tr>
@@ -502,7 +505,7 @@ OK
 <tr><td><code>wait-text &lt;text&gt;</code></td><td>Run until a text shows. <code>--seconds</code> (60); exit code 3 if it does not</td></tr>
 <tr><td><code>screen</code></td><td>Show the LCD. <code>--picture</code> (a PNG too, for MCP), <code>--png</code>, <code>--scale</code> (1-16, 4)</td></tr>
 <tr><td><code>record &lt;to&gt;</code></td><td>Record the sound to a WAV. <code>--line</code> (a line to run first), <code>--seconds</code> (3)</td></tr>
-<tr><td><code>sio-send [file]</code></td><td>Send to the machine on the 11-pin SIO (taken by TEXT's Sio Load, the monitor's R, <code>INPUT #1</code>). <code>--text</code> (text instead of a file), <code>--raw</code> (no end-of-line or end-of-file changes), <code>--address</code> (where a BIN goes; machine code goes as the Intel HEX the monitor's R takes), <code>--seconds</code> (0). PC-G850 series, PC-E200 family, PC-G815 (<a href="#sio">14</a>)</td></tr>
+<tr><td><code>sio-send [file]</code></td><td>Send to the machine on the 11-pin SIO (taken by TEXT's Sio Load, the monitor's R, <code>INPUT #1</code>). <code>--text</code> (text instead of a file), <code>--raw</code> (no end-of-line or end-of-file changes), <code>--address</code> (where a BIN goes; machine code goes as the Intel HEX the monitor's R takes), <code>--seconds</code> (0). PC-G850 series, PC-E200 family, PC-G815 (<a href="#sio">15</a>)</td></tr>
 <tr><td><code>sio-received</code></td><td>What the machine sent on the 11-pin SIO (TEXT's Sio Save, the monitor's W, <code>PRINT #1</code>). <code>--to</code> (the bytes to a file), <code>--hex</code></td></tr>
 <tr><td><code>registers</code></td><td>The Z80 registers</td></tr>
 <tr><td><code>set-register &lt;name&gt; &lt;value&gt;</code></td><td>Set a register (A F BC DE HL IX IY SP PC AF' BC' DE' HL' I R)</td></tr>
@@ -517,8 +520,8 @@ OK
 </section>
 
 <section id="mcp">
-<h2>12. MCP server (for AI tools)</h2>
-<p><code>pokecom-g850 mcp</code> is an MCP server through which AI tools (Claude Code, Claude Desktop, VS Code and others) drive the emulator. It talks over standard input and output only (one JSON-RPC message a line) and opens no network port. Every command above is a tool (29 of them, all but <code>script</code> and <code>mcp</code>; <code>-</code> becomes <code>_</code>, as in <code>wait_text</code>). There is one machine, kept until the AI tool closes.</p>
+<h2>13. The MCP server (from AI tools)</h2>
+<p><code>pokecom-g850 mcp</code> is an MCP server through which AI tools (Claude Code, Claude Desktop, VS Code and others) drive the emulator. It talks over standard input and output only (one JSON-RPC message a line) and opens no network port. Every command of <a href="#cli-ref">chapter 12</a> is a tool (29 of them, all but <code>script</code> and <code>mcp</code>; <code>-</code> becomes <code>_</code>, as in <code>wait_text</code>). There is one machine, kept until the AI tool closes.</p>
 <div class="box tip">An AI tool may start the server in an unexpected folder, so <b>give the ROM's full path with <code>POKECOM_G850_ROM</code> or <code>--rom</code></b>. The examples assume the <code>app</code> folder is at <code>C:\Tools\PockeComG850\app</code>.</div>
 <h3>Claude Code</h3>
 <pre>claude mcp add pokecom-g850 -- C:\Tools\PockeComG850\app\pokecom-g850.exe mcp --rom C:\Tools\PockeComG850\app\rom\PC-G850V.ROM</pre>
@@ -553,7 +556,7 @@ OK
 </section>
 
 <section id="faq">
-<h2>13. Troubleshooting</h2>
+<h2>14. Troubleshooting</h2>
 <table>
 <tr><th><code>MEMORY CLEAR O.K.? (Y/N)</code> at start-up</th><td>That is normal. Answer Y (<a href="#first">chapter 3</a>)</td></tr>
 <tr><th><code>ALL RESET</code> stays on the E200 series, G813 or G815</th><td>Press CLS to get <code>RUN MODE</code></td></tr>
@@ -564,7 +567,7 @@ OK
 <tr><th><code>ERROR 10</code> on a numbered line</th><td>You are in RUN mode. Switch to PRO mode with BASIC (<kbd>F1</kbd>)</td></tr>
 <tr><th>"Switch to BASIC's RUN or PRO mode (the '&gt;' prompt) before loading."</th><td>Go to RUN or PRO mode with the BASIC key, then load</td></tr>
 <tr><th>"A program is running. Stop it with BREAK (Esc) first."</th><td>Stop it with <kbd>Esc</kbd>, then load</td></tr>
-<tr><th>"… is not a kind of file that can be loaded: …"</th><td>Load program takes BASIC and text (<code>.bas</code>, <code>.txt</code>), machine code (<code>.bin</code>, <code>.hex</code>, <code>.ihx</code>) and the machine's C and assembler (<code>.c</code>, <code>.asm</code>) (<a href="#programs">chapter 7</a>)</td></tr>
+<tr><th>"… is not a kind of file that can be loaded: …"</th><td>Load program takes BASIC and text (<code>.bas</code>, <code>.txt</code>), machine code (<code>.bin</code>, <code>.hex</code>, <code>.ihx</code>), the machine's C and assembler (<code>.c</code>, <code>.asm</code>), cassette tapes (<code>.wav</code>) and machine code with BASIC (<code>.g850</code>) (<a href="#programs">chapter 7</a>)</td></tr>
 <tr><th>"The BASIC program area was not found (the memory may not be set up yet)."</th><td>Answer Y to <code>MEMORY CLEAR O.K.?</code> to set the memory up</td></tr>
 <tr><th>No sound</th><td>Check the sound field of the status bar and the volume in Settings, and use 1x</td></tr>
 <tr><th>The title bar and buttons are gone</th><td>That is Case only or Screen only. <b>Window</b> → <b>Normal</b> in the right-click menu brings them back</td></tr>
@@ -579,13 +582,13 @@ OK
 <tr><th>"Could not check for a new version."</th><td>GitHub could not be asked. Check the network. The automatic check says nothing</td></tr>
 <tr><th>"The downloaded … does not match the release (its SHA-256 or size differs). It was deleted, not used."</th><td>The download broke on the way, or is another file. Press <b>Install</b> again, or get it from <b>Open the download page</b></td></tr>
 <tr><th>"No ROM was found. …"</th><td>Give it with <code>--rom</code> or <code>POKECOM_G850_ROM</code>, or put one in a <code>rom</code> folder</td></tr>
-<tr><th><code>PRINT #1</code> after <code>OPEN "COM:"</code> never ends</th><td>With nothing on the 11 pins, the ROM waits for leave to send. Plug in the PC in the 11-pin SIO window, or stop it with <kbd>Esc</kbd> (<a href="#sio">14</a>)</td></tr>
+<tr><th><code>PRINT #1</code> after <code>OPEN "COM:"</code> never ends</th><td>With nothing on the 11 pins, the ROM waits for leave to send. Plug in the PC in the 11-pin SIO window, or stop it with <kbd>Esc</kbd> (<a href="#sio">15</a>)</td></tr>
 </table>
 </section>
 
 <section id="sio">
-<h2>14. The 11-pin SIO</h2>
-<p>With a PC-G850 series ROM, a PC can be plugged into the 11 pins: TEXT's <code>Sio</code> → <code>Save</code> / <code>Load</code>, the monitor's <code>R</code> / <code>W</code> (Intel HEX) and BASIC's <code>PRINT #1</code> and <code>INPUT #1</code> after <code>OPEN "COM:"</code> then talk to it. <code>OPEN "COM1:"</code> (the UART), the CE-126P printer and the cassette are not there. The speed and the form (bits, parity, stop bits) follow the machine's setting (TEXT → <code>Sio</code> → <code>Format</code>; 1200 bps, 8 bits, no parity, 1 stop bit at first).</p>
+<h2>15. The 11-pin SIO</h2>
+<p>With a PC-G850 series ROM, a PC can be plugged into the 11 pins: TEXT's <code>Sio</code> → <code>Save</code> / <code>Load</code>, the monitor's <code>R</code> / <code>W</code> (Intel HEX) and BASIC's <code>PRINT #1</code> and <code>INPUT #1</code> after <code>OPEN "COM:"</code> then talk to it. <code>OPEN "COM1:"</code> (the UART) and the CE-126P printer are not there. The cassette works with WAV files, not on the 11 pins (<a href="#cassette">chapter 7</a>). The speed and the form (bits, parity, stop bits) follow the machine's setting (TEXT → <code>Sio</code> → <code>Format</code>; 1200 bps, 8 bits, no parity, 1 stop bit at first).</p>
 <p><b>11-pin SIO...</b> in the right-click menu, or the SIO field of the status bar, opens the window.</p>
 <table>
 <tr><th>Item</th><th>What it does</th></tr>
@@ -607,7 +610,7 @@ OK
 </section>
 
 <section id="linux">
-<h2>15. Linux and macOS</h2>
+<h2>Appendix: Linux and macOS</h2>
 <p>On Linux there is the emulator with the Windows program's buttons, menu and windows (<code>PC-G850</code>, made with Avalonia) and the command line (<code>pokecom-g850</code>). On macOS there is the command line only. ROMs, the data folder and the files saved are as on Windows. The packages are on <a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">Releases</a> and go in with <code>install.sh</code>; they can also be made from the sources.</p>
 <h3>Linux (Ubuntu)</h3>
 <p>Tried on WSL's Ubuntu 26.04 (x86-64). This line in a terminal fetches the newest version from Releases and installs it (add <code>| sh -s -- --rom ~/PC-G850V.ROM</code> to copy your ROM too, or <code>| sh -s -- --deb</code> for the .deb):</p>

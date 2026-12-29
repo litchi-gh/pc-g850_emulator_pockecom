@@ -14,6 +14,7 @@ How a file is loaded depends on its kind.
 | `.c`, `.asm` (sources for the machine's C and assembler) | Put into TEXT (in place of the TEXT there). Files a C program reads with `#include "…"` are put on the machine's RAM disk when they are beside it |
 | Other text (`.bas`, `.txt`) | Typed on the keys as it is (a newline is Enter) |
 | `.wav` | Put in the cassette deck as a tape, and `BLOAD` (`BLOAD M`) typed (Cassette below) |
+| `.g850` (machine code and BASIC) | Takes the place of the BASIC program, widens the machine-code area to its size when saved and writes the area ([Chapter 10](10_SAVE.md#saving-as-g850-machine-code-and-basic-only)) |
 | Files of any other kind, and contents that are not text (with NUL or control characters) | Not loaded (so that they are not typed in as keys) |
 
 - Text is read as UTF-8, and as Shift_JIS when it is not UTF-8. Files over 64KB cannot be loaded.

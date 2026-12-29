@@ -1,6 +1,6 @@
 # Manual
 
-The manual of the PC-G850 Series Emulator (PokeComG850) v0.3.2. [日本語](../manual/README.md) · [README (overview)](../../README_en.md)
+The manual of the PC-G850 Series Emulator (PokeComG850). [日本語](../manual/README.md) · [README (overview)](../../README_en.md)
 
 The same is also in HTML with pictures (`app\manual\index.html`, in English `index_en.html`). Help on the emulator's toolbar opens it.
 
@@ -29,12 +29,12 @@ The same is also in HTML with pictures (`app\manual\index.html`, in English `ind
 | Chapter | |
 |---|---|
 | [4. Keys and resetting](04_KEYS.md) | The PC keys, the RESET hole and All Reset |
-| [5. The window](05_WINDOW.md) | Toolbar, status bar, right-click menu, Case only and Screen only views |
+| [5. The window](05_WINDOW.md) | Toolbar, status bar, right-click menu, recording, Case only and Screen only views |
 | [6. Settings and display](06_SETTINGS.md) | Settings (case, language, theme, running after Load program, volume, the check for new versions), Display (the LCD's look, contrast, afterimage) |
-| [7. Programs and text](07_PROGRAMS.md) | Load program and Save BASIC, guessing where to CALL machine code, the machine-code area and its window, Text I/O, drag and drop |
+| [7. Programs and text](07_PROGRAMS.md) | Load program and Save BASIC, guessing where to CALL machine code, the machine-code area and its window, the cassette (BSAVE, BLOAD), Text I/O, drag and drop |
 | [8. Controller](08_CONTROLLER.md) | Mapping a gamepad |
 | [9. Debug](09_DEBUGGER.md) | The Z80's registers, the memory map of the RAM, viewing and changing memory, loading and saving BIN and Intel HEX |
-| [10. Saving and resetting](10_SAVE.md) | Autosave for each ROM, Save state and Load state, the RESET hole and All Reset |
+| [10. Saving and resetting](10_SAVE.md) | Autosave for each ROM, Save state and Load state, .g850 (machine code and BASIC only), the RESET hole and All Reset |
 | [15. The 11-pin SIO](15_SIO.md) | Plugging a PC into the 11 pins; exchanging with TEXT's Sio, the monitor's R and W, OPEN "COM:" |
 
 ## The command line and AI

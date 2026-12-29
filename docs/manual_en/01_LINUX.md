@@ -12,6 +12,7 @@ What this chapter says was checked on Ubuntu 26.04 under WSL (x86-64, with WSLg 
 | .NET | Comes in the package; nothing to install |
 | Libraries | X11's `libICE.so.6` and `libSM.so.6` are needed. Ubuntu 26.04 under WSL lacks them, and without them `PC-G850` does not start. Install them with `sudo apt install libice6 libsm6` (`pokecom-g850` does not need them) |
 | Fonts | Japanese text uses a Japanese font (Noto Sans CJK JP or IPA Gothic). Without one, Japanese shows as "□" |
+| Recording | Record on the toolbar uses ffmpeg. Install it with `sudo apt install ffmpeg` ([Chapter 5](05_WINDOW.md#recording); nothing else needs it) |
 
 ## The packages
 

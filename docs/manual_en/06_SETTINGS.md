@@ -7,7 +7,7 @@ Settings on the toolbar opens it. Change values and press Apply: they take effec
 | Group | Item | What it does |
 |---|---|---|
 | Display | Language / 言語 | 日本語 or English. At the first start it follows Windows' display language |
-| Display | Theme | As Windows, Light, Dark |
+| Display | Theme | As the system, Light, Dark |
 | Machine | Appearance | Chosen from the cases that suit the ROM open (table below) |
 | Load program | Run after loading (the same as the check box in the file window) | The same as the check box in Load program's file window (changing either changes both). Also used for a file dropped on the window (off by default). The four items below can be chosen only while this is checked |
 | Load program | RUN BASIC | With Run after loading, BASIC is started with `RUN` (on by default) |

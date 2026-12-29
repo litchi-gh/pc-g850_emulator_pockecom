@@ -12,6 +12,7 @@ Linux では、Windows 版と同じ画面・同じ操作のエミュレータ（
 | .NET | 配布物に入っているので、入れなくてかまいません |
 | ライブラリ | X11 の `libICE.so.6` と `libSM.so.6` が要ります。WSL の Ubuntu 26.04 には入っておらず、ないと `PC-G850` は起動しません。`sudo apt install libice6 libsm6` で入れます（`pokecom-g850` には要りません） |
 | フォント | 日本語の表示に、日本語のフォント（Noto Sans CJK JP か IPA ゴシック）を使います。ないと、日本語が「□」になります |
+| 録画 | ツールバーの「録画」は ffmpeg を使います。`sudo apt install ffmpeg` で入れます（[5章](05_WINDOW.md#録画)。ほかの機能には要りません） |
 
 ## 配布物
 

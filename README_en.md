@@ -121,10 +121,10 @@ PRINT 12*34
 - Linux (Ubuntu): the same emulator with a window and the command line, installed by pasting one line into a terminal (see Getting started below).
 - Updates: the emulator with a window tells you on its toolbar when a new version is out. A copy installed with the installer or `install.sh` updates itself from that notice. The zip, the `.deb` and the command line are updated by hand ([Windows](docs/manual_en/01_WINDOWS.md#updating), [Linux](docs/manual_en/01_LINUX.md#updating-and-uninstalling), [macOS](docs/manual_en/01_MACOS.md#updating)).
 
-Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the 11 pins.
+Not there yet: the printer (CE-126P) and the UART (`COM1:`) of the 11 pins.
 
 <details>
-<summary>All the features (v0.3.2)</summary>
+<summary>All the features</summary>
 
 - The machine: the Z80 (8MHz on the G850 series, from about 8.03MHz measured by recording the sound of a real PC-G850VS (g800 counts 9MHz); 4MHz on the others), switching ROM banks, 32KB of RAM, the keys, the timer, the buzzer
 - LCD: 144×48 dots and 17 symbols on the G850 series. 24 characters × 4 lines with gaps between the character cells on the E200 family and the G813; 144×32 dots with no gaps on the G815
@@ -133,15 +133,15 @@ Not there yet: the printer (CE-126P), the cassette and the UART (`COM1:`) of the
 - Saving: the RAM and state of each ROM are saved every 5 seconds, at power-off and at exit, and the next start goes on from there. Save state and Load state
 - The RESET hole and All Reset (the ROM's "MEMORY CLEAR O.K.?" shows; N keeps the memory)
 - Text I/O: reading the LCD's text (24 characters × 6 lines; 4 lines on the E200 family, the G813 and the G815), typing from the clipboard
-- Load program (from the toolbar or by drag and drop): BASIC (text with every line numbered) goes straight into RAM (in RUN or PRO mode, in place of the program there). Machine code is written to RAM: a BIN at the address asked for, an Intel HEX (.ihx, .hex) at the addresses in the file. A source for the machine's C or assembler (.c, .asm) goes into TEXT. Other text (.bas, .txt) is typed on the keys. A WAV (.wav) is put in the cassette deck as a tape. Files of other kinds and contents that are not text are not loaded. A state (.g850state) dropped on the window is loaded, and a ROM (.rom) opened
+- Load program (from the toolbar or by drag and drop): BASIC (text with every line numbered) goes straight into RAM (in RUN or PRO mode, in place of the program there). Machine code is written to RAM: a BIN at the address asked for, an Intel HEX (.ihx, .hex) at the addresses in the file. A source for the machine's C or assembler (.c, .asm) goes into TEXT. Other text (.bas, .txt) is typed on the keys. A WAV (.wav) is put in the cassette deck as a tape. A .g850 brings back the machine-code area and BASIC (".g850" below). Files of other kinds and contents that are not text are not loaded. A state (.g850state) dropped on the window is loaded, and a ROM (.rom) opened
 - The machine-code area: when machine code reaches outside the machine-code area (from 0100h, reserved with the monitor's `USER`), you are asked whether to reserve it first. With Yes, `MON` and `USER` are typed to reserve the area before the code is written (the ROM moves the files and the BASIC program up)
 - The Machine-code area window (the right-click menu, the status bar): bars show the RAM as it is and as it will be after a new size, and the size is set by typing `USER`
 - Run after loading: the check box of the file chooser types RUN for BASIC and CALL for machine code, compiles and runs the machine's C and assembles an assembler source (each kind chosen in Settings). The address to CALL is the start address of the Intel HEX, the one `CALL &H…` into its range in the BASIC program when there is one, or else an address guessed from its contents (chosen by following the Z80 instructions; you are asked before it is run)
 - Save BASIC: saves the BASIC program in RAM as text with line numbers (UTF-8). Loaded back with Load program, the RAM is the same
-- .g850: Save state with the file type .g850 saves only the machine-code area and the BASIC program. Load state brings both back, widening the area (the browser version of the emulator reads it too)
+- .g850: Save state with the file type .g850 saves only the machine-code area and the BASIC program. Load state, Load program or a drop brings both back, widening the area (the browser version of the emulator reads it too)
 - Debug: the Z80's registers, flags and stack, a memory map of the RAM (machine-code area, files, TEXT, BASIC, free, variables, work area), viewing and changing the 64KB of memory (RAM only), loading and saving BIN and Intel HEX (saving a length or up to an end address)
 - Cassette: the sound of `BSAVE` and `BSAVE M` is saved as a WAV, and a WAV put in with Load program is read by `BLOAD` and `BLOAD M` (`CSAVE` and `CLOAD` on the PC-E200 family, PC-G813 and PC-G815)
-- Recording: the machine's picture and sound as an MP4 (1280×720, 60 frames a second)
+- Recording: the machine's picture and sound as an MP4 (1280×720, 60 frames a second; ffmpeg on Linux)
 - The 11-pin SIO: plugs a PC into the 11 pins and exchanges with TEXT's Sio Save and Load, the monitor's R and W, and `PRINT #` and `INPUT #` after `OPEN "COM:"`. A COM port of the PC can take its place, to exchange with a real machine (with PC-E200 family, PC-G813 and PC-G815 ROMs too)
 - Controllers (gamepads), speed 0.5 to 4 times, Case only and Screen only windows, Japanese and English, light and dark
 

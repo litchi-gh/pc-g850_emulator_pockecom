@@ -6,10 +6,10 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
 
 ### Added
 
-- The cassette. When the sound of `BSAVE` or `BSAVE M` ends, you are asked where to save it as a WAV; a WAV chosen with Load program is put in as a tape and `BLOAD` or `BLOAD M` is typed. `CSAVE` and `CLOAD` on the PC-E200 series, PC-G813 and PC-G815 work the same. A tape put in can be taken out from the right-click menu ([Chapter 7](manual_en/07_PROGRAMS.md#cassette-bsave-bload)).
+- The cassette. When the sound of `BSAVE` or `BSAVE M` ends, you are asked where to save it as a WAV; a WAV chosen with Load program is put in as a tape and `BLOAD` or `BLOAD M` is typed. `CSAVE` and `CLOAD` on the PC-E200 series, PC-G813 and PC-G815 work the same. A tape put in can be taken out from the right-click menu. A `BSAVE` that ends while the window asking where to save is open is not saved, and the status bar says so ([Chapter 7](manual_en/07_PROGRAMS.md#cassette-bsave-bload)).
 - Record on the toolbar: records the machine's picture and sound as an MP4 video (1280×720, 60 frames a second, up to 10 minutes). Linux and macOS use ffmpeg ([Chapter 5](manual_en/05_WINDOW.md#recording)).
 - Save BIN in Debug sets its range by an end address (that address included) as well as by a length ([Chapter 9](manual_en/09_DEBUGGER.md#load-bin-save-bin)).
-- Save state as `.g850` saves only the machine-code area and the BASIC program; Load state reads it back, widening the area. The browser version of the emulator reads it too ([Chapter 10](manual_en/10_SAVE.md#saving-as-g850-machine-code-and-basic-only)).
+- Save state as `.g850` saves only the machine-code area and the BASIC program; Load state, Load program or a drop reads it back, widening the area (the whole area is written, so nothing that was there stays). The browser version of the emulator reads it too ([Chapter 10](manual_en/10_SAVE.md#saving-as-g850-machine-code-and-basic-only)).
 
 ### Changed
 

@@ -82,7 +82,7 @@ OK
 - `--input` is what is typed for `INPUT`. For several lines, separate them with `\n` (`--input "3\n5"`).
 - Only the last six lines stay on the LCD (four with ROMs of the PC-E200 series, the PC-G813 and the PC-G815).
 - A file name of `-` reads standard input. `--program "10 PRINT 1\n20 PRINT 2"` gives the program directly.
-- BASIC text (UTF-8 or Shift_JIS), BIN (`.bin`) and Intel HEX (`.ihx`, `.hex`) can be read. BASIC goes straight into RAM, as Load program of the emulator with a window does.
+- BASIC text (UTF-8 or Shift_JIS), BIN (`.bin`), Intel HEX (`.ihx`, `.hex`) and sources for the machine's C and assembler (`.c`, `.asm`; put into TEXT and built before running; [Chapter 12](12_CLI_REFERENCE.md)) can be read. BASIC goes straight into RAM, as Load program of the emulator with a window does.
 - `--seconds` sets how long to wait for it to end (60 seconds by default).
 
 ### Keeping the state: --state

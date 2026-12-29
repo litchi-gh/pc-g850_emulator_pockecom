@@ -38,7 +38,7 @@
 | "Line n: the character '…' is not on the machine." | Change that character to one the machine has |
 | "… goes to …, but only RAM (0000-7FFF) can be written." | Machine code can be written to RAM only. Check the address |
 | "A file over 64KB cannot be loaded." | Text files can be up to 64KB |
-| "… is not a kind of file that can be loaded: …" | Load program takes `.bas`, `.txt`, `.bin`, `.hex`, `.ihx`, `.c` and `.asm`. A state (`.g850state`) or a ROM (`.rom`) is dropped on the window, or opened with Load state or Open ROM ([Chapter 7](07_PROGRAMS.md#drag-and-drop)) |
+| "… is not a kind of file that can be loaded: …" | Load program takes `.bas`, `.txt`, `.bin`, `.hex`, `.ihx`, `.c`, `.asm`, `.wav` and `.g850`. A state (`.g850state`) or a ROM (`.rom`) is dropped on the window, or opened with Load state or Open ROM ([Chapter 7](07_PROGRAMS.md#drag-and-drop)) |
 | "The contents of … are not text." | The `.bas` or `.txt` holds NUL or control characters. Check that it is a text file |
 
 ## The command line and MCP

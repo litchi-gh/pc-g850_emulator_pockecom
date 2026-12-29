@@ -9,7 +9,7 @@ The toolbar is at the top, the machine in the middle and the status bar at the b
 | Button | What it does |
 |---|---|
 | Open ROM | Chooses a ROM and opens it ([Chapter 2](02_ROM.md)) |
-| Load program | Loads a BASIC, machine-code, text file or a source for the machine's C or assembler into the machine. A WAV is put in the cassette deck as a tape ([Chapter 7](07_PROGRAMS.md)) |
+| Load program | Loads a BASIC, machine-code, text file or a source for the machine's C or assembler into the machine. A WAV is put in the cassette deck as a tape, and a .g850 brings back the machine-code area and BASIC ([Chapter 7](07_PROGRAMS.md)) |
 | Save BASIC | Saves the BASIC program in RAM as text ([Chapter 7](07_PROGRAMS.md)) |
 | Pause | Stops the machine. While it is stopped the button is Resume |
 | Record | Records the machine's picture and sound as an MP4 video. While recording, the button is Stop with the time so far (Recording below) |
@@ -44,7 +44,7 @@ A right-click anywhere on the machine, the toolbar or the status bar opens a men
 
 | Item | What it does |
 |---|---|
-| Version vX.Y.Z is out... | Shown at the top of the menu only when a new version is out. Opens the new-version notice |
+| New version vX.Y.Z | Shown at the top of the menu only when a new version is out. Opens the new-version notice |
 | Check for a new version... | Asks GitHub Releases now whether a new version is out. With none, it says "This is the latest version" ([Chapter 1](01_WINDOWS.md#new-versions)) |
 | Machine-code area... | Opens the window that sets the size of the machine-code area (the monitor's `USER`) ([Chapter 7](07_PROGRAMS.md#the-machine-code-area-window)) |
 | 11-pin SIO... | Opens the window that plugs a PC into the 11 pins and sends and receives ([Chapter 15](15_SIO.md)) |

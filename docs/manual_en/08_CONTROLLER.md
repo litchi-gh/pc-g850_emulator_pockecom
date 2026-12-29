@@ -2,7 +2,8 @@
 
 The machine's keys can be mapped to a gamepad's buttons to play games and the like. Set it up from the controller field in the status bar, or Controller... in the right-click menu.
 
-- It is read with Windows' own functions alone: no driver needs installing. Xbox pads (XInput) work, and so do pads that Windows sees as game controllers (PlayStation, Switch, generic USB pads and so on: DirectInput).
+- On Windows it is read with Windows' own functions alone: no driver needs installing. Xbox pads (XInput) work, and so do pads that Windows sees as game controllers (PlayStation, Switch, generic USB pads and so on: DirectInput).
+- On Linux, pads seen as joysticks (`/dev/input/js*`) are read (not checked yet; [Chapter 1 (Linux)](01_LINUX.md#not-checked)). There is no macOS version with a window.
 - While a button is held, the machine's key mapped to it is held.
 - The controller works only while the main window is in front.
 - The mapping is saved in `state\controller.json`.

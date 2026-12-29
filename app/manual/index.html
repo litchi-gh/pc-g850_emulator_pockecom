@@ -48,25 +48,25 @@
 <header>
   <h1>PC-G850 シリーズ エミュレータ 取扱説明書</h1>
   <p>対応機種：PC-G850・PC-G850S・PC-G850V・PC-G850VS、PC-E200・PC-E220・PC-G802、PC-G813、PC-G815</p>
-  <p>Windows用デスクトップエミュレータ「PokeComG850」v0.3.2 の使い方 &nbsp;·&nbsp; <a href="index_en.html" style="color:#c8d0da">English</a></p>
+  <p>Windows用デスクトップエミュレータ「PokeComG850」の使い方 &nbsp;·&nbsp; <a href="index_en.html" style="color:#c8d0da">English</a></p>
 </header>
 
 <div class="wrap">
 <nav>
   <ol>
-    <li><a href="#start">1. 起動と画面の見かた</a></li>
+    <li><a href="#start">1. Windows で使う</a></li>
     <li class="sub"><a href="#install">入手とインストール</a></li>
     <li class="sub"><a href="#update">新しいバージョンのお知らせと更新</a></li>
     <li class="sub"><a href="#build">ビルドとフォルダ</a></li>
     <li><a href="#rom">2. ROM を用意する</a></li>
     <li><a href="#first">3. 最初の操作</a></li>
-    <li><a href="#keys">4. キー操作</a></li>
+    <li><a href="#keys">4. キー操作とリセット</a></li>
     <li class="sub"><a href="#reset">リセット</a></li>
     <li><a href="#window">5. ウィンドウ</a></li>
     <li class="sub"><a href="#menu">右クリックのメニューと表示の切り替え</a></li>
-    <li><a href="#settings">6. 設定</a></li>
+    <li><a href="#settings">6. 設定と画面</a></li>
     <li class="sub"><a href="#display">画面設定（液晶の表示・コントラスト）</a></li>
-    <li><a href="#programs">7. プログラム読込・書出</a></li>
+    <li><a href="#programs">7. プログラムと文字のやり取り</a></li>
     <li class="sub"><a href="#machine-code">機械語と機械語の領域</a></li>
     <li class="sub"><a href="#entry">CALL する番地の決め方</a></li>
     <li class="sub"><a href="#text">文字入出力</a></li>
@@ -74,20 +74,20 @@
     <li><a href="#debug">9. デバッグ</a></li>
     <li class="sub"><a href="#memory-map">メモリマップ</a></li>
     <li class="sub"><a href="#bin">BIN書込み・BIN書出し</a></li>
-    <li><a href="#save">10. 保存と復元</a></li>
+    <li><a href="#save">10. 保存とリセット</a></li>
     <li><a href="#cli">11. コマンドライン（pokecom-g850）</a></li>
-    <li class="sub"><a href="#cli-ref">コマンド一覧</a></li>
-    <li><a href="#mcp">12. MCP サーバー（AI から使う）</a></li>
-    <li><a href="#faq">13. こんなときは</a></li>
-    <li><a href="#sio">14. 11 ピン通信（SIO）</a></li>
-    <li><a href="#linux">15. Linux・macOS で使う</a></li>
+    <li><a href="#cli-ref">12. pokecom-g850 のコマンド一覧</a></li>
+    <li><a href="#mcp">13. MCP サーバー（AI から使う）</a></li>
+    <li><a href="#faq">14. 困ったとき</a></li>
+    <li><a href="#sio">15. 11 ピン通信（SIO）</a></li>
+    <li><a href="#linux">付録：Linux・macOS で使う</a></li>
   </ol>
 </nav>
 
 <main>
 
 <section id="start">
-<h2>1. 起動と画面の見かた</h2>
+<h2>1. Windows で使う</h2>
 <p>配布は<a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">リリース</a>のインストーラー（<code>PC-G850-Emulator-&lt;バージョン&gt;-win-x64-setup.exe</code>）と zip（<code>…-win-x64.zip</code>）の2通りです。どちらも .NETランタイムを同梱しているので、ほかに入れるものはありません。動作を確かめたのは Windows 11（x64）です。ROM は付いていないので、先に <a href="#rom">2章</a> のとおりデータフォルダの <code>rom</code> に置いてください。</p>
 <figure>
 <img src="images/main-g850v.png" alt="メインウィンドウ">
@@ -98,7 +98,7 @@
 <ul>
 <li>左端：本体の状態。緑は「実行中」、黄色は「一時停止」、灰色は「電源OFF（EscでON）」。押すと一時停止・再開します。</li>
 <li>その横：「プログラム読込」などのメッセージを5秒間出します。自動保存に失敗しているときは「自動保存できません: …」と出ます。</li>
-<li>右側：ROM の系統と頁の数（マウスを乗せると大きさとファイルの場所）、<code>RAM 32KB</code>、音声（押すと消音・「音声ON」を切り替え）、コントローラー（使わない設定では「コントローラー 未使用」。押すと「コントローラー」を開く）、速度（押すと 0.5x → 1x → 2x → 4x）。ウィンドウが狭いときは短い表記（<code>1x</code>、<code>32KB</code> など）にします。</li>
+<li>右側：ROM の系統と頁の数（マウスを乗せると大きさとファイルの場所）、<code>RAM 32KB</code>、機械語の領域（<code>機械語 512B</code>・<code>機械語 なし</code> など。押すと「機械語の領域」のウィンドウ）、SIO（<code>SIO 接続中</code>・<code>SIO 未接続</code>。COM ポートにつないでいるときは <code>SIO COM3</code> のようにポートの名前。押すと「11ピン通信（SIO）」のウィンドウ）、音声（押すと消音・「音声ON」を切り替え）、コントローラー（使わない設定では「コントローラー 未使用」。押すと「コントローラー」を開く）、速度（押すと 0.5x → 1x → 2x → 4x）。ウィンドウが狭いときは短い表記（<code>1x</code>、<code>32KB</code> など）にします。</li>
 </ul>
 <div class="box tip">表示言語（日本語・English）は「設定」で選びます。初めて起動したときは、Windows の表示言語に合わせます。</div>
 
@@ -129,7 +129,7 @@
 <figure><img src="images/update.png" alt="新しいバージョンのお知らせ"><figcaption>新しいバージョンのお知らせ（インストーラーで入れたとき）</figcaption></figure>
 
 <h3 id="build">ビルドとフォルダ</h3>
-<p>ソースからビルドして使うこともできます。Windows では、Visual Studio の C++ x64 ビルドツールと .NET 10 SDK を使い、<code>Emulator</code> フォルダで PowerShell から実行します（Linux・macOS は <a href="#linux">15 章</a>）。</p>
+<p>ソースからビルドして使うこともできます。Windows では、Visual Studio の C++ x64 ビルドツールと .NET 10 SDK を使い、<code>Emulator</code> フォルダで PowerShell から実行します（Linux・macOS は <a href="#linux">付録</a>）。</p>
 <pre>./build.ps1   # コア（g850core.dll）を作り、app\PC-G850.exe と app\pokecom-g850.exe を出す
 ./test.ps1    # コア、コマンドライン、ウィンドウの試験と、CALL する番地の推定のベンチ（app\rom の G850 の ROM を使う）</pre>
 <table>
@@ -149,16 +149,16 @@
 <tr><td><code>PC-G850.exe --open-folder</code></td><td>データのフォルダを開いて終わる（<code>--open-folder rom</code> なら <code>rom</code> フォルダ）</td></tr>
 <tr><td><code>PC-G850.exe --shot &lt;ROM&gt; &lt;出力.png&gt; [手順...]</code></td><td>確認用に、ウィンドウの絵を撮って終わる（設定や RAM は保存しない）</td></tr>
 <tr><td><code>PC-G850.exe --smoke-test &lt;ROM&gt; &lt;出力先&gt;</code></td><td>画面に出さずにウィンドウの試験をして終わる（結果は出力先の <code>smoke-result.txt</code>。失敗があれば終了コード 1）</td></tr>
-<tr><td><code>PC-G850.exe --manual-shots &lt;ROM&gt; &lt;出力先&gt; [ja か en]</code></td><td>この説明書の画像を決まった状態で撮って、出力先に書いて終わる（状態ファイルは読み書きしない）</td></tr>
+<tr><td><code>PC-G850.exe --manual-shots &lt;ROM&gt; &lt;出力先&gt; [ja か en] [Light か Dark]</code></td><td>この説明書の画像を決まった状態で撮って、出力先に書いて終わる（テーマは省くとライト。状態ファイルは読み書きしない）</td></tr>
 </table>
 <p>同じデータフォルダで動かせるエミュレータは1つだけです。2つ目を起動すると「PC-G850 エミュレータはすでに起動しています。」と出て、起動しません（2つ動くと、RAM と状態の自動保存が互いを上書きするため）。</p>
 <p>撮影モードの手順は <code>run:秒</code>、<code>tap:キー</code>、<code>type:文字</code>（<code>\n</code> は Enter）、<code>press:キー</code>、<code>model:外観</code>、<code>real</code>、<code>save:ファイル</code>、<code>load:ファイル</code>、<code>reset</code>、<code>program:ファイル</code>（BIN は <code>program:ファイル@番地</code>）、<code>programrun:ファイル</code>、<code>export:ファイル</code>、<code>ram:ファイル</code>、<code>sound:秒</code>、<code>text</code> です。ウィンドウの中身（タイトルバーは入らない）の PNG と、液晶を3倍にした <code>.lcd.png</code> を書きます。エラーは標準エラーに書き、終了コード 1 で終わります。</p>
-<p>11 ピンの端子は、ROM のソフトウェアの SIO（<code>COM:</code>、TEXT の <code>Sio</code>、モニタの <code>R</code>・<code>W</code>）の相手になれます（PC-E200 系・PC-G813・PC-G815 の ROM でも。<a href="#sio">14章</a>）。プリンタ CE-126P、カセット、UART の SIO（<code>COM1:</code>）にはまだ対応していません。ライセンスは GPL-2.0-or-later です（<code>app\LICENSE</code>）。</p>
+<p>11 ピンの端子は、ROM のソフトウェアの SIO（<code>COM:</code>、TEXT の <code>Sio</code>、モニタの <code>R</code>・<code>W</code>）の相手になれます（PC-E200 系・PC-G813・PC-G815 の ROM でも。<a href="#sio">15章</a>）。カセットは WAV のファイルで使えます（<a href="#cassette">7章</a>）。プリンタ CE-126P と UART の SIO（<code>COM1:</code>）にはまだ対応していません。ライセンスは GPL-2.0-or-later です（<code>app\LICENSE</code>）。</p>
 </section>
 
 <section id="rom">
 <h2>2. ROM を用意する</h2>
-<p><b>ROM は含まれていません。</b> お手持ちの実機から吸い出して、データフォルダの <code>rom</code>（zip とビルドでは <code>PC-G850.exe</code> の横、インストーラーでは <code>%LocalAppData%\PockeComG850\rom</code>、Linux・macOS は <a href="#linux">15章</a>）に置いてください。</p>
+<p><b>ROM は含まれていません。</b> お手持ちの実機から吸い出して、データフォルダの <code>rom</code>（zip とビルドでは <code>PC-G850.exe</code> の横、インストーラーでは <code>%LocalAppData%\PockeComG850\rom</code>、Linux・macOS は <a href="#linux">付録</a>）に置いてください。</p>
 <table>
 <tr><th>機種</th><th>ROM の頁（16KB）</th><th>CPU（Z80）のクロック</th><th>液晶</th></tr>
 <tr><td>PC-G850</td><td>18 頁</td><td>8MHz</td><td>144×48 ドットと表示シンボル 17 個</td></tr>
@@ -203,7 +203,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 </section>
 
 <section id="keys">
-<h2>4. キー操作</h2>
+<h2>4. キー操作とリセット</h2>
 <p>画面のキーをマウスでクリックするか、PC のキーボードで入力します。一時停止中は、どちらも受け付けません。</p>
 <table>
 <tr><th>PC のキー</th><th>本体のキー</th></tr>
@@ -238,12 +238,12 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <table>
 <tr><th>ボタン</th><th>内容</th></tr>
 <tr><td>ROMを開く</td><td>ROM を選んで開きます（<a href="#rom">2章</a>）</td></tr>
-<tr><td>プログラム読込</td><td>BASIC・機械語・テキストのファイルを読み込みます。WAV はカセットのテープとして入れます（<a href="#programs">7章</a>）</td></tr>
+<tr><td>プログラム読込</td><td>BASIC・機械語・本体の C とアセンブラのソース・テキストのファイルを本体に読み込みます。WAV はカセットのテープとして入れ、.g850 は機械語の領域と BASIC を戻します（<a href="#programs">7章</a>）</td></tr>
 <tr><td>BASIC保存</td><td>RAM の BASIC のプログラムをテキストで保存します</td></tr>
 <tr><td>一時停止 / 再開</td><td>本体を止める / 動かす</td></tr>
 <tr><td>録画</td><td>本体の絵と音を MP4 の動画に録ります（下の「録画」）</td></tr>
 <tr><td>ステータス保存 / ステータス読込</td><td>機械語の領域と BASIC のプログラム（.g850。初めの種類）か、本体の状態（.g850state）を保存する / 戻す（<a href="#save">10章</a>）</td></tr>
-<tr><td>設定</td><td>外観・言語・テーマ・音量（<a href="#settings">6章</a>）</td></tr>
+<tr><td>設定</td><td>外観・言語・テーマ・プログラム読込の実行・音量・新しいバージョンの確認（<a href="#settings">6章</a>）</td></tr>
 <tr><td>画面</td><td>液晶の表示・コントラスト・残像、ウィンドウの表示（<a href="#display">6章</a>）</td></tr>
 <tr><td>文字入出力</td><td>液晶の文字のコピー、クリップボードからのキー入力（<a href="#text">7章</a>）</td></tr>
 <tr><td>オールリセット</td><td>リセットして <code>MEMORY CLEAR O.K.?</code> を出します（<a href="#reset">4章</a>）</td></tr>
@@ -251,7 +251,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <tr><td>使い方</td><td>この説明書をブラウザで開きます（英語の表示では <code>index_en.html</code>）</td></tr>
 <tr><td>新しいバージョン v…</td><td>新しいバージョンが出ているときだけ出ます。お知らせを開きます（<a href="#update">1章</a>）</td></tr>
 </table>
-<p>ステータスバーの右側には、ROM、<code>RAM 32KB</code>、機械語の領域（<code>機械語 512B</code>・<code>機械語 なし</code> など。押すと「機械語の領域」のウィンドウ）、SIO（PC-G850 系のとき。<code>SIO 接続中</code>・<code>SIO 未接続</code>。COM ポートをつないでいるときは <code>SIO COM3</code> のようにポートの名前。押すと「11ピン通信（SIO）」のウィンドウ）、音声、コントローラー（押すと「コントローラー」のウィンドウ）、速度が並びます。</p>
+<p>ステータスバーの右側には、ROM、<code>RAM 32KB</code>、機械語の領域（<code>機械語 512B</code>・<code>機械語 なし</code> など。押すと「機械語の領域」のウィンドウ）、SIO（<code>SIO 接続中</code>・<code>SIO 未接続</code>。COM ポートをつないでいるときは <code>SIO COM3</code> のようにポートの名前。押すと「11ピン通信（SIO）」のウィンドウ）、音声、コントローラー（押すと「コントローラー」のウィンドウ）、速度が並びます。</p>
 <p>「設定」「画面」「文字入出力」「コントローラー」「デバッグ」「機械語の領域」「11ピン通信（SIO）」は、開いたままメインウィンドウを操作できます。同じボタン（ステータスバーの欄、右クリックのメニュー）をもう一度押すと、開いているウィンドウを前に出します。本体を動かしている途中でエラーが起きると、「実行停止」のメッセージを出して一時停止します。</p>
 
 <h3 id="record">録画</h3>
@@ -262,7 +262,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 </ul>
 
 <h3 id="menu">右クリックのメニューと表示の切り替え</h3>
-<p>本体・ツールバー・ステータスバーのどこを右クリックしても、ツールバーと同じ操作のメニューが出ます。<b>新しいバージョンを確認...</b>（<a href="#update">1章</a>）、<b>機械語の領域...</b>（<a href="#machine-code">7章</a>）、<b>11ピン通信（SIO）...</b>（<a href="#sio">14章</a>）、<b>コントローラー...</b>（<a href="#pad">8章</a>）、<b>テープを取り出す</b>（テープを入れているとき。<a href="#cassette">7章</a>）、<b>データフォルダを開く</b>、<b>速度</b>（0.5x・1x・2x・4x）、<b>ウィンドウの表示</b>、<b>常に手前に表示</b>、<b>最小化</b>・<b>終了</b> もここにあります。</p>
+<p>本体・ツールバー・ステータスバーのどこを右クリックしても、ツールバーと同じ操作のメニューが出ます。新しいバージョンが出ているときだけ、いちばん上に <b>新しいバージョン vX.Y.Z</b> が出て、お知らせを開きます。<b>新しいバージョンを確認...</b>（<a href="#update">1章</a>）、<b>機械語の領域...</b>（<a href="#machine-code">7章</a>）、<b>11ピン通信（SIO）...</b>（<a href="#sio">15章</a>）、<b>コントローラー...</b>（<a href="#pad">8章</a>）、<b>テープを取り出す</b>（テープを入れているとき。<a href="#cassette">7章</a>）、<b>データフォルダを開く</b>、<b>速度</b>（0.5x・1x・2x・4x）、<b>ウィンドウの表示</b>、<b>常に手前に表示</b>、<b>最小化</b>・<b>終了</b> もここにあります。</p>
 <p>本体のキーのない所をダブルクリックすると、<b>通常（タイトル・ボタンを表示） → 本体だけ → 画面だけ → 通常</b> と切り替わります。</p>
 <ul>
 <li>本体だけ：タイトルバーとボタンをなくし、本体の絵だけにします（本体の外は透明）。画面だけ：液晶の部分だけにします。</li>
@@ -273,15 +273,15 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 </section>
 
 <section id="settings">
-<h2>6. 設定</h2>
+<h2>6. 設定と画面</h2>
 <p>ツールバーの <b>設定</b> で開き、「適用」で反映します。設定は <code>state\settings.json</code> に保存します。</p>
 <table>
 <tr><th>欄</th><th>項目</th><th>内容</th></tr>
 <tr><td>表示</td><td>言語 / Language</td><td>日本語・English</td></tr>
-<tr><td>表示</td><td>テーマ</td><td>Windows に合わせる・ライト・ダーク</td></tr>
+<tr><td>表示</td><td>テーマ</td><td>システムに合わせる・ライト・ダーク</td></tr>
 <tr><td>本体</td><td>本体の外観</td><td>開いている ROM に合う外観から選びます（下の表）</td></tr>
 <tr><td>プログラム読込</td><td>読み込んだら実行する（ファイルを選ぶウィンドウのチェックと同じ）</td><td>ファイルを選ぶウィンドウのチェックと同じ値です（どちらで変えても同じ）。ウィンドウにファイルを落としたときも使います（既定は切）</td></tr>
-<tr><td>プログラム読込</td><td>BASIC は RUN する、機械語は CALL する、CALL する番地が中身からの推定のときは、先に聞く、C はコンパイルして実行、アセンブラはアセンブルする（G850 系）</td><td>読み込んだら実行するときに、種類ごとにすることです。上のチェックが入のときだけ選べます（どれも既定は入）</td></tr>
+<tr><td>プログラム読込</td><td>BASIC は RUN する、機械語は CALL する、CALL する番地が中身からの推定のときは、先に聞く、C はコンパイルして実行、アセンブラはアセンブルする（G850 系）</td><td>読み込んだら実行するときに、種類ごとにすることです。上のチェックが入のときだけ選べます。「先に聞く」は「機械語は CALL する」に印を付けているときだけ選べます（どれも既定は入）</td></tr>
 <tr><td>音・その他</td><td>音量 (%)・消音</td><td>0〜100（既定は 50）。消音はステータスバーの音声の欄でも切り替えられます</td></tr>
 <tr><td>音・その他</td><td>常に手前に表示</td><td>メインウィンドウをほかのウィンドウより手前に出します</td></tr>
 <tr><td>音・その他</td><td>起動時に新しいバージョンを確認する（1日に1回）</td><td>1日に1回まで GitHub に問い合わせ、新しいバージョンがあれば知らせます（<a href="#update">1章</a>）。外すと、メニューから確認したときだけ問い合わせます（既定は入）</td></tr>
@@ -318,7 +318,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 </section>
 
 <section id="programs">
-<h2>7. プログラム読込・書出</h2>
+<h2>7. プログラムと文字のやり取り</h2>
 <p>ツールバーの <b>プログラム読込</b> でファイルを選ぶと、本体に読み込みます。ファイルを選ぶウィンドウの「<b>読み込んだら実行する（BASIC は RUN、機械語は CALL）</b>」のチェックと、最後のフォルダは覚えておきます。チェックを付けたときに種類ごとに何をするかは、「設定」の「プログラム読込」で決めます（<a href="#settings">6章</a>）。ファイルをウィンドウにドラッグ＆ドロップしても、同じように読み込みます（複数なら最初の1つ。「読み込んだら実行する」は最後に選んだとおり）。</p>
 <table>
 <tr><th>ファイル</th><th>読み込み方</th></tr>
@@ -328,7 +328,8 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <tr><td><code>.c</code>・<code>.asm</code>（本体の C・アセンブラのソース）</td><td>TEXT に入れます（今の TEXT と置き換わります。行番号のない行は 10 ずつ番号を付けます。C の <code>#include "…"</code> のファイルは隣にあれば RAM ディスクへ）。「読み込んだら実行する」なら、PC-G850 系では C は <kbd>2ndF</kbd> → TEXT → <code>G</code>、アセンブラは <kbd>2ndF</kbd> → BASIC → <code>A</code> → <code>A</code> を打ちます（アセンブラは機械語の領域がなければ、打たずに知らせます）。ほかの機種では手順を知らせます。C は PC-G850 系・G813・G815、アセンブラは PC-G850 系・G802・G813・G815 の ROM で使えます</td></tr>
 <tr><td>ほかのテキスト（<code>.bas</code>・<code>.txt</code>）</td><td>そのままキー入力として送ります（改行は Enter）</td></tr>
 <tr><td><code>.wav</code></td><td>カセットのテープとして入れ、<code>BLOAD</code>（<code>BLOAD M</code>）を打ちます（下の「カセット」）</td></tr>
-<tr><td>ほかの種類、テキストでない中身</td><td>読み込みません。ウィンドウに落とした <code>.g850state</code> は状態として読み込み（「ステータス読込」と同じ）、<code>.rom</code> は ROM として開きます（「ROMを開く」と同じく、次の起動でも使います）</td></tr>
+<tr><td><code>.g850</code>（機械語と BASIC）</td><td>BASIC のプログラムを置き換え、機械語の領域を保存したときの大きさまで広げて、領域を書きます（<a href="#save">10章</a>）</td></tr>
+<tr><td>ほかの種類、テキストでない中身</td><td>読み込みません。ウィンドウに落とした <code>.g850state</code> は状態として読み込み（「ステータス読込」と同じ）、<code>.rom</code> は ROM として開きます（「ROMを開く」と同じく、次の起動でも使います）。<code>.g850</code> は落としても上の行のとおり読み込みます</td></tr>
 </table>
 <ul>
 <li>テキストは UTF-8 で読み、UTF-8 でなければ Shift_JIS で読みます。64KB より大きいファイルは読み込めません。</li>
@@ -384,7 +385,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 
 <section id="pad">
 <h2>8. コントローラー</h2>
-<p>ゲームパッドのボタンに本体のキーを割り当てます。Windows の機能だけで、Xbox 系（XInput）のパッドと、Windows のゲームコントローラーとして見えるパッド（DirectInput 系）を読みます。ボタンを押している間、割り当てた本体のキーを押したままにします。効くのはメインウィンドウが前にあるときだけです。割り当ては <code>state\controller.json</code> に保存します。読めなかったときは既定のプリセットで起動してそう知らせ、ファイルを <code>controller.json.bad-日時</code> の名前で残します。</p>
+<p>ゲームパッドのボタンに本体のキーを割り当てます。Windows では、Windows の機能だけで、Xbox 系（XInput）のパッドと、Windows のゲームコントローラーとして見えるパッド（DirectInput 系）を読みます。Linux では、ジョイスティック（<code>/dev/input/js*</code>）として見えるパッドを読みます（まだ確かめていません）。ボタンを押している間、割り当てた本体のキーを押したままにします。効くのはメインウィンドウが前にあるときだけです。割り当ては <code>state\controller.json</code> に保存します。読めなかったときは既定のプリセットで起動してそう知らせ、ファイルを <code>controller.json.bad-日時</code> の名前で残します。</p>
 <table>
 <tr><th>欄</th><th>内容</th></tr>
 <tr><td>コントローラーと動作の確認</td><td>「使うもの」で使うパッドを選びます（「自動（最初に見つかったもの）」も選べます）。「再検索」で探し直します。押したボタンを絵と「押しているボタン」で確かめられます</td></tr>
@@ -424,7 +425,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 </section>
 
 <section id="save">
-<h2>10. 保存と復元</h2>
+<h2>10. 保存とリセット</h2>
 <p>RAM（32KB）と本体の状態は、ROM ごとに、5秒ごと・電源が切れたとき・終了するときと、ほかの ROM を開くときに保存します。次に同じ ROM を開くと、続きから動きます。</p>
 <table>
 <tr><th>ファイル</th><th>内容</th></tr>
@@ -433,7 +434,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <tr><td><code>state\before-reset-日時.g850state</code></td><td>オールリセットの前の状態</td></tr>
 <tr><td><code>state\settings.json</code>・<code>state\controller.json</code></td><td>設定・コントローラーの割り当て</td></tr>
 </table>
-<p><b>ステータス保存</b> でファイルの種類を「状態 (.g850state)」にすると本体の状態を <code>.g850state</code> に保存し、<b>ステータス読込</b> で戻します。ほかの ROM で保存したファイルは読めません。初めの種類の「機械語と BASIC (.g850)」（名前が <code>.g850</code> で終わる）なら、機械語の領域（モニタの <code>USER</code>）と BASIC のプログラムだけを保存します。ほかの PC やブラウザ版のエミュレータに渡すためのもので、ROM、RAM ディスクのファイル、TEXT、変数、実行の命令は入れません。<b>ステータス読込</b> で <code>.g850</code> を選ぶ（落としても同じ）と、BASIC のプログラムを置き換え、機械語の領域が足りなければモニタの <code>USER</code> を打って広げ、機械語を 0100h から書きます（ほかの状態は変えません。BASIC の RUN か PRO モードで）。「読み込んだら実行する」なら、BASIC があれば <code>RUN</code>、なければ <code>CALL</code> を打ちます。同じ系統の ROM でだけ読み込めます。状態のファイルはコマンドラインの <code>--state</code>・<code>save-state</code>・<code>load-state</code> と同じ形式です。</p>
+<p><b>ステータス保存</b> でファイルの種類を「状態 (.g850state)」にすると本体の状態を <code>.g850state</code> に保存し、<b>ステータス読込</b> で戻します。ほかの ROM で保存したファイルは読めません。初めの種類の「機械語と BASIC (.g850)」（名前が <code>.g850</code> で終わる）なら、機械語の領域（モニタの <code>USER</code>）と BASIC のプログラムだけを保存します。ほかの PC やブラウザ版のエミュレータに渡すためのもので、ROM、RAM ディスクのファイル、TEXT、変数、実行の命令は入れません。<b>ステータス読込</b> か <b>プログラム読込</b> で <code>.g850</code> を選ぶ（落としても同じ）と、BASIC のプログラムを置き換え、機械語の領域が足りなければモニタの <code>USER</code> を打って広げ、保存したときの大きさの領域を 0100h から書きます（省いた 00h も書くので、前の中身は残りません。ほかの状態は変えません。BASIC の RUN か PRO モードで）。「読み込んだら実行する」なら、BASIC があれば <code>RUN</code>（設定の「BASIC は RUN する」が入のとき）、なければ <code>CALL</code> を打ちます。同じ系統の ROM でだけ読み込めます。状態のファイルはコマンドラインの <code>--state</code>・<code>save-state</code>・<code>load-state</code> と同じ形式です。</p>
 <p>状態を読めなかったときは「状態を復元できなかったため、保存RAMから起動します。」と出します。自動保存に失敗すると、ステータスバーに「自動保存できません: …」と出ます。</p>
 </section>
 
@@ -479,8 +480,10 @@ OK
 <tr><td>3</td><td>時間内に終わらなかった（実行中か入力待ち）</td></tr>
 <tr><td>4</td><td>BASIC のエラー（液晶の <code>ERROR 10</code> などの行で見分けます）</td></tr>
 </table>
+</section>
 
-<h3 id="cli-ref">コマンド一覧</h3>
+<section id="cli-ref">
+<h2>12. pokecom-g850 のコマンド一覧</h2>
 <p><code>pokecom-g850 help &lt;コマンド&gt;</code> でも見られます。番地とバイト数は16進です（<code>memory</code> のバイト数だけは10進）。かっこの中は省いたときの値です。</p>
 <table>
 <tr><th>コマンド</th><th>内容と引数</th></tr>
@@ -490,7 +493,7 @@ OK
 <tr><td><code>all-reset [answer]</code></td><td>RESET 穴とメモリの消去。<code>yes</code> で全消去、<code>no</code> で残す、省くと聞かれた所で止まる</td></tr>
 <tr><td><code>save-state &lt;path&gt;</code> / <code>load-state &lt;path&gt;</code></td><td>状態を保存 / 読み込み（<code>.g850state</code>）</td></tr>
 <tr><td><code>roms</code></td><td>見つかった ROM の一覧</td></tr>
-<tr><td><code>run [file]</code></td><td>プログラムを読み込んで実行（機械語は、<code>--call</code> か確かな番地があれば CALL し、なければ推定した番地を知らせる）。<code>--program</code>、<code>--input</code>、<code>--address</code>（BIN の番地）、<code>--call</code>（CALL する番地）、<code>--seconds</code>（60）</td></tr>
+<tr><td><code>run [file]</code></td><td>プログラムを読み込んで実行（機械語は、<code>--call</code> か確かな番地があれば CALL し、なければ推定した番地を知らせる。本体の C・アセンブラのソース <code>.c</code>・<code>.asm</code> は TEXT に入れ、PC-G850 系では C はコンパイルして実行、アセンブラはアセンブルする）。<code>--program</code>、<code>--input</code>、<code>--address</code>（BIN の番地）、<code>--call</code>（CALL する番地）、<code>--seconds</code>（60）</td></tr>
 <tr><td><code>load [file]</code></td><td>プログラム読込（実行はしない）。<code>--program</code>、<code>--address</code>、<code>--no-reserve</code>（機械語の領域を確保しない）</td></tr>
 <tr><td><code>program</code></td><td>今の BASIC のプログラムを取り出す。<code>--to</code>（ファイルに書く）</td></tr>
 <tr><td><code>exec &lt;line&gt;</code></td><td>BASIC の1行を実行。<code>--seconds</code>（60）</td></tr>
@@ -502,7 +505,7 @@ OK
 <tr><td><code>wait-text &lt;text&gt;</code></td><td>画面に文字が出るまで進める。<code>--seconds</code>（60）。出なければ終了コード 3</td></tr>
 <tr><td><code>screen</code></td><td>液晶を表示。<code>--picture</code>（MCP で PNG も返す）、<code>--png</code>、<code>--scale</code>（1〜16、4）</td></tr>
 <tr><td><code>record &lt;to&gt;</code></td><td>音を WAV に録音。<code>--line</code>（先に実行する1行）、<code>--seconds</code>（3）</td></tr>
-<tr><td><code>sio-send [file]</code></td><td>11 ピンの SIO で本体へ送る（TEXT の Sio Load、モニタの R、<code>INPUT #1</code> が受け取る）。<code>--text</code>（ファイルの代わりの文字）、<code>--raw</code>（行の終わりもファイルの終わりも変えない）、<code>--address</code>（BIN を置く番地。機械語はモニタの R の Intel HEX にして送る）、<code>--seconds</code>（0）。PC-G850 系、PC-E200 系、PC-G815（<a href="#sio">14章</a>）</td></tr>
+<tr><td><code>sio-send [file]</code></td><td>11 ピンの SIO で本体へ送る（TEXT の Sio Load、モニタの R、<code>INPUT #1</code> が受け取る）。<code>--text</code>（ファイルの代わりの文字）、<code>--raw</code>（行の終わりもファイルの終わりも変えない）、<code>--address</code>（BIN を置く番地。機械語はモニタの R の Intel HEX にして送る）、<code>--seconds</code>（0）。PC-G850 系、PC-E200 系、PC-G815（<a href="#sio">15章</a>）</td></tr>
 <tr><td><code>sio-received</code></td><td>本体が 11 ピンの SIO で送ったもの（TEXT の Sio Save、モニタの W、<code>PRINT #1</code>）。<code>--to</code>（バイトのままファイルに）、<code>--hex</code></td></tr>
 <tr><td><code>registers</code></td><td>Z80 のレジスタ</td></tr>
 <tr><td><code>set-register &lt;name&gt; &lt;value&gt;</code></td><td>レジスタに書く（A F BC DE HL IX IY SP PC AF' BC' DE' HL' I R）</td></tr>
@@ -517,8 +520,8 @@ OK
 </section>
 
 <section id="mcp">
-<h2>12. MCP サーバー（AI から使う）</h2>
-<p><code>pokecom-g850 mcp</code> は、AI のツール（Claude Code、Claude Desktop、VS Code など）からエミュレータを操作するための MCP サーバーです。通信は標準入出力（1行に1つの JSON-RPC）だけで、ネットワークのポートは開きません。上のコマンドがすべてツールになっています（<code>script</code> と <code>mcp</code> を除く 29 個。名前の <code>-</code> は <code>_</code>。例：<code>wait_text</code>）。本体は1台で、AI のツールが終わるまで同じ本体を使い続けます。</p>
+<h2>13. MCP サーバー（AI から使う）</h2>
+<p><code>pokecom-g850 mcp</code> は、AI のツール（Claude Code、Claude Desktop、VS Code など）からエミュレータを操作するための MCP サーバーです。通信は標準入出力（1行に1つの JSON-RPC）だけで、ネットワークのポートは開きません。<a href="#cli-ref">12章</a>のコマンドがすべてツールになっています（<code>script</code> と <code>mcp</code> を除く 29 個。名前の <code>-</code> は <code>_</code>。例：<code>wait_text</code>）。本体は1台で、AI のツールが終わるまで同じ本体を使い続けます。</p>
 <div class="box tip">AI のツールが思わぬフォルダでサーバーを起動することがあるので、<b>環境変数 <code>POKECOM_G850_ROM</code> か <code>--rom</code> で ROM をフルパスで指定する</b>のが確実です。下の例では <code>app</code> フォルダを <code>C:\Tools\PockeComG850\app</code> に置いたことにしています。</div>
 <h3>Claude Code</h3>
 <pre>claude mcp add pokecom-g850 -- C:\Tools\PockeComG850\app\pokecom-g850.exe mcp --rom C:\Tools\PockeComG850\app\rom\PC-G850V.ROM</pre>
@@ -553,7 +556,7 @@ OK
 </section>
 
 <section id="faq">
-<h2>13. こんなときは</h2>
+<h2>14. 困ったとき</h2>
 <table>
 <tr><th>起動すると <code>MEMORY CLEAR O.K.? (Y/N)</code> と出る</th><td>正常です。Y で初期化します（<a href="#first">3章</a>）</td></tr>
 <tr><th>E200 系・G813・G815 で <code>ALL RESET</code> のまま</th><td>CLS を押すと <code>RUN MODE</code> になります</td></tr>
@@ -564,7 +567,7 @@ OK
 <tr><th>行番号の付いた行で <code>ERROR 10</code></th><td>RUN モードのままです。BASIC キー（<kbd>F1</kbd>）で PRO モードにしてください</td></tr>
 <tr><th>「BASIC の RUN か PRO モード（「&gt;」が出ている状態）にしてから読み込んでください。」</th><td>BASIC キーで RUN か PRO モードにしてから読み込みます</td></tr>
 <tr><th>「プログラムの実行中です。BREAK（Esc）で止めてから読み込んでください。」</th><td><kbd>Esc</kbd> で止めてから読み込みます</td></tr>
-<tr><th>「… は読み込めない種類のファイルです。…」</th><td>「プログラム読込」で読めるのは BASIC・テキスト（<code>.bas</code>・<code>.txt</code>）、機械語（<code>.bin</code>・<code>.hex</code>・<code>.ihx</code>）、本体の C・アセンブラ（<code>.c</code>・<code>.asm</code>）です（<a href="#programs">7章</a>）</td></tr>
+<tr><th>「… は読み込めない種類のファイルです。…」</th><td>「プログラム読込」で読めるのは BASIC・テキスト（<code>.bas</code>・<code>.txt</code>）、機械語（<code>.bin</code>・<code>.hex</code>・<code>.ihx</code>）、本体の C・アセンブラ（<code>.c</code>・<code>.asm</code>）、カセットのテープ（<code>.wav</code>）、機械語と BASIC（<code>.g850</code>）です（<a href="#programs">7章</a>）</td></tr>
 <tr><th>「BASIC のプログラム領域が見つかりません…」</th><td><code>MEMORY CLEAR O.K.?</code> に Y で答えて、メモリを初期化してください</td></tr>
 <tr><th>音が出ない</th><td>ステータスバーの音声の欄と「設定」の音量を確かめ、速度を 1x にしてください</td></tr>
 <tr><th>タイトルバーやボタンが消えた</th><td>「本体だけ」「画面だけ」の表示です。右クリックのメニューの <b>ウィンドウの表示</b> → <b>通常</b> で戻ります</td></tr>
@@ -579,13 +582,13 @@ OK
 <tr><th>「新しいバージョンを確認できませんでした。」</th><td>GitHub に問い合わせられませんでした。ネットワークを確かめてください。自動の確認では何も出ません</td></tr>
 <tr><th>「ダウンロードした … が、リリースのものと合いません（SHA-256 か大きさが違います）。使わずに消しました。」</th><td>ダウンロードが途中で壊れたか、別のファイルです。もう一度「インストール」を押すか、「ダウンロードのページを開く」から入れてください</td></tr>
 <tr><th>「ROM が見つかりません。…」</th><td><code>--rom</code> か <code>POKECOM_G850_ROM</code> で指定するか、<code>rom</code> フォルダに置きます</td></tr>
-<tr><th><code>OPEN "COM:"</code> のあとの <code>PRINT #1</code> で止まる</th><td>11 ピンに何もつないでいないと、ROM は送ってよい印を待ち続けます。「11ピン通信（SIO）」で PC をつなぐか、<kbd>Esc</kbd> で止めます（<a href="#sio">14章</a>）</td></tr>
+<tr><th><code>OPEN "COM:"</code> のあとの <code>PRINT #1</code> で止まる</th><td>11 ピンに何もつないでいないと、ROM は送ってよい印を待ち続けます。「11ピン通信（SIO）」で PC をつなぐか、<kbd>Esc</kbd> で止めます（<a href="#sio">15章</a>）</td></tr>
 </table>
 </section>
 
 <section id="sio">
-<h2>14. 11 ピン通信（SIO）</h2>
-<p>PC-G850 系の ROM のとき、11 ピンの先に PC をつないだ形にして、TEXT の <code>Sio</code> → <code>Save</code> / <code>Load</code>、モニタの <code>R</code> / <code>W</code>（Intel HEX）、BASIC の <code>OPEN "COM:"</code> のあとの <code>PRINT #1</code>・<code>INPUT #1</code> でやり取りできます。<code>OPEN "COM1:"</code>（UART）、プリンタ CE-126P、カセットは使えません。速さと形（ビット数、パリティ、ストップビット）は、本体の設定（TEXT → <code>Sio</code> → <code>Format</code>。初めは 1200 ビット/秒、8 ビット、パリティなし、ストップ 1）に合わせます。</p>
+<h2>15. 11 ピン通信（SIO）</h2>
+<p>PC-G850 系の ROM のとき、11 ピンの先に PC をつないだ形にして、TEXT の <code>Sio</code> → <code>Save</code> / <code>Load</code>、モニタの <code>R</code> / <code>W</code>（Intel HEX）、BASIC の <code>OPEN "COM:"</code> のあとの <code>PRINT #1</code>・<code>INPUT #1</code> でやり取りできます。<code>OPEN "COM1:"</code>（UART）とプリンタ CE-126P は使えません。カセットは 11 ピンではなく WAV のファイルで使えます（<a href="#cassette">7章</a>）。速さと形（ビット数、パリティ、ストップビット）は、本体の設定（TEXT → <code>Sio</code> → <code>Format</code>。初めは 1200 ビット/秒、8 ビット、パリティなし、ストップ 1）に合わせます。</p>
 <p>右クリックのメニューの <b>11ピン通信（SIO）...</b> か、ステータスバーの「SIO」の欄で開きます。</p>
 <table>
 <tr><th>項目</th><th>内容</th></tr>
@@ -607,7 +610,7 @@ OK
 </section>
 
 <section id="linux">
-<h2>15. Linux・macOS で使う</h2>
+<h2>付録：Linux・macOS で使う</h2>
 <p>Linux には、Windows 版と同じボタン・メニュー・窓のエミュレータ（<code>PC-G850</code>、Avalonia で作ったもの）と、コマンドライン（<code>pokecom-g850</code>）があります。macOS にはコマンドラインだけがあります。ROM の扱い、データのフォルダ、保存するファイルの形式は Windows 版と同じです。配布物は<a href="https://github.com/litchi-gh/pc-g850_emulator_pockecom/releases">リリース</a>にあり、<code>install.sh</code> で入れます。ソースから作ることもできます。</p>
 <h3>Linux（Ubuntu）</h3>
 <p>確かめたのは WSL の Ubuntu 26.04（x86-64）です。端末で次の1行を実行すると、いちばん新しいバージョンをリリースから取って入れます（自分の ROM もコピーするなら <code>| sh -s -- --rom ~/PC-G850V.ROM</code>、.deb で入れるなら <code>| sh -s -- --deb</code>）。</p>

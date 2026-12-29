@@ -10,7 +10,7 @@ namespace PokeCom;
 
 internal sealed partial class MainWindow
 {
-    static FilePickerFileType ProgramType=>Ui.Type(L.T("BASIC・機械語・C・アセンブラ・テキスト・テープ","BASIC, machine code, C, assembler, text and tapes"),"*.bas","*.txt","*.bin","*.hex","*.ihx","*.c","*.asm","*.wav");
+    static FilePickerFileType ProgramType=>Ui.Type(L.T("BASIC・機械語・C・アセンブラ・テキスト・テープ・.g850","BASIC, machine code, C, assembler, text, tapes and .g850"),"*.bas","*.txt","*.bin","*.hex","*.ihx","*.c","*.asm","*.wav","*.g850");
     /// <summary>「プログラム読込」：ファイルを選び、読み込んだあと実行するかを聞いて、本体に読み込む。</summary>
     // The answer is remembered, and a file dropped on the window goes the same way.
     // 答えは設定に残し、ウィンドウに落としたファイルも同じにする。
@@ -20,7 +20,7 @@ internal sealed partial class MainWindow
         // Windows では、チェックをシステムのファイルの窓の「開く」の横に置く（src/ui/FileDialogs.cs。WinForms 版と同じ）。
         if(OperatingSystem.IsWindows() && TryGetPlatformHandle() is {} handle) {
             bool check=settings.LoadRun;
-            string? picked=FileDialogs.OpenWithCheck(handle.Handle,[(L.T("BASIC・機械語・C・アセンブラ・テキスト・テープ (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm;*.wav)","BASIC, machine code, C, assembler, text and tapes (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm;*.wav)"),"*.bas;*.txt;*.bin;*.hex;*.ihx;*.c;*.asm;*.wav"),(L.T("すべてのファイル","All files"),"*.*")],
+            string? picked=FileDialogs.OpenWithCheck(handle.Handle,[(L.T("BASIC・機械語・C・アセンブラ・テキスト・テープ・.g850 (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm;*.wav;*.g850)","BASIC, machine code, C, assembler, text, tapes and .g850 (*.bas;*.txt;*.bin;*.ihx;*.hex;*.c;*.asm;*.wav;*.g850)"),"*.bas;*.txt;*.bin;*.hex;*.ihx;*.c;*.asm;*.wav;*.g850"),(L.T("すべてのファイル","All files"),"*.*")],
                 settings.LoadFolder,L.T("読み込んだら実行する（BASIC は RUN、機械語は CALL）","Run after loading (RUN for BASIC, CALL for machine code)"),ref check);
             string kept=picked is null?settings.LoadFolder:Path.GetDirectoryName(picked)??"";
             if(check!=settings.LoadRun || kept!=settings.LoadFolder){if(check!=settings.LoadRun)CloseSettings();settings=settings with{LoadRun=check,LoadFolder=kept};SaveSettings();}

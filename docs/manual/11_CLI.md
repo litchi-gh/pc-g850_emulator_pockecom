@@ -82,7 +82,7 @@ OK
 - `--input` は `INPUT` に答える文字です。何行か答えるときは `\n` で区切ります（`--input "3\n5"`）。
 - 液晶には最後の6行（PC-E200 系・PC-G813・PC-G815 の ROM では4行）しか残りません。
 - ファイル名を `-` にすると、標準入力から読みます。`--program "10 PRINT 1\n20 PRINT 2"` で、直接書くこともできます。
-- BASIC のテキスト（UTF-8 か Shift_JIS）、BIN（`.bin`）、Intel HEX（`.ihx`、`.hex`）を読めます。BASIC は画面のあるエミュレータの「プログラム読込」と同じく、RAM へ直接入れます。
+- BASIC のテキスト（UTF-8 か Shift_JIS）、BIN（`.bin`）、Intel HEX（`.ihx`、`.hex`）、本体の C・アセンブラのソース（`.c`、`.asm`。TEXT に入れてビルドしてから動かす。[12章](12_CLI_REFERENCE.md)）を読めます。BASIC は画面のあるエミュレータの「プログラム読込」と同じく、RAM へ直接入れます。
 - `--seconds` で、終わるのを待つ時間（既定は60秒）を決めます。
 
 ### 状態を引き継ぐ：--state
