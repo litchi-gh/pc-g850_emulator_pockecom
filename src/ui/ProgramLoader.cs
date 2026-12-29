@@ -363,12 +363,16 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
             if(Gone(core))return Changed;
             if(call is int c)command=$"CALL &H{c:X4}";else note=said;
         }
+        // The whole area is written, its last 00h bytes (left out of the file) too: what was there before (the
+        // program the ROM moved up, another program) would stay in it.
+        // 領域は全部書く（ファイルで省いた終わりの 00h も）。前の中身（ROM が上へずらしたプログラム、ほかのプログラム）を残さない。
+        List<(int Address,byte[] Data)> whole=p.AreaSize>0?[(0x100,[..p.Code,..new byte[p.AreaSize-p.Code.Length]])]:[];
         if(grow>0) {
             StartReserve(core,p.AreaSize);
-            pendingCode=(core,generation,name,blocks,0x100,0x100+p.AreaSize-1,command);
+            pendingCode=(core,generation,name,whole,0x100,0x100+p.AreaSize-1,command);
             return done+L.T($" 機械語の領域を 0100〜{0xff+p.AreaSize:X4} に広げてから機械語を書き込みます。",$" Widening the machine-code area to 0100-{0xff+p.AreaSize:X4}, then writing the machine code.")+note;
         }
-        foreach(var (address,data) in blocks)core.Write(address,data);
+        foreach(var (address,data) in whole)core.Write(address,data);
         refreshed();
         if(command is null)return done+note;
         TypeCommand(core,command);

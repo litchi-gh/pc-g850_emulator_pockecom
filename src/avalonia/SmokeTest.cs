@@ -118,9 +118,12 @@ internal static class SmokeTest
                 Check(".g850: a cut file is refused",refused);
                 core.Basic.Load(core,"10 PRINT 0\r\n");core.Write(0x100,new byte[code.Length]);
                 form.TestTap("CLS");form.TestSettle(0.3);form.ReserveMachineCode(0);form.TestSettle(3);
+                // Junk in the free RAM that becomes the end of the area again: the load must clear it.
+                // 領域の終わりにまたなる空きの RAM にごみを置く。読み込みで消えること。
+                core.Write(0x2c0,Enumerable.Repeat((byte)0x55,0x40).ToArray());
                 form.TestTap("CLS");form.TestSettle(0.3);
                 string packed=await form.TestLoad(g850,true);form.TestSettle(4);
-                Check(".g850: loaded, area widened and RUN",MachineCodeArea.Read(core) is {Size:0x200} && core.Dump(0x100,code.Length).SequenceEqual(code) && core.Basic.List(core).Text=="10 CALL &H105\r\n20 PRINT 6*7\r\n"
+                Check(".g850: loaded, area widened and RUN",MachineCodeArea.Read(core) is {Size:0x200} && core.Dump(0x100,code.Length).SequenceEqual(code) && again.Code.Length<0x1c0 && !core.Dump(0x100+again.Code.Length,0x200-again.Code.Length).AsSpan().ContainsAnyExcept((byte)0) && core.Basic.List(core).Text=="10 CALL &H105\r\n20 PRINT 6*7\r\n"
                     && Screen().Contains("SMOKE",StringComparison.Ordinal) && Screen().Contains("42.",StringComparison.Ordinal),packed+" / "+Screen().Replace("\n"," / "));
                 form.TestTap("CLS");form.TestSettle(0.3);
             }
