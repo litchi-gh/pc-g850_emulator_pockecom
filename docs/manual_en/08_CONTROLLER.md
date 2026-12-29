@@ -1,6 +1,6 @@
 # 8. Controller
 
-The machine's keys can be mapped to a gamepad's buttons to play games and the like. Set it up with Controller on the toolbar.
+The machine's keys can be mapped to a gamepad's buttons to play games and the like. Set it up from the controller field in the status bar, or Controller... in the right-click menu.
 
 - It is read with Windows' own functions alone: no driver needs installing. Xbox pads (XInput) work, and so do pads that Windows sees as game controllers (PlayStation, Switch, generic USB pads and so on: DirectInput).
 - While a button is held, the machine's key mapped to it is held.
@@ -17,7 +17,7 @@ The machine's keys can be mapped to a gamepad's buttons to play games and the li
 
 Unchecking "Use a controller" in the bar at the bottom stops reading the controller. Apply saves the changes.
 
-With "Use a controller" on, the status bar has a field "Pad connected" or "Pad not connected". When a pad is plugged in or out, it is looked for again by itself.
+The status bar has a field "Pad connected" or "Pad not connected" ("Pad off" when "Use a controller" is off). When a pad is plugged in or out, it is looked for again by itself.
 
 ## The presets there at first
 

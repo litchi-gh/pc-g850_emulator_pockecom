@@ -112,7 +112,7 @@ Every address of the bytes loaded is taken as an entry, and the instructions are
 2. One that reads no register before a value is put in it, in its first dozen or so instructions. Just after BASIC's `CALL`, A, F, BC, DE, HL, IX and IY hold no set values (chapter 11 §11.4.3 of the analysis documents). Text read as instructions does read them (`HELLO` is `LD C,B`, `LD B,L` …), so it drops out here
 3. One that goes through more instructions
 
-When the start of the range loaded is a clean entry and does not just run on into the candidate above, the start is chosen, for programs are mostly made to be called from their start.
+When the start of the range loaded is a clean entry, the start is chosen, for programs are mostly made to be called from their start; but not when it runs straight into the candidate above with no `CALL` or branch on the way (data before the code that happens to read as instructions).
 
 The confidence is told as high, medium or low. It was checked on 24 Z80 programs written for it, and on 192 cases with random bytes, text, zeros or another program before and after them (`tests/entry_bench`; as of 2026-12-02 the first candidate was the right entry for all 24 as they are, and for 164 of the 168 with something before or after them). Other programs written by people may be guessed wrong more often.
 

@@ -202,7 +202,7 @@ internal sealed partial class MainWindow : Window
         new(L.T("BASIC保存","Save BASIC"),Icons.Export,()=>_=SaveProgram()),new(L.T("一時停止","Pause"),Icons.Pause,TogglePause,true),new(L.T("録画","Record"),Icons.Record,()=>_=ToggleRecord(),Record:true),
         new(L.T("ステータス保存","Save state"),Icons.Save,()=>_=SaveState()),new(L.T("ステータス読込","Load state"),Icons.Load,()=>_=LoadState()),
         new(L.T("設定","Settings"),Icons.Settings,ShowSettings),new(L.T("画面","Display"),Icons.Display,ShowDisplay),
-        new(L.T("文字入出力","Text I/O"),Icons.Text,ShowText),new(L.T("コントローラー","Controller"),Icons.Game,ShowPad),new(L.T("オールリセット","All Reset"),Icons.Reset,()=>Try(AllReset)),
+        new(L.T("文字入出力","Text I/O"),Icons.Text,ShowText),new(L.T("オールリセット","All Reset"),Icons.Reset,()=>Try(AllReset)),
         new(L.T("デバッグ","Debug"),Icons.Bug,ShowDebugger),new(L.T("使い方","Help"),Icons.Help,()=>_=Try(Help))];
     Button Tool(string text,string icon,Action action,out TextBlock label,out Viewbox picture) {
         label=new TextBlock{Text=text,VerticalAlignment=VerticalAlignment.Center};picture=(Viewbox)Ui.Icon(icon,16,Ui.Accent);
@@ -239,6 +239,7 @@ internal sealed partial class MainWindow : Window
         menu.Items.Add(Item(L.T("新しいバージョンを確認...","Check for a new version..."),Icons.Download,()=>_=CheckForUpdate(true)));
         menu.Items.Add(Item(L.T("機械語の領域...","Machine-code area..."),Icons.Code,()=>Try(ShowMachineCode)));
         menu.Items.Add(Item(L.T("11ピン通信（SIO）...","11-pin SIO..."),Icons.Serial,()=>Try(ShowSio)));
+        menu.Items.Add(Item(L.T("コントローラー...","Controller..."),Icons.Game,ShowPad));
         menu.Items.Add(Item(L.T("データフォルダを開く","Open the data folder"),Icons.Folder,()=>Try(()=>Ui.Launch(AppFolders.Prepare(root)))));
         menu.Items.Add(Sub(L.T("速度","Speed"),Icons.Speed,Speeds.Select((s,i)=>Item(s,null,()=>SetSpeed(i),speedIndex==i))));
         menu.Items.Add(new Separator());
@@ -295,8 +296,8 @@ internal sealed partial class MainWindow : Window
     }
     // The Windows program's help (src/desktop/Program.cs), for a copy without its manual folder.
     // manual フォルダのないときの使い方（Windows 版と同じ文）。
-    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。.c と .asm（本体の C・アセンブラのソース）は TEXT に入れます。ほかのテキストはキー入力として送ります。.wav はカセットのテープとして入れ、BLOAD（PC-E200 系・G813・G815 は CLOAD）を打ちます。BSAVE（CSAVE）の音が終わると、WAV の保存先を聞きます。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。右クリックのメニューの「機械語の領域...」でも大きさを決められます。\n「読み込んだら実行する」に印を付けると、BASIC は RUN、機械語は CALL を打ちます（CALL する番地は、分からなければ中身から推定して聞きます）。種類ごとにするかどうかは「設定」で選べます。\n11ピン通信：右クリックのメニューの「11ピン通信（SIO）...」で、TEXT の Sio、モニタの R・W、OPEN \"COM:\" の相手になります。\nBASIC保存：RAM の BASIC のプログラムをテキストで保存します。\n録画：本体の絵と音を MP4 の動画にします。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。\n\nPC-E200系（E200・E220・G802）、PC-G813、PC-G815 の ROM も開けます。外観は「設定」で、ROM が動かす液晶の作りに合うものから選び、ROM ごとに覚えます（ROM のない機種の外観は写真から描いたもの）。\nPCのキーは、G850 と同じ位置のキーに当たります（例：E220 では F1 が CAL、F2 が BASIC）。";
-    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. A .c or .asm (a source for the machine's C or assembler) goes into TEXT. Other text is typed in as keys. A .wav is put in the cassette deck as a tape and BLOAD (CLOAD on the PC-E200 series, G813 and G815) is typed; when the sound of BSAVE (CSAVE) ends, you are asked where to save it as a WAV. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first. \"Machine-code area...\" in the right-click menu sets its size too.\nWith \"Run after loading\" checked, RUN is typed for BASIC and CALL for machine code (where to CALL, when not known, is guessed from its bytes and asked). Settings chooses this for each kind.\n11-pin SIO: \"11-pin SIO...\" in the right-click menu plugs a PC into TEXT's Sio, the monitor's R and W, and OPEN \"COM:\".\nSave BASIC: the BASIC program in RAM is saved as text.\nRecord: the machine's picture and sound become an MP4 video.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.\n\nPC-E200 series (E200, E220, G802), PC-G813 and PC-G815 ROMs open too. In Settings, choose a case made for the glass the ROM drives; the choice is kept for each ROM (the looks of models with no ROM here are drawn from photos).\nThe PC keys reach the keys in the G850 places (on the E220, F1 is CAL and F2 is BASIC).";
+    const string HelpJapanese="初回：「MEMORY CLEAR O.K.?」が出たら Y\nRUNモード：1+2 → Enter\nBASIC キー（PCのF1）で RUN ⇔ PRO\nプログラム：PROで 10 PRINT 123 → Enter、RUNで RUN → Enter\n\nPCのキー：Esc=ON/BREAK、F1=BASIC、F2=TEXT、F3/Home=CLS、F4=2ndF、F5=ANS、F6=CONST、F7=MDF、F8=カナ、F9=CAPS、Delete=DEL（SHIFT+INS）\nSHIFTをクリックすると次のキーまで保持します。\n\n文字入出力：LCD文字のコピー／クリップボードからキー入力\nCtrl+C：文字入出力 / Ctrl+V：直接貼り付け / Ctrl+D：デバッグ\nプログラム読込：BASIC（どの行も行番号つきのテキスト）は RAM へ直接入れます（RUN か PRO モードで。今のプログラムと置き換え）。機械語は、.bin は番地を聞いて、.hex（Intel HEX）はファイルの番地へ書き込みます。.c と .asm（本体の C・アセンブラのソース）は TEXT に入れます。ほかのテキストはキー入力として送ります。.wav はカセットのテープとして入れ、BLOAD（PC-E200 系・G813・G815 は CLOAD）を打ちます。BSAVE（CSAVE）の音が終わると、WAV の保存先を聞きます。ウィンドウへのドラッグ＆ドロップでも読み込めます。\n機械語が機械語の領域（0100〜、モニタの USER）の外にかかるときは、先に確保するかを聞きます。右クリックのメニューの「機械語の領域...」でも大きさを決められます。\n「読み込んだら実行する」に印を付けると、BASIC は RUN、機械語は CALL を打ちます（CALL する番地は、分からなければ中身から推定して聞きます）。種類ごとにするかどうかは「設定」で選べます。\n11ピン通信：右クリックのメニューの「11ピン通信（SIO）...」で、TEXT の Sio、モニタの R・W、OPEN \"COM:\" の相手になります。\nBASIC保存：RAM の BASIC のプログラムをテキストで保存します。\nステータス保存で種類を .g850 にすると、機械語の領域と BASIC のプログラムだけを保存します。ステータス読込で読み込むと、領域を広げて両方を戻します。\n録画：本体の絵と音を MP4 の動画にします。\nRAM（32KB）と状態は ROM ごとに、5秒ごと・電源OFF・終了時に保存します。\nRESET穴とオールリセットは ROM の「MEMORY CLEAR O.K.?」を出します。N でメモリを残せます。\n\nPC-E200系（E200・E220・G802）、PC-G813、PC-G815 の ROM も開けます。外観は「設定」で、ROM が動かす液晶の作りに合うものから選び、ROM ごとに覚えます（ROM のない機種の外観は写真から描いたもの）。\nPCのキーは、G850 と同じ位置のキーに当たります（例：E220 では F1 が CAL、F2 が BASIC）。";
+    const string HelpEnglish="First run: answer Y to \"MEMORY CLEAR O.K.?\"\nRUN mode: 1+2 → Enter\nThe BASIC key (F1 on the PC) switches RUN / PRO\nProgram: in PRO, 10 PRINT 123 → Enter; in RUN, RUN → Enter\n\nPC keys: Esc=ON/BREAK, F1=BASIC, F2=TEXT, F3/Home=CLS, F4=2ndF, F5=ANS, F6=CONST, F7=MDF, F8=KANA, F9=CAPS, Delete=DEL (SHIFT+INS)\nClicking SHIFT holds it for the next key.\n\nText I/O: copy LCD text / type from the clipboard\nCtrl+C: Text I/O / Ctrl+V: paste directly / Ctrl+D: Debug\nLoad program: a BASIC program (text, every line numbered) goes straight into RAM (at the RUN or PRO prompt; it replaces the program). Machine code is written to RAM: a .bin at the address you give, a .hex (Intel HEX) at the addresses in the file. A .c or .asm (a source for the machine's C or assembler) goes into TEXT. Other text is typed in as keys. A .wav is put in the cassette deck as a tape and BLOAD (CLOAD on the PC-E200 series, G813 and G815) is typed; when the sound of BSAVE (CSAVE) ends, you are asked where to save it as a WAV. A file dropped on the window loads too.\nMachine code that reaches past the machine-code area (0100-, the monitor's USER) is offered the area first. \"Machine-code area...\" in the right-click menu sets its size too.\nWith \"Run after loading\" checked, RUN is typed for BASIC and CALL for machine code (where to CALL, when not known, is guessed from its bytes and asked). Settings chooses this for each kind.\n11-pin SIO: \"11-pin SIO...\" in the right-click menu plugs a PC into TEXT's Sio, the monitor's R and W, and OPEN \"COM:\".\nSave BASIC: the BASIC program in RAM is saved as text.\nSave state as .g850 saves only the machine-code area and the BASIC program; Load state brings both back, widening the area.\nRecord: the machine's picture and sound become an MP4 video.\nThe RAM (32KB) and the state are saved for each ROM every 5 s, at power off and at exit.\nThe RESET hole and All Reset bring up the ROM's \"MEMORY CLEAR O.K.?\"; N keeps the memory.\n\nPC-E200 series (E200, E220, G802), PC-G813 and PC-G815 ROMs open too. In Settings, choose a case made for the glass the ROM drives; the choice is kept for each ROM (the looks of models with no ROM here are drawn from photos).\nThe PC keys reach the keys in the G850 places (on the E220, F1 is CAL and F2 is BASIC).";
     static FilePickerFileType RomType=>Ui.Type(L.T("PC-G850系・PC-E200系・PC-G813・PC-G815 の ROM","PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM"),"*.rom","*.bin");
     static FilePickerFileType SplitRomType=>Ui.Type(L.T("頁ごとに分かれた ROM の1枚（rom00.txt など）","One bank of a split ROM (rom00.txt ...)"),"rom*.txt","rom*.ihx","rom*.hex","rom*.bin","bank*.bin");
     Task OpenRom()=>Try(async ()=>{
@@ -318,18 +319,31 @@ internal sealed partial class MainWindow : Window
         ReleaseKeys();SavePersistent();cassette.Eject(core);core.Load(path);
         audio.Flush();surface.Redraw();Draw();
     }
-    static FilePickerFileType StateType=>Ui.Type(L.T("PC-G850系・PC-E200系 state","PC-G850 or PC-E200 series state"),"*.g850state");
+    static FilePickerFileType StateType=>Ui.Type(L.T("状態 (.g850state)","State (.g850state)"),"*.g850state");
+    // .g850 first (the user's choice): the machine-code area and the BASIC program alone (ProgramPackage), to hand to
+    // another emulator; a name ending in .g850state saves the whole state. "Load state" reads a .g850 back as "Load
+    // program" does (the state stays as it is).
+    // 初めは .g850（利用者の希望）：機械語の領域と BASIC のプログラムだけを保存する（ProgramPackage。ほかのエミュレータに渡すもの）。
+    // 名前が .g850state なら、本体の状態を全部保存する。
+    // 「ステータス読込」は、それを「プログラム読込」と同じく読み込む（本体の状態はそのまま）。
     Task SaveState()=>Try(async ()=>{
         if(core is null)return;
         ReleaseKeys();
-        if(await Ui.SaveFile(this,null,CurrentLook+".g850state","g850state",StateType) is string path){core.Save(path);Notify(L.T("保存しました: ","Saved: ")+path);}
+        if(await Ui.SaveFile(this,null,CurrentLook+".g850","g850",PackageType,StateType) is not string path)return;
+        if(!IsPackage(path)){core.Save(path);Notify(L.T("保存しました: ","Saved: ")+path);return;}
+        var package=ProgramPackage.Take(core);
+        AtomicFile.Write(path,package.ToBytes());
+        Notify(L.T($"{Path.GetFileName(path)} に保存しました（BASIC {package.Lines} 行、機械語の領域 {package.AreaSize} バイト）。",$"Saved {Path.GetFileName(path)} (BASIC {package.Lines} lines, machine-code area {package.AreaSize} bytes)."));
     });
     Task LoadState()=>Try(async ()=>{
         if(core is null)return;
         ReleaseKeys();
-        if(await Ui.OpenFile(this,null,StateType) is not string path)return;
+        if(await Ui.OpenFile(this,null,Ui.Type(L.T("状態・.g850","States and .g850"),"*.g850state","*.g850"),StateType,PackageType) is not string path)return;
+        if(IsPackage(path)){await Load(path,settings.LoadRun);return;}
         LoadStateFile(path);
     });
+    static bool IsPackage(string path)=>Path.GetExtension(path).Equals(".g850",StringComparison.OrdinalIgnoreCase);
+    static FilePickerFileType PackageType=>Ui.Type(L.T("機械語と BASIC (.g850)","Machine code and BASIC (.g850)"),"*.g850");
 
     // --- Windows -------------------------------------------------------------------
     // Modeless, one of each: opened again, it comes to the front.
@@ -673,7 +687,9 @@ internal sealed partial class MainWindow : Window
     /// <summary>ステータスバーを、表示する内容が変わったときだけ書き直す。</summary>
     void ShowStatus() {
         if(notice is not null && clock.Elapsed.TotalSeconds>=noticeUntil)notice=null;
-        string? pad=!padConfig.Enabled?null:padDevice is not null?L.T("コントローラー 接続中","Pad connected"):L.T("コントローラー 未接続","Pad not connected");
+        // Always shown, as the only button for the Controller window besides the right-click menu.
+        // 「コントローラー」ウィンドウを開くボタンは、右クリックのメニューのほかはこの欄だけなので、使わない設定でも出す。
+        string pad=!padConfig.Enabled?L.T("コントローラー 未使用","Pad off"):padDevice is not null?L.T("コントローラー 接続中","Pad connected"):L.T("コントローラー 未接続","Pad not connected");
         // The machine-code area is read while the machine is on: switched off, the ROM may keep the RAM otherwise.
         // 機械語の領域は電源が入っているときだけ読む。
         var ml=core is null || core.Off?null:MachineCodeArea.Read(core);
@@ -703,7 +719,8 @@ internal sealed partial class MainWindow : Window
         fields.Add(
             new(settings.Muted || audio.Error is not null?Icons.Mute:Icons.Volume,audio.Error??(settings.Muted?L.T("消音","Muted"):L.T("音声ON","Sound on")),Click:()=>{CloseSettings();settings=settings with{Muted=!settings.Muted};audio.Muted=settings.Muted;SaveSettings();ShowStatus();},
                 Tip:settings.Muted?L.T("押すと音を出します","Click to unmute"):L.T("押すと消音します","Click to mute"),Warn:audio.Error is not null,Short:audio.Error is null && !settings.Muted?"ON":null));
-        if(pad is not null)fields.Add(new(Icons.Game,pad,Click:ShowPad,Tip:(padDevice is not null?padDevice.Name+L.T($"\nプリセット: {padConfig.Current.Name}",$"\nPreset: {padConfig.Current.Name}"):L.T("コントローラーが見つかりません","No controller found"))+L.T("\n押すと「コントローラー」を開きます","\nClick to open the Controller window"),Short:padDevice is not null?L.T("接続中","on"):L.T("未接続","off")));
+        fields.Add(new(Icons.Game,pad,Click:ShowPad,Tip:(!padConfig.Enabled?L.T("コントローラーは使わない設定です","The controller is not in use"):padDevice is not null?padDevice.Name+L.T($"\nプリセット: {padConfig.Current.Name}",$"\nPreset: {padConfig.Current.Name}"):L.T("コントローラーが見つかりません","No controller found"))+L.T("\n押すと「コントローラー」を開きます","\nClick to open the Controller window"),
+            Short:!padConfig.Enabled?"-":padDevice is not null?L.T("接続中","on"):L.T("未接続","off")));
         fields.Add(new(Icons.Speed,L.T("速度 ","Speed ")+Speeds[speedIndex],Click:()=>SetSpeed((speedIndex+1)%Speeds.Length),Tip:L.T("押すと速度を切り替えます（0.5x → 1x → 2x → 4x）","Click for the next speed (0.5x → 1x → 2x → 4x)"),Short:Speeds[speedIndex]));
         // Shortened first: everything between the ROM and the speed, then the ROM, then the speed.
         // 短くする順：ROM と速度の間の欄、ROM、速度。

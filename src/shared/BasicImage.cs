@@ -183,8 +183,14 @@ internal sealed class BasicImage
     internal static bool WaitingInProgram(Core core){byte s=core.Dump(ProgramState,1)[0];return (s&0x10)!=0 && (s&0x01)==0;}
     internal string Load(Core core,string text) {
         if(!Found)throw new InvalidDataException(L.T("この ROM の BASIC の命令の表が見つかりません。","The BASIC keyword table of this ROM was not found."));
-        if(WaitingInProgram(core))throw new InvalidOperationException(L.T("プログラムが INPUT などで入力を待っています。BREAK（Esc）で止めてから読み込んでください。","A program is waiting for input (INPUT or the like). Stop it with BREAK (Esc) first."));
         var (image,count)=Build(text);
+        return Place(core,image,count);
+    }
+    /// <summary>本体の形の行の並び（終わりの FFh を含む）を、今のプログラムと置き換えて RAM に入れる（変数はそのまま）。</summary>
+    /// <returns>知らせるメッセージ</returns>
+    /// <exception cref="InvalidDataException">プログラムの領域が見つからない、空きが足りない</exception>
+    internal static string Place(Core core,byte[] image,int count) {
+        if(WaitingInProgram(core))throw new InvalidOperationException(L.T("プログラムが INPUT などで入力を待っています。BREAK（Esc）で止めてから読み込んでください。","A program is waiting for input (INPUT or the like). Stop it with BREAK (Esc) first."));
         var pointers=core.Dump(StartPointer,4);var bottom=core.Dump(VariableBottom,2);
         int start=(pointers[0]|pointers[1]<<8)+1,end=start+image.Length-1,limit=bottom[0]|bottom[1]<<8;
         if(start<0x100 || start>=0x8000 || limit<=start || limit>0x8000)throw new InvalidDataException(L.T("BASIC のプログラム領域が見つかりません（メモリが初期化されていない可能性があります）。","The BASIC program area was not found (the memory may not be set up yet)."));

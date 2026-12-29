@@ -33,11 +33,21 @@ Updating or uninstalling an installed copy leaves the data folder as it is.
 
 ## Save state, Load state
 
-Save state on the toolbar saves the machine's state (the CPU, the RAM and so on) to a `.g850state` file. Its name is at first the case's name (`PC-G850V.g850state` and so on).
+Save state on the toolbar, with the file type "State (.g850state)", saves the machine's state (the CPU, the RAM and so on) to a `.g850state` file. The type at first is "Machine code and BASIC (.g850)" (Saving as .g850 below), and the name at first is the case's name (`PC-G850V.g850` and so on).
 
 Load state goes back to a saved state. Dropping a `.g850state` file on the window does the same. Before loading, the RAM and state now are saved to the autosave files. A file saved with another ROM cannot be loaded ("The state file is invalid or belongs to another ROM.").
 
 The state file has the same format as `--state`, `save-state` and `load-state` of the command line's `pokecom-g850` ([Chapter 11](11_CLI.md)).
+
+### Saving as .g850 (machine code and BASIC only)
+
+With the file type "Machine code and BASIC (.g850)" in Save state (the type at first; a name ending in `.g850`), only the machine-code area (the monitor's `USER`) and the BASIC program are saved, to hand a program made of machine code and BASIC to another PC or to the browser version of the emulator.
+
+- It holds only the size and contents of the machine-code area (from 0100h; the 00h bytes at the end of the area are left out) and the BASIC program (in the machine's own form). No ROM, files on the RAM disk, TEXT, variables or command to run it.
+- A `.g850` chosen with Load state (or dropped on the window) takes the place of the BASIC program (with no BASIC in the file, the program there stays), widens the machine-code area by typing the monitor's `USER` when it is smaller than when saved, and writes the machine code from 0100h. The rest of the machine's state is left as it is. Load it in BASIC's RUN or PRO mode.
+- With "Run after loading" ([Chapter 7](07_PROGRAMS.md)) checked, `RUN` is typed when it has BASIC, else `CALL` as for machine code.
+- It loads only on a ROM of the same family (one made on the PC-G850 series, on the PC-G850 series).
+- The file (bytes): `G850`, the format version (1), the family (0 the PC-G850 series, 1 the PC-E200 series, 2 G813, 3 G815), the size of the machine-code area, the bytes of machine code and the bytes of BASIC (2 bytes each, low first), the machine code, and the BASIC lines (without the FFh that ends them).
 
 ## The RESET hole and All Reset
 

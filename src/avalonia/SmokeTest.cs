@@ -106,6 +106,25 @@ internal static class SmokeTest
             Check("Machine-code area window opens",true);
             Check("Status bar: the machine-code area",form.TestStatus.Contains("機械語 512B",StringComparison.Ordinal),form.TestStatus);
 
+            // ---- .g850: the machine-code area and BASIC out, both gone, then loaded back (the area widened again) and RUN ----
+            // .g850：機械語の領域と BASIC を書き出し、両方消してから読み込む（領域をまた広げる）と、RUN で動く。
+            {
+                core.Basic.Load(core,"10 CALL &H105\r\n20 PRINT 6*7\r\n");
+                var package=ProgramPackage.Take(core);
+                string g850=Path.Combine(scratch,"smoke.g850");File.WriteAllBytes(g850,package.ToBytes());
+                var again=ProgramPackage.Parse(File.ReadAllBytes(g850));
+                Check(".g850: taken and read back",again.AreaSize==0x200 && again.Code.Length>=code.Length && again.Code.AsSpan(0,code.Length).SequenceEqual(code) && again.Lines==2 && again.Basic.SequenceEqual(package.Basic),$"{again.AreaSize:X} {again.Code.Length} {again.Lines}");
+                bool refused=false;try{ProgramPackage.Parse(package.ToBytes()[..^1]);}catch(InvalidDataException){refused=true;}
+                Check(".g850: a cut file is refused",refused);
+                core.Basic.Load(core,"10 PRINT 0\r\n");core.Write(0x100,new byte[code.Length]);
+                form.TestTap("CLS");form.TestSettle(0.3);form.ReserveMachineCode(0);form.TestSettle(3);
+                form.TestTap("CLS");form.TestSettle(0.3);
+                string packed=await form.TestLoad(g850,true);form.TestSettle(4);
+                Check(".g850: loaded, area widened and RUN",MachineCodeArea.Read(core) is {Size:0x200} && core.Dump(0x100,code.Length).SequenceEqual(code) && core.Basic.List(core).Text=="10 CALL &H105\r\n20 PRINT 6*7\r\n"
+                    && Screen().Contains("SMOKE",StringComparison.Ordinal) && Screen().Contains("42.",StringComparison.Ordinal),packed+" / "+Screen().Replace("\n"," / "));
+                form.TestTap("CLS");form.TestSettle(0.3);
+            }
+
             // ---- the debugger: the map, BIN / Intel HEX out and back, and editing the memory ----
             var debugger=(DebugWindow)form.TestWindow("debug");await Task.Delay(500);debugger.Render();
             Check("Debugger renders",true);
@@ -192,6 +211,10 @@ internal static class SmokeTest
             var items=form.TestMenu();
             Check("Menu: machine-code area and SIO",items.Contains("機械語の領域...") && items.Contains("11ピン通信（SIO）..."),string.Join(", ",items));
             Check("Menu: check for a new version",items.Contains("新しいバージョンを確認..."),string.Join(", ",items));
+            // The Controller window is opened from the status bar and this menu only (not from the toolbar).
+            // 「コントローラー」はステータスバーとこのメニューから開く（ツールバーには置かない）。
+            Check("Menu: the controller, not as a toolbar command",items.Contains("コントローラー...") && !items.Contains("コントローラー"),string.Join(", ",items));
+            Check("Status bar: the controller field",form.TestStatus.Contains("コントローラー",StringComparison.Ordinal),form.TestStatus);
 
             // ---- the controller window (as in PockeCom_PC-E500) ----
             // ---- コントローラーのウィンドウ ----

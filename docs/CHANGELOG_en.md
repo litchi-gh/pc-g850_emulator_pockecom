@@ -9,10 +9,16 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
 - The cassette. When the sound of `BSAVE` or `BSAVE M` ends, you are asked where to save it as a WAV; a WAV chosen with Load program is put in as a tape and `BLOAD` or `BLOAD M` is typed. `CSAVE` and `CLOAD` on the PC-E200 series, PC-G813 and PC-G815 work the same. A tape put in can be taken out from the right-click menu ([Chapter 7](manual_en/07_PROGRAMS.md#cassette-bsave-bload)).
 - Record on the toolbar: records the machine's picture and sound as an MP4 video (1280×720, 60 frames a second, up to 10 minutes). Linux and macOS use ffmpeg ([Chapter 5](manual_en/05_WINDOW.md#recording)).
 - Save BIN in Debug sets its range by an end address (that address included) as well as by a length ([Chapter 9](manual_en/09_DEBUGGER.md#load-bin-save-bin)).
+- Save state as `.g850` saves only the machine-code area and the BASIC program; Load state reads it back, widening the area. The browser version of the emulator reads it too ([Chapter 10](manual_en/10_SAVE.md#saving-as-g850-machine-code-and-basic-only)).
 
 ### Changed
 
 - Save program on the toolbar is now called Save BASIC (the name the PC-E500 emulator uses).
+- Controller is gone from the toolbar. It opens from the controller field in the status bar (shown as "Pad off" when not in use, too) or Controller... in the right-click menu.
+
+### Fixed
+
+- For machine code with no known run address, a program that sets things up at its start and then runs on into its main loop was offered an address other than its start (the candidate it called and looped into was taken).
 
 ## 0.3.2 (2026-12-24)
 

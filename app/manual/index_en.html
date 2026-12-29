@@ -98,7 +98,7 @@
 <ul>
 <li>At the left: the machine's state. Green is "Running", yellow "Paused", grey "Power OFF (Esc turns ON)". Click it to pause or resume.</li>
 <li>Next to it: messages such as those of <b>Load program</b>, for five seconds. While autosaving fails, "Autosave failed: …" shows here.</li>
-<li>At the right: the ROM family and its number of banks (hover for its size and file), <code>RAM 32KB</code>, sound (click to mute or unmute), the controller (only while "Use a controller" is ticked; click to open the Controller window) and the speed (click for 0.5x → 1x → 2x → 4x). In a narrow window these switch to short forms such as <code>1x</code> and <code>32KB</code>.</li>
+<li>At the right: the ROM family and its number of banks (hover for its size and file), <code>RAM 32KB</code>, sound (click to mute or unmute), the controller ("Pad off" when not in use; click to open the Controller window) and the speed (click for 0.5x → 1x → 2x → 4x). In a narrow window these switch to short forms such as <code>1x</code> and <code>32KB</code>.</li>
 </ul>
 <div class="box tip">The UI language (Japanese / English) is chosen in <b>Settings</b>. The first run follows the Windows display language.</div>
 
@@ -242,18 +242,17 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td>Save BASIC</td><td>Saves the BASIC program in RAM as text</td></tr>
 <tr><td>Pause / Resume</td><td>Stops / runs the machine</td></tr>
 <tr><td>Record</td><td>Records the machine's picture and sound as an MP4 video (Recording below)</td></tr>
-<tr><td>Save state / Load state</td><td>Saves the machine to a file / goes back to it (<a href="#save">chapter 10</a>)</td></tr>
+<tr><td>Save state / Load state</td><td>Saves the machine-code area and the BASIC program (.g850, the type at first) or the machine's state (.g850state) to a file / goes back to it (<a href="#save">chapter 10</a>)</td></tr>
 <tr><td>Settings</td><td>Look, language, theme, volume (<a href="#settings">chapter 6</a>)</td></tr>
 <tr><td>Display</td><td>LCD look, contrast, afterimage, the window view (<a href="#display">chapter 6</a>)</td></tr>
 <tr><td>Text I/O</td><td>Copies the LCD's text, types the clipboard's (<a href="#text">chapter 7</a>)</td></tr>
-<tr><td>Controller</td><td>Game pad mappings (<a href="#pad">chapter 8</a>)</td></tr>
 <tr><td>All Reset</td><td>Resets and brings up <code>MEMORY CLEAR O.K.?</code> (<a href="#reset">chapter 4</a>)</td></tr>
 <tr><td>Debug</td><td>Z80 registers and memory (<a href="#debug">chapter 9</a>)</td></tr>
 <tr><td>Help</td><td>Opens this manual in the browser (<code>index_en.html</code> with the English UI)</td></tr>
 <tr><td>New version v…</td><td>Shown only when a new version is out; opens the notice (<a href="#update">chapter 1</a>)</td></tr>
 </table>
-<p>The right of the status bar shows the ROM, <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code>...; a click opens the Machine-code area window), the SIO (with a PC-G850 series ROM: <code>SIO plugged in</code> or <code>SIO unplugged</code>, or the port's name such as <code>SIO COM3</code> while a COM port is open; a click opens the 11-pin SIO window), the sound, the controller and the speed.</p>
-<p>Settings, Display, Text I/O, Controller, Debug, Machine-code area and 11-pin SIO stay open while you use the main window. Pressing the same button again brings the open window to the front. If an error stops the machine while it runs, an "Execution stopped" message appears and the machine pauses.</p>
+<p>The right of the status bar shows the ROM, <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code>...; a click opens the Machine-code area window), the SIO (with a PC-G850 series ROM: <code>SIO plugged in</code> or <code>SIO unplugged</code>, or the port's name such as <code>SIO COM3</code> while a COM port is open; a click opens the 11-pin SIO window), the sound, the controller (a click opens the Controller window) and the speed.</p>
+<p>Settings, Display, Text I/O, Controller, Debug, Machine-code area and 11-pin SIO stay open while you use the main window. Pressing the same button (the status bar field, the right-click menu item) again brings the open window to the front. If an error stops the machine while it runs, an "Execution stopped" message appears and the machine pauses.</p>
 
 <h3 id="record">Recording</h3>
 <p><b>Record</b> on the toolbar records the machine's picture and sound as an MP4 video (1280×720, 60 frames a second). It shows the view you see (the case or the screen alone) and the keys held down. While recording, the button turns into Stop with the time so far; pressing it stops and asks where to save (offered: a name such as <code>PC-G850V_date_time.mp4</code> in the Videos folder). A recording lasts up to 10 minutes. Closing the window while recording also stops it and asks where to save it first.</p>
@@ -263,7 +262,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </ul>
 
 <h3 id="menu">Right-click menu and views</h3>
-<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands, plus <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">14</a>), <b>Take out the tape</b> (while a tape is in; <a href="#cassette">7</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
+<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands, plus <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">14</a>), <b>Controller...</b> (<a href="#pad">8</a>), <b>Take out the tape</b> (while a tape is in; <a href="#cassette">7</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
 <p>A double-click on the case off the keys goes <b>Normal (title and buttons) → Case only → Screen only → Normal</b>.</p>
 <ul>
 <li>Case only drops the title bar and buttons and leaves the picture of the case (see-through around it). Screen only leaves the LCD.</li>
@@ -362,14 +361,13 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <ol>
 <li>the start address of an Intel HEX record <code>03</code> or <code>05</code> (sure);</li>
 <li>else the one <code>CALL &amp;H…</code> into it in the BASIC program (sure);</li>
-<li>else an address guessed from its bytes: every byte is tried as the entry and the Z80 code is followed from there; what goes wrong (forms no assembler writes, jumps out of the block into RAM, instructions overlapping) is dropped, and of the rest the one that gets back to BASIC (<code>RET</code>, or a <code>JP</code> into the ROM), that reads no register before setting it, and that covers the most code wins; the first byte wins when it is a clean way in. Up to three candidates are told, with a confidence (high, medium, low);</li>
+<li>else an address guessed from its bytes: every byte is tried as the entry and the Z80 code is followed from there; what goes wrong (forms no assembler writes, jumps out of the block into RAM, instructions overlapping) is dropped, and of the rest the one that gets back to BASIC (<code>RET</code>, or a <code>JP</code> into the ROM), that reads no register before setting it, and that covers the most code wins; the first byte wins when it is a clean way in (unless it runs straight into the candidate above with no <code>CALL</code> or branch on the way). Up to three candidates are told, with a confidence (high, medium, low);</li>
 <li>else its first byte.</li>
 </ol>
 <p>When it is not sure you are asked before it is run. Unchecked, the address to CALL is still told in the status bar ("The address to CALL looks like 011Ah (guessed from its contents, confidence: medium; others: 010Eh, 0113h)." and the like). The guess was measured on 24 Z80 programs written for it, alone and with other bytes around them (<code>tests/entry_bench</code>); other programs may be guessed wrong.</p>
 
 <h3>Save BASIC</h3>
 <p><b>Save BASIC</b> on the toolbar saves the BASIC program in RAM as numbered text. The name offered is <code>PROGRAM.bas</code>; the file is UTF-8 without a BOM, with CR LF line ends. Loading it back with <b>Load program</b> gives the same RAM. Characters with no PC character become <code>?</code>, and their number is told.</p>
-
 <h3 id="cassette">Cassette (BSAVE, BLOAD)</h3>
 <p>WAV files stand in for cassette tapes. On the PC-E200 series, PC-G813 and PC-G815 the commands are <code>CSAVE</code> and <code>CLOAD</code>; the rest is the same.</p>
 <ul>
@@ -435,7 +433,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td><code>state\before-reset-date.g850state</code></td><td>The state from before an All Reset</td></tr>
 <tr><td><code>state\settings.json</code>, <code>state\controller.json</code></td><td>Settings, controller mappings</td></tr>
 </table>
-<p><b>Save state</b> saves the machine to a <code>.g850state</code> file and <b>Load state</b> goes back to it. A file saved with another ROM cannot be loaded. The file is the same as that of the command line's <code>--state</code>, <code>save-state</code> and <code>load-state</code>.</p>
+<p><b>Save state</b> with the file type "State (.g850state)" saves the machine to a <code>.g850state</code> file and <b>Load state</b> goes back to it. A file saved with another ROM cannot be loaded. With the type at first, "Machine code and BASIC (.g850)" (a name ending in <code>.g850</code>), only the machine-code area (the monitor's <code>USER</code>) and the BASIC program are saved, to hand to another PC or to the browser version of the emulator: no ROM, files on the RAM disk, TEXT, variables or command to run it. A <code>.g850</code> chosen with <b>Load state</b> (or dropped) takes the place of the BASIC program, widens the machine-code area by typing the monitor's <code>USER</code> when it is too small, and writes the machine code from 0100h (the rest of the state stays; in BASIC's RUN or PRO mode). With "Run after loading", <code>RUN</code> is typed when it has BASIC, else <code>CALL</code>. It loads only on a ROM of the same family. The state file is the same as that of the command line's <code>--state</code>, <code>save-state</code> and <code>load-state</code>.</p>
 <p>A state that cannot be restored gives "Could not restore the snapshot, starting from the saved RAM." While autosaving fails, the status bar shows "Autosave failed: …".</p>
 </section>
 

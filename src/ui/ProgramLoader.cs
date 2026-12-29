@@ -39,8 +39,8 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
     /// <summary>機械語の書き込みについての質問の題。</summary>
     internal static string LoadCodeTitle=>L.T("機械語の読込","Load machine code");
     const uint RunSymbol=1,ProSymbol=2,BusySymbol=1u<<15;
-    /// <summary>確保が終わるのを待って書き込む機械語（名前、塊、書く範囲、書いたあと CALL する番地）。</summary>
-    (Core Core,int Generation,string Name,List<(int Address,byte[] Data)> Blocks,int At,int Last,int? Call)? pendingCode;
+    /// <summary>確保が終わるのを待って書き込む機械語（名前、塊、書く範囲、書いたあと打つ命令：CALL &amp;H… か RUN）。</summary>
+    (Core Core,int Generation,string Name,List<(int Address,byte[] Data)> Blocks,int At,int Last,string? Command)? pendingCode;
     // A question is answered while the machine may change (a ROM dropped on the window meanwhile): what was
     // asked about that machine is not done to the next one.
     // 質問に答えるあいだに本体が替わることがある（その間にウィンドウへ ROM を落とすなど）。前の本体について質問で決めたことは、次の本体にはしない。
@@ -117,12 +117,13 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         if(extension is ".hex" or ".ihx")return await LoadHex(core,path,run);
         if(extension is ".c" or ".asm")return LoadSource(core,path,run,extension==".c");
         if(extension==".wav")return LoadTape(core,path);
+        if(extension==".g850")return await LoadPackage(core,path,run);
         // Only text files from here (BASIC, or text typed in as keys): another kind, or bytes that are not text,
         // would be typed in as keys (an image, a state file).
         // ここからはテキストのファイルだけ（BASIC か、キー入力として打つテキスト）。ほかの種類やテキストでない中身は、キー入力として打ってしまう。
         if(extension is not (".bas" or ".txt"))
-            throw new InvalidDataException(L.T($"{Path.GetFileName(path)} は読み込めない種類のファイルです。読み込めるのは BASIC・テキスト（.bas・.txt）、機械語（.bin・.hex・.ihx）、本体の C・アセンブラ（.c・.asm）、テープ（.wav）です（状態は .g850state、ROM は .rom を、ウィンドウに落とすか、それぞれのボタンで）。",
-                $"{Path.GetFileName(path)} is not a kind of file that can be loaded: BASIC and text (.bas, .txt), machine code (.bin, .hex, .ihx), the machine's C and assembler (.c, .asm), or a tape (.wav). (A .g850state state or a .rom ROM can be dropped on the window, or opened with their buttons.)"));
+            throw new InvalidDataException(L.T($"{Path.GetFileName(path)} は読み込めない種類のファイルです。読み込めるのは BASIC・テキスト（.bas・.txt）、機械語（.bin・.hex・.ihx）、機械語と BASIC（.g850）、本体の C・アセンブラ（.c・.asm）、テープ（.wav）です（状態は .g850state、ROM は .rom を、ウィンドウに落とすか、それぞれのボタンで）。",
+                $"{Path.GetFileName(path)} is not a kind of file that can be loaded: BASIC and text (.bas, .txt), machine code (.bin, .hex, .ihx), machine code and BASIC (.g850), the machine's C and assembler (.c, .asm), or a tape (.wav). (A .g850state state or a .rom ROM can be dropped on the window, or opened with their buttons.)"));
         if(!LooksLikeText(path))throw new InvalidDataException(L.T($"{Path.GetFileName(path)} の中身はテキストではありません。","The contents of "+Path.GetFileName(path)+" are not text."));
         var text=ReadText(path,out string? note);
         string Noted(string said)=>note is null?said:said+" "+note;
@@ -294,9 +295,9 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         foreach(var (address,data) in job.Blocks)core.Write(address,data);
         refreshed();
         string done=L.T($"機械語の領域を 0100〜{userEnd-1:X4} に確保し、{job.Name} を {job.At:X4}〜{job.Last:X4} に書き込みました。",$"Reserved 0100-{userEnd-1:X4} for machine code and wrote {job.Name} to {job.At:X4}-{job.Last:X4}.");
-        if(job.Call is int call) {
-            if(AtBasicPrompt(core)){TypeCommand(core,$"CALL &H{call:X4}");done+=L.T($" CALL &H{call:X4} で実行します。",$" Running it with CALL &H{call:X4}.");}
-            else done+=L.T($" 実行は CALL &H{call:X4}（BASIC の RUN か PRO の表示で）。",$" To run it: CALL &H{call:X4} (at BASIC's RUN or PRO prompt).");
+        if(job.Command is string command) {
+            if(AtBasicPrompt(core)){TypeCommand(core,command);done+=L.T($" {command} で実行します。",$" Running it with {command}.");}
+            else done+=L.T($" 実行は {command}（BASIC の RUN か PRO の表示で）。",$" To run it: {command} (at BASIC's RUN or PRO prompt).");
         }
         notify(done);
     }
@@ -313,7 +314,7 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         var (call,note)=await RunPlan(core,name,blocks,start,run,reserve==Reserving.Started);
         if(Gone(core))return Changed;
         if(reserve==Reserving.Started) {
-            pendingCode=(core,generation,name,blocks,at,last,call);
+            pendingCode=(core,generation,name,blocks,at,last,call is int to?$"CALL &H{to:X4}":null);
             return L.T($"機械語の領域を 0100〜{last:X4} に確保してから、{name} を読み込みます。",$"Reserving 0100-{last:X4} for machine code, then loading {name}.")+(call is null?note:"");
         }
         if(!await MayWrite(core,at,last))return L.T("読み込みをやめました。","Loading was cancelled.");
@@ -323,6 +324,55 @@ internal sealed class ProgramLoader(Func<Core?> getCore,IKeyInput input,Func<boo
         refreshed();
         if(call is int c)TypeCommand(core,$"CALL &H{c:X4}");
         return L.T($"{name} を {at:X4}〜{last:X4} に書き込みました（{bytes} バイト）。",$"Wrote {name} to {at:X4}-{last:X4} ({bytes} bytes).")+note;
+    }
+    // A .g850 (ProgramPackage) is loaded without questions: its BASIC lines take the place of the program (none in
+    // it: the program stays), the machine-code area is made as big as it was when saved (typed with the monitor's
+    // USER, the ROM moving the program up) unless it already is, and the machine code goes in from 0100h. Whether
+    // it is run is the emulator's setting, as for any file: RUN when it has BASIC, else CALL as for machine code.
+    // .g850（ProgramPackage）は聞かずに読み込む：BASIC の行は今のプログラムと置き換える（入っていなければプログラムはそのまま）。機械語の領域は、
+    // 保存したときの大きさに足りなければ広げ（モニタの USER を打つ。ROM がプログラムを上へずらす）、機械語を 0100h から書く。
+    // 実行するかはほかのファイルと同じくエミュレータの設定で決める：BASIC があれば RUN、なければ機械語と同じく CALL。
+    /// <summary>.g850 ファイル（機械語の領域と BASIC のプログラム）を読み込む。</summary>
+    async Task<string> LoadPackage(Core core,string path,bool run) {
+        string name=Path.GetFileName(path);
+        if(new FileInfo(path).Length>0x10000)throw new InvalidDataException(L.T($"{name} は .g850 ファイルとしては大きすぎます。",$"{name} is too large for a .g850 file."));
+        var p=ProgramPackage.Parse(File.ReadAllBytes(path));
+        static string Of(PocketLayout.Family f)=>f switch{PocketLayout.Family.E200=>L.T("PC-E200 系","the PC-E200 series"),PocketLayout.Family.G813=>"PC-G813",PocketLayout.Family.G815=>"PC-G815",_=>L.T("PC-G850 系","the PC-G850 series")};
+        if(p.Family!=core.Family)throw new InvalidDataException(L.T($"{name} は {Of(p.Family)} の ROM で作られたものです（今の ROM は {Of(core.Family)}）。",$"{name} was made on a ROM of {Of(p.Family)} (this ROM is {Of(core.Family)})."));
+        if(!AtBasicPrompt(core))throw new InvalidOperationException(L.T("BASIC の RUN か PRO モード（「>」が出ている状態）にしてから読み込んでください。プログラムの実行中なら BREAK（Esc）で止めてください。","Switch to BASIC's RUN or PRO mode (the '>' prompt) before loading; stop a running program with BREAK (Esc)."));
+        if(MachineCodeArea.Read(core) is not {} area)throw new InvalidDataException(L.T("機械語の領域を読めません（メモリが初期化されていない可能性があります）。","The machine-code area cannot be read (the memory may not be set up yet)."));
+        var (start,end,bottom)=BasicImage.Area(core);
+        int grow=Math.Max(0,p.AreaSize-area.Size),longer=p.Basic.Length==0?0:p.Basic.Length-(end-start),free=bottom-end-1-MachineCodeArea.Margin;
+        if(grow+longer>free)throw new InvalidDataException(L.T($"空きが足りません（{grow+longer} バイト必要、空き {Math.Max(0,free)} バイト）。",$"Not enough free memory ({grow+longer} bytes needed, {Math.Max(0,free)} free)."));
+        releaseKeys();
+        string done=L.T($"{name} を読み込みました（",$"Loaded {name} (");
+        if(p.Basic.Length>0) {
+            BasicImage.Place(core,[..p.Basic,0xff],p.Lines);
+            // CLS puts the ROM's editor back on the new program, as for a .bas.
+            // .bas と同じく、CLS で ROM のエディタを新しいプログラムに戻す。
+            input.Tap(Keyboard.Codes["CLS"]);
+            done+=L.T($"BASIC {p.Lines} 行",$"BASIC {p.Lines} lines");
+        }
+        List<(int Address,byte[] Data)> blocks=p.Code.Length>0?[(0x100,p.Code)]:[];
+        if(p.AreaSize>0)done+=(p.Basic.Length>0?L.T("、",", "):"")+L.T($"機械語の領域 0100〜{0xff+p.AreaSize:X4}",$"machine-code area 0100-{0xff+p.AreaSize:X4}");
+        done+=L.T("）。",").");
+        string? command=null,note="";
+        if(p.Basic.Length>0){if(run && Kinds.Basic)command="RUN";}
+        else if(blocks.Count>0) {
+            var (call,said)=await RunPlan(core,name,blocks,null,run,grow>0);
+            if(Gone(core))return Changed;
+            if(call is int c)command=$"CALL &H{c:X4}";else note=said;
+        }
+        if(grow>0) {
+            StartReserve(core,p.AreaSize);
+            pendingCode=(core,generation,name,blocks,0x100,0x100+p.AreaSize-1,command);
+            return done+L.T($" 機械語の領域を 0100〜{0xff+p.AreaSize:X4} に広げてから機械語を書き込みます。",$" Widening the machine-code area to 0100-{0xff+p.AreaSize:X4}, then writing the machine code.")+note;
+        }
+        foreach(var (address,data) in blocks)core.Write(address,data);
+        refreshed();
+        if(command is null)return done+note;
+        TypeCommand(core,command);
+        return done+L.T($" {command} で実行します。",$" Running it with {command}.");
     }
     /// <summary>機械語（BIN）を、聞いた番地から RAM へ書く。</summary>
     async Task<string> LoadBin(Core core,string path,bool run,int? address) {
