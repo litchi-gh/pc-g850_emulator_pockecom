@@ -121,7 +121,7 @@ PRINT 12*34
 - Linux（Ubuntu）版：Windows 版と同じ画面のエミュレータとコマンドラインを、端末に 1 行貼り付けるだけで入れられます（下の「はじめかた」）。
 - 更新：画面のあるエミュレータは、新しいバージョンが出るとツールバーで知らせます。インストーラーや `install.sh` で入れたものは、そのお知らせから更新できます。zip 版、`.deb`、コマンドラインは手で更新します（[Windows](docs/manual/01_WINDOWS.md#更新する)・[Linux](docs/manual/01_LINUX.md#更新とアンインストール)・[macOS](docs/manual/01_MACOS.md#更新する)）。
 
-まだないもの：11 ピンのプリンタ（CE-126P）・UART（`COM1:`）。
+まだないもの：11 ピンの UART（`COM1:`）。
 
 <details>
 <summary>機能の一覧</summary>
@@ -143,6 +143,7 @@ PRINT 12*34
 - カセット：`BSAVE`・`BSAVE M` の音を WAV に保存し、プログラム読込で入れた WAV を `BLOAD`・`BLOAD M` で読む（PC-E200 系・PC-G813・PC-G815 は `CSAVE`・`CLOAD`）
 - 録画：本体の絵と音を MP4（1280×720、毎秒 60 コマ）に録る（Linux では ffmpeg を使う）
 - 11 ピン通信（SIO）：11 ピンに PC をつなぎ、TEXT の Sio の Save・Load、モニタの R・W、`OPEN "COM:"` の `PRINT #`・`INPUT #` でやり取りする。PC の COM ポートにつなぎ、実機とやり取りすることもできる（PC-E200 系・PC-G813・PC-G815 の ROM でも）
+- プリンタ CE-126P：`LPRINT`・`LLIST` を 24 桁の紙に印字する。紙はテキストか PNG で保存でき、USB のサーマルプリンタや PC のプリンタにも送れる（[docs/manual/16_CE-126P.md](docs/manual/16_CE-126P.md)）
 - コントローラー（ゲームパッド）、速度 0.5〜4 倍、本体だけ・画面だけのウィンドウ、日本語・英語、ライト・ダーク
 
 - コマンドライン・MCP：`app\pokecom-g850.exe` で、画面なしの本体を動かす（下の「コマンドラインと MCP」）
@@ -233,7 +234,7 @@ PRINT 12*34
 - PC の速さいっぱいで動きます。「秒」はエミュレータの中の時間です。
 - ROM は `--rom`、環境変数 `POKECOM_G850_ROM`、`rom` フォルダ（いまいるフォルダ、`pokecom-g850.exe` のあるフォルダなど）の順に探します。
 - コマンドの一覧は `pokecom-g850 help`、1 つの説明は `pokecom-g850 help run` で出ます。終了コードは 0 正常、1 エラー、2 使い方の誤り、3 時間内に終わらなかった、4 BASIC のエラーです。
-- 使い方は PC-E500 エミュレータの `pokecom-e500` にそろえています。G850 にないもの（CE-140F、CE-126P、RAM カード）のコマンドはありません。11 ピン通信の `sio-send`・`sio-received` は G850 だけのコマンドです。
+- 使い方は PC-E500 エミュレータの `pokecom-e500` にそろえています。G850 にないもの（CE-140F、RAM カード）のコマンドはありません。11 ピン通信の `sio-send`・`sio-received` は G850 だけのコマンドです。
 
 ## ビルド
 

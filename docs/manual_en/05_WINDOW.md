@@ -29,9 +29,10 @@ The status bar along the bottom of the window is divided into fields.
 
 - At the left: the machine's state. Green is "Running", yellow "Paused", grey "Power OFF (Esc turns ON)". A click pauses or resumes.
 - Beside it: messages, such as those of Load program, for five seconds. When autosaving fails it says "Autosave failed: …".
-- At the right: the ROM's family and its number of banks (hover for the size and the file's place), `RAM 32KB`, the machine-code area, the SIO, the sound, the controller and the speed.
+- At the right: the ROM's family and its number of banks (hover for the size and the file's place), `RAM 32KB`, the machine-code area, the SIO, the CE-126P, the sound, the controller and the speed.
   - A click on the machine-code area field (`ML 512B`, `ML none` and so on) opens the Machine-code area window ([Chapter 7](07_PROGRAMS.md#the-machine-code-area-window)).
   - A click on the SIO field (`SIO plugged in`, `SIO unplugged`; with a COM port open, the port's name, as in `SIO COM3`) opens the 11-pin SIO window ([Chapter 15](15_SIO.md)).
+  - A click on the CE-126P field (`CE-126P on`, `CE-126P none`; `CE-126P SIO in use` while a PC is on the SIO) opens the CE-126P window ([Chapter 16](16_CE-126P.md)).
   - A click on the sound field switches between Muted and "Sound on".
   - A click on the controller field ("Pad connected", "Pad not connected"; "Pad off" when it is not in use) opens the Controller window ([Chapter 8](08_CONTROLLER.md)).
   - A click on the speed field goes through 0.5x → 1x → 2x → 4x.
@@ -48,6 +49,7 @@ A right-click anywhere on the machine, the toolbar or the status bar opens a men
 | Check for a new version... | Asks GitHub Releases now whether a new version is out. With none, it says "This is the latest version" ([Chapter 1](01_WINDOWS.md#new-versions)) |
 | Machine-code area... | Opens the window that sets the size of the machine-code area (the monitor's `USER`) ([Chapter 7](07_PROGRAMS.md#the-machine-code-area-window)) |
 | 11-pin SIO... | Opens the window that plugs a PC into the 11 pins and sends and receives ([Chapter 15](15_SIO.md)) |
+| CE-126P... | Opens the window with the printer's paper ([Chapter 16](16_CE-126P.md)) |
 | Controller... | Opens the window that maps a gamepad ([Chapter 8](08_CONTROLLER.md)) |
 | Take out the tape (name) | Shown only while a tape (WAV) is in the cassette deck. Takes it out, even while it plays ([Chapter 7](07_PROGRAMS.md#cassette-bsave-bload)) |
 | Open the data folder | Opens the folder holding `rom` and `state` in Explorer |
@@ -81,7 +83,7 @@ Record on the toolbar records the machine's picture and sound as an MP4 video. T
 
 ## Sub-windows
 
-Settings, Display, Text I/O, Controller, Debug, Machine-code area and 11-pin SIO stay open while you use the main window. Pressing the same button (the status bar field, the right-click menu item) again brings the open window to the front instead of opening another. Closing the main window closes the sub-windows with it.
+Settings, Display, Text I/O, Controller, Debug, Machine-code area, 11-pin SIO and CE-126P stay open while you use the main window. Pressing the same button (the status bar field, the right-click menu item) again brings the open window to the front instead of opening another. Closing the main window closes the sub-windows with it.
 
 ## When execution stops
 

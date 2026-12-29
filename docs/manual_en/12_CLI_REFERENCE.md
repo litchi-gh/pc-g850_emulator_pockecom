@@ -13,6 +13,7 @@ Every command of [Chapter 11](11_CLI.md). `pokecom-g850 help <command>` shows th
 | `--rom <file>` | The ROM (left out, `POKECOM_G850_ROM` or one in a `rom` folder) |
 | `--state <file>` | Starts from this state and writes the state at the end back (makes it when it is not there) |
 | `--png <file>` | Saves the LCD at the end as a PNG |
+| `--no-printer` | Without the CE-126P |
 | `--json` | Answers in JSON |
 | `--lang <ja or en>` | The language of the messages |
 | `--help` | Shows the help |
@@ -37,7 +38,20 @@ Starts a fresh machine (the RAM empty, the memory initialised) at BASIC's RUN pr
 pokecom-g850 info
 ```
 
-Shows the ROM, the clock, the power, the symbols lit, the machine-code area, BASIC's free memory and the time passed in the emulator.
+Shows the ROM, the clock, the power, the symbols lit, the CE-126P and auto power off, the machine-code area, BASIC's free memory and the time passed in the emulator.
+
+### configure
+
+```
+pokecom-g850 configure
+```
+
+Changes the set-up; the machine keeps running.
+
+| Argument | What it is |
+|---|---|
+| `--printer` | Connect the CE-126P printer (`on` or `off`; `on` at the start) |
+| `--auto-power-off` | Let the machine switch itself off when left alone, after about 10 minutes (`on` or `off`; `off` at the start) |
 
 ### reset
 
@@ -278,6 +292,31 @@ Records the sound (BEEP) to a WAV while the machine runs. Given a line of BASIC,
 | `to` | The WAV file |
 | `--line` | A line of BASIC to run first |
 | `--seconds` | Seconds to record (3) |
+
+## The CE-126P printer
+
+What `LPRINT` and `LLIST` print also comes with the results of `run` and `exec`, as "Printed:". Once `sio-send` or `sio-received` has plugged a PC in, nothing prints ([Chapter 16](16_CE-126P.md)).
+
+### printed
+
+```
+pokecom-g850 printed
+```
+
+Shows everything on the paper.
+
+| Argument | What it is |
+|---|---|
+| `--to` | Save it as a text file |
+| `--png` | Save a picture of the paper as a PNG file |
+
+### paper-cut
+
+```
+pokecom-g850 paper-cut
+```
+
+Cuts the paper: what was printed is gone.
 
 ## The 11-pin SIO
 

@@ -80,6 +80,7 @@
     <li><a href="#mcp">13. The MCP server (from AI tools)</a></li>
     <li><a href="#faq">14. Troubleshooting</a></li>
     <li><a href="#sio">15. The 11-pin SIO</a></li>
+    <li><a href="#printer">16. The CE-126P (printer)</a></li>
     <li><a href="#linux">Appendix: Linux and macOS</a></li>
   </ol>
 </nav>
@@ -98,7 +99,7 @@
 <ul>
 <li>At the left: the machine's state. Green is "Running", yellow "Paused", grey "Power OFF (Esc turns ON)". Click it to pause or resume.</li>
 <li>Next to it: messages such as those of <b>Load program</b>, for five seconds. While autosaving fails, "Autosave failed: …" shows here.</li>
-<li>At the right: the ROM family and its number of banks (hover for its size and file), <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code> and so on; click to open the Machine-code area window), the SIO (<code>SIO plugged in</code>, <code>SIO unplugged</code>; with a COM port open, the port's name, as in <code>SIO COM3</code>; click to open the 11-pin SIO window), sound (click to mute or unmute), the controller ("Pad off" when not in use; click to open the Controller window) and the speed (click for 0.5x → 1x → 2x → 4x). In a narrow window these switch to short forms such as <code>1x</code> and <code>32KB</code>.</li>
+<li>At the right: the ROM family and its number of banks (hover for its size and file), <code>RAM 32KB</code>, the machine-code area (<code>ML 512B</code>, <code>ML none</code> and so on; click to open the Machine-code area window), the SIO (<code>SIO plugged in</code>, <code>SIO unplugged</code>; with a COM port open, the port's name, as in <code>SIO COM3</code>; click to open the 11-pin SIO window), the CE-126P (<code>CE-126P on</code>, <code>CE-126P none</code> and so on; click to open its window), sound (click to mute or unmute), the controller ("Pad off" when not in use; click to open the Controller window) and the speed (click for 0.5x → 1x → 2x → 4x). In a narrow window these switch to short forms such as <code>1x</code> and <code>32KB</code>.</li>
 </ul>
 <div class="box tip">The UI language (Japanese / English) is chosen in <b>Settings</b>. The first run follows the Windows display language.</div>
 
@@ -153,7 +154,7 @@
 </table>
 <p>Only one emulator runs on one data folder. A second one says "The PC-G850 emulator is already running." and does not start (two would save their RAM and state over each other).</p>
 <p>The steps of the picture mode are <code>run:seconds</code>, <code>tap:KEY</code>, <code>type:text</code> (<code>\n</code> is Enter), <code>press:KEY</code>, <code>model:LOOK</code>, <code>real</code>, <code>save:FILE</code>, <code>load:FILE</code>, <code>reset</code>, <code>program:FILE</code> (a BIN as <code>program:FILE@address</code>), <code>programrun:FILE</code>, <code>export:FILE</code>, <code>ram:FILE</code>, <code>sound:seconds</code> and <code>text</code>. It writes the window's inside (no title bar) as a PNG and the LCD three times as large as <code>.lcd.png</code>. Errors go to standard error with exit code 1.</p>
-<p>The 11-pin port can be the other end of the ROM's own software SIO (<code>COM:</code>, TEXT's <code>Sio</code>, the monitor's <code>R</code> and <code>W</code>), with PC-E200 family, PC-G813 and PC-G815 ROMs too (<a href="#sio">15</a>). The cassette works with WAV files (<a href="#cassette">chapter 7</a>). The CE-126P printer and the UART's SIO (<code>COM1:</code>) are not there yet. The licence is GPL-2.0-or-later (<code>app\LICENSE</code>).</p>
+<p>The 11-pin port can be the other end of the ROM's own software SIO (<code>COM:</code>, TEXT's <code>Sio</code>, the monitor's <code>R</code> and <code>W</code>), with PC-E200 family, PC-G813 and PC-G815 ROMs too (<a href="#sio">15</a>). The cassette works with WAV files (<a href="#cassette">chapter 7</a>). So does the CE-126P printer (<a href="#printer">chapter 16</a>). The UART's SIO (<code>COM1:</code>) is not there yet. The licence is GPL-2.0-or-later (<code>app\LICENSE</code>).</p>
 </section>
 
 <section id="rom">
@@ -262,7 +263,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 </ul>
 
 <h3 id="menu">Right-click menu and views</h3>
-<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands. Only when a new version is out, <b>New version vX.Y.Z</b> at the top of the menu opens the notice. The menu also has <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">15</a>), <b>Controller...</b> (<a href="#pad">8</a>), <b>Take out the tape</b> (while a tape is in; <a href="#cassette">7</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
+<p>A right-click anywhere on the case, the toolbar or the status bar opens a menu with the toolbar's commands. Only when a new version is out, <b>New version vX.Y.Z</b> at the top of the menu opens the notice. The menu also has <b>Check for a new version...</b> (<a href="#update">1</a>), <b>Machine-code area...</b> (<a href="#machine-code">7</a>), <b>11-pin SIO...</b> (<a href="#sio">15</a>), <b>CE-126P...</b> (<a href="#printer">16</a>), <b>Controller...</b> (<a href="#pad">8</a>), <b>Take out the tape</b> (while a tape is in; <a href="#cassette">7</a>), <b>Open the data folder</b>, <b>Speed</b> (0.5x, 1x, 2x, 4x), <b>Window</b>, <b>Always on top</b>, <b>Minimize</b> and <b>Exit</b>.</p>
 <p>A double-click on the case off the keys goes <b>Normal (title and buttons) → Case only → Screen only → Normal</b>.</p>
 <ul>
 <li>Case only drops the title bar and buttons and leaves the picture of the case (see-through around it). Screen only leaves the LCD.</li>
@@ -282,7 +283,9 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <tr><td>Machine</td><td>Appearance</td><td>A look that fits the open ROM (table below)</td></tr>
 <tr><td>Load program</td><td>Run after loading (the same as the check box in the file window)</td><td>The same value as the check box in Load program's file window (changing either changes both). Also used for a file dropped on the window (off by default)</td></tr>
 <tr><td>Load program</td><td>RUN BASIC; CALL machine code; Ask first when the address to CALL is a guess from the bytes; Compile and run C, assemble assembler (G850 series)</td><td>What Run after loading does for each kind. They can be changed only while the box above is ticked. "Ask first" can be chosen only while "CALL machine code" is checked (all on by default)</td></tr>
+<tr><td>Cassette</td><td>Type BLOAD (BLOAD M) after loading a WAV</td><td>Cleared, a WAV is only put in as a tape (<a href="#cassette">chapter 7</a>). <code>CLOAD</code> on the PC-E200 family, PC-G813 and PC-G815 (on by default)</td></tr>
 <tr><td>Sound and more</td><td>Volume (%), Mute</td><td>0 to 100 (50 by default). The sound field of the status bar mutes too</td></tr>
+<tr><td>Sound and more</td><td>Auto power off (as the real one)</td><td>Cleared, the machine left alone does not switch itself off. Checked, it does after about 10 minutes of the machine's time (about 9 on the PC-E200 family and PC-G815) (on by default)</td></tr>
 <tr><td>Sound and more</td><td>Always on top</td><td>Keeps the main window in front of the others</td></tr>
 <tr><td>Sound and more</td><td>Check for a new version at start-up (once a day)</td><td>Asks GitHub once a day at most and announces a new version (<a href="#update">chapter 1</a>). Off, it asks only when you check from the menu (on by default)</td></tr>
 </table>
@@ -373,7 +376,7 @@ Type <code>1+2</code> (or <code>PRINT 1+2</code>) and press <kbd>Enter</kbd>.
 <p>WAV files stand in for cassette tapes. On the PC-E200 series, PC-G813 and PC-G815 the commands are <code>CSAVE</code> and <code>CLOAD</code>; the rest is the same.</p>
 <ul>
 <li>Saving: when the sound of <code>BSAVE</code> or <code>BSAVE M</code> ends, you are asked where to save it as a WAV (offered: the tape file's name, or <code>TAPE</code>). XOUT of the 11 pins is listened to all the time, and you are asked only when one whole tape file has come, so a <code>BEEP</code> or an SIO send never asks.</li>
-<li>Loading: a WAV chosen with Load program (or dropped on the window) is put in as a tape, and <code>BLOAD</code> or <code>BLOAD M</code>, whichever fits the file, is typed. The tape plays once the machine starts reading. Away from BASIC's RUN or PRO prompt the tape is only put in, and is read when you type <code>BLOAD</code> or the like.</li>
+<li>Loading: a WAV chosen with Load program (or dropped on the window) is put in as a tape, and <code>BLOAD</code> or <code>BLOAD M</code>, whichever fits the file, is typed (<a href="#settings">Settings</a> can turn the typing off). The tape plays once the machine starts reading. Away from BASIC's RUN or PRO prompt the tape is only put in, and is read when you type <code>BLOAD</code> or the like.</li>
 <li>A tape that has played to its end is taken out. To take it out before that, use Take out the tape in the right-click menu. A reset, All Reset, Load state and another ROM take it out too.</li>
 <li>The WAVs read are PCM (8, 16, 24 or 32 bits) and 32-bit floating point (stereo mixed); WAVs are saved as 44.1 kHz, 8-bit mono. While <code>BSAVE</code> runs, the state is not autosaved.</li>
 </ul>
@@ -489,6 +492,7 @@ OK
 <tr><th>Command</th><th>Meaning and arguments</th></tr>
 <tr><td><code>start [rom]</code></td><td>A fresh machine (scripts and MCP only)</td></tr>
 <tr><td><code>info</code></td><td>ROM, clock, power, symbols, machine-code area, free memory</td></tr>
+<tr><td><code>configure</code></td><td>Whether the CE-126P is connected (<code>--printer</code>, on at the start) and the machine may switch itself off (<code>--auto-power-off</code>, off at the start)</td></tr>
 <tr><td><code>reset</code></td><td>The RESET hole (answered N; the data stays)</td></tr>
 <tr><td><code>all-reset [answer]</code></td><td>RESET and MEMORY CLEAR: <code>yes</code> erases, <code>no</code> keeps, none stops at the question</td></tr>
 <tr><td><code>save-state &lt;path&gt;</code> / <code>load-state &lt;path&gt;</code></td><td>Save the machine / go back to it (<code>.g850state</code>)</td></tr>
@@ -505,6 +509,7 @@ OK
 <tr><td><code>wait-text &lt;text&gt;</code></td><td>Run until a text shows. <code>--seconds</code> (60); exit code 3 if it does not</td></tr>
 <tr><td><code>screen</code></td><td>Show the LCD. <code>--picture</code> (a PNG too, for MCP), <code>--png</code>, <code>--scale</code> (1-16, 4)</td></tr>
 <tr><td><code>record &lt;to&gt;</code></td><td>Record the sound to a WAV. <code>--line</code> (a line to run first), <code>--seconds</code> (3)</td></tr>
+<tr><td><code>printed</code> / <code>paper-cut</code></td><td>Show the CE-126P's paper (<code>--to</code> saves text, <code>--png</code> a picture) / cut it</td></tr>
 <tr><td><code>sio-send [file]</code></td><td>Send to the machine on the 11-pin SIO (taken by TEXT's Sio Load, the monitor's R, <code>INPUT #1</code>). <code>--text</code> (text instead of a file), <code>--raw</code> (no end-of-line or end-of-file changes), <code>--address</code> (where a BIN goes; machine code goes as the Intel HEX the monitor's R takes), <code>--seconds</code> (0). PC-G850 series, PC-E200 family, PC-G815 (<a href="#sio">15</a>)</td></tr>
 <tr><td><code>sio-received</code></td><td>What the machine sent on the 11-pin SIO (TEXT's Sio Save, the monitor's W, <code>PRINT #1</code>). <code>--to</code> (the bytes to a file), <code>--hex</code></td></tr>
 <tr><td><code>registers</code></td><td>The Z80 registers</td></tr>
@@ -588,7 +593,7 @@ OK
 
 <section id="sio">
 <h2>15. The 11-pin SIO</h2>
-<p>With a PC-G850 series ROM, a PC can be plugged into the 11 pins: TEXT's <code>Sio</code> → <code>Save</code> / <code>Load</code>, the monitor's <code>R</code> / <code>W</code> (Intel HEX) and BASIC's <code>PRINT #1</code> and <code>INPUT #1</code> after <code>OPEN "COM:"</code> then talk to it. <code>OPEN "COM1:"</code> (the UART) and the CE-126P printer are not there. The cassette works with WAV files, not on the 11 pins (<a href="#cassette">chapter 7</a>). The speed and the form (bits, parity, stop bits) follow the machine's setting (TEXT → <code>Sio</code> → <code>Format</code>; 1200 bps, 8 bits, no parity, 1 stop bit at first).</p>
+<p>With a PC-G850 series ROM, a PC can be plugged into the 11 pins: TEXT's <code>Sio</code> → <code>Save</code> / <code>Load</code>, the monitor's <code>R</code> / <code>W</code> (Intel HEX) and BASIC's <code>PRINT #1</code> and <code>INPUT #1</code> after <code>OPEN "COM:"</code> then talk to it. <code>OPEN "COM1:"</code> (the UART) is not there. The CE-126P printer works only while no PC is plugged in (<a href="#printer">chapter 16</a>). The cassette works with WAV files, not on the 11 pins (<a href="#cassette">chapter 7</a>). The speed and the form (bits, parity, stop bits) follow the machine's setting (TEXT → <code>Sio</code> → <code>Format</code>; 1200 bps, 8 bits, no parity, 1 stop bit at first).</p>
 <p><b>11-pin SIO...</b> in the right-click menu, or the SIO field of the status bar, opens the window.</p>
 <table>
 <tr><th>Item</th><th>What it does</th></tr>
@@ -607,6 +612,19 @@ OK
 </ul>
 <p>The command line's <code>sio-send</code> and <code>sio-received</code>, and the MCP tools <code>sio_send</code> and <code>sio_received</code>, do the same. <code>docs\manual_en\15_SIO.md</code> tells more.</p>
 <p>The window, the command line and MCP also work with the PC-E200 family (PC-E200, PC-E220, PC-G802, PC-G813) and PC-G815 ROMs. Their <code>Format</code> has no flow item and goes up to 4800 bps; only the PC-E200 starts with 7 bits and end of line CR. Their monitor <code>R</code> ends at the end record, so send Intel HEX to them without the end-of-file code (experiment).</p>
+</section>
+
+<section id="printer">
+<h2>16. The CE-126P (printer)</h2>
+<p>The CE-126P, the printer on the 11 pins, is emulated. The ROM's own printer routines run unchanged, so <code>LPRINT</code> and <code>LLIST</code> print in 24 columns. It is connected from the start; the CE-126P field of the status bar, or <b>CE-126P...</b> in the right-click menu, shows the paper.</p>
+<figure><img src="images-en/printer.png" alt="The CE-126P window"><figcaption>The CE-126P window, after LPRINT and LLIST</figcaption></figure>
+<ul>
+<li>The paper is drawn in the ROM's character font. <b>Copy text</b>, <b>Save text</b> and <b>Save image</b> (PNG) keep it; <b>Clear</b> empties it. It keeps up to 2000 lines and is not part of a saved state.</li>
+<li>Untick <b>Connected</b> and the machine acts as with no printer: <code>LPRINT</code> prints nothing. Kept in the settings.</li>
+<li>There is one 11-pin connector, so nothing prints while a PC is on the <a href="#sio">SIO</a>.</li>
+<li><b>Print to</b> sends the lines on to a printer of the PC as well (kept in the settings). A <b>USB thermal printer</b> (58 mm, 384 dots, ESC/POS, such as the MPT-II) prints each line as it comes, with no driver. A <b>Windows printer</b> gets the lines so far as one job, at their real size, once printing has paused for 3 seconds. <b>Print paper</b> sends the whole paper.</li>
+</ul>
+<p>What Linux needs for printing is in <code>docs\manual_en\16_CE-126P.md</code>.</p>
 </section>
 
 <section id="linux">

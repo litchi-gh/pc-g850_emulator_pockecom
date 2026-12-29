@@ -34,13 +34,13 @@ Windows の画面は、2026-12-12 まで WinForms で別に書いていました
 
 システムによって違う所は、`OperatingSystem.IsWindows()`・`IsLinux()`・`IsMacOS()` で分け、Windows と Linux だけを前提にしない書き方にしています（macOS の画面を足すとき、音声とコントローラーは `src/ui/GamePad.cs`・`src/avalonia/Sound.cs` の分かれ目に足す）。
 
-`src/avalonia` は `src/ui/GraphicLogo.cs` をそのまま使います。このファイルは GDI+ の `GraphicsPath` を使うので、`src/avalonia/LogoPath.cs` に、多角形を持つだけの同じ名前の型を置いています。
+`src/avalonia` は `src/ui/GraphicLogo.cs` をそのまま使います。このファイルは GDI+ の `GraphicsPath` を使うので、`src/avalonia/LogoPath.cs` に、多角形を持つだけの同じ名前の型（`PokeCom` の中）を置いています。
 
 ### ファイルごとの中身
 
-- `src/native/`：Z80 と本体（C++）。PC-G850・E200 系・G815 の液晶とポート、11 ピンの SIO の相手（sio.h）、カセット（cassette.h。PC-E500 エミュレータから写したもの）。`api.cpp` が DLL の公開 API（g850_*。pc-g850_tools の g850dbg が使うデバッグ用の g850_debug_* も）
-- `src/shared/`：DLL の呼び出し（Core.cs）、キーの表、液晶の文字の読み取り、BASIC の直接読込と書出（BasicImage.cs）、Intel HEX（IntelHex.cs）、CALL する番地の推定（EntryFinder.cs）、RAM の並び（RamLayout.cs）、機械語の領域（MachineCodeArea.cs）、BIN の読み書き（BinaryTransfer.cs）、SIO の文字（SioText.cs）、フォルダ
-- `src/ui/`：本体の配置（PocketLayout.cs）、表示シンボル（LcdGlass.cs）、液晶の残像・リアル表示、キー入力、設定、プログラム読込（ProgramLoader.cs）、メモリマップの色（RamColours.cs）、コントローラー（GamePad.cs と、システムごとの WindowsPad.cs・LinuxPad.cs）、Windows の音声（AudioOutput.cs）と「読み込んだら実行する」のチェック付きのファイルの窓（FileDialogs.cs）、11 ピンの COM ポート（SioComBridge.cs）、ケースの文字の絵（Assets）
+- `src/native/`：Z80 と本体（C++）。PC-G850・E200 系・G815 の液晶とポート、11 ピンの SIO の相手（sio.h）、カセット（cassette.h）とプリンタ CE-126P（ce126p.h）。この 2 つは PC-E500 エミュレータから写したもの。`api.cpp` が DLL の公開 API（g850_*。pc-g850_tools の g850dbg が使うデバッグ用の g850_debug_* も）
+- `src/shared/`：DLL の呼び出し（Core.cs）、キーの表、液晶の文字の読み取り、BASIC の直接読込と書出（BasicImage.cs）、Intel HEX（IntelHex.cs）、CALL する番地の推定（EntryFinder.cs）、RAM の並び（RamLayout.cs）、機械語の領域（MachineCodeArea.cs）、BIN の読み書き（BinaryTransfer.cs）、SIO の文字（SioText.cs）、CE-126P の紙（PrinterPaper.cs）、フォルダ
+- `src/ui/`：本体の配置（PocketLayout.cs）、表示シンボル（LcdGlass.cs）、液晶の残像・リアル表示、キー入力、設定、プログラム読込（ProgramLoader.cs）、メモリマップの色（RamColours.cs）、コントローラー（GamePad.cs と、システムごとの WindowsPad.cs・LinuxPad.cs）、Windows の音声（AudioOutput.cs）と「読み込んだら実行する」のチェック付きのファイルの窓（FileDialogs.cs）、11 ピンの COM ポート（SioComBridge.cs）、CE-126P の印字を PC のプリンタへ送るもの（PrintOut.cs と、システムごとの PrintOutput.cs・LinuxPrint.cs）、ケースの文字の絵（Assets）
 - `src/avalonia/`：Windows・Linux の画面（Avalonia）。Windows の exe のアイコン（app.ico）とマニフェスト（app.manifest）
 - `installer/`：Windows のインストーラー（Inno Setup）。`package.ps1` が配布物の zip と一緒に作る
 - `src/cli/`：コマンドラインと MCP サーバー（`pokecom-g850`）。PC-E500 エミュレータの `src/cli` から写したもの

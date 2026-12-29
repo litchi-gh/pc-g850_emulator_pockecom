@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copied from PockeCom_PC-E500/Emulator/src/cli/Ops.cs (2026-12-01, commit d6cb152) and made over for the
 // PC-G850 series. What the PC-G850 has keeps the PC-E500's name and arguments; what it lacks (the
-// CE-140F, the CE-126P, RAM cards, the CPU's internal RAM, configure) is left out.
+// CE-140F, RAM cards, the CPU's internal RAM) is left out.
 using System.Globalization;
 using System.Text;
 namespace PokeCom;
@@ -155,6 +155,8 @@ internal sealed class Ops : IDisposable
         Line("RAM","32KB");
         Line("Power",s.PowerOff?"off":"on");
         Line("Symbols",string.Join(" ",s.Symbols()));
+        Line("CE-126P",c.PrinterConnected?c.SioConnected?"off the connector (a PC is on the SIO)":"connected":"not connected");
+        Line("Auto power off",s.Setup.AutoPowerOff?"on":"held off");
         int user=s.UserEnd();
         Line("Machine-code area",user>0x100?$"0100-{user-1:X4} ({user-0x100:X}h bytes)":"none");
         if(!s.PowerOff)Line("Free for BASIC",$"{Free()} bytes");
@@ -166,8 +168,9 @@ internal sealed class Ops : IDisposable
         reply=null;
         int? call=given ?? (e.Sure?e.Address:null);
         if(call is not int c)return said+Where(e)+L.T(" 実行するときは call に番地を書いてください。"," To run it, give call.");
+        long before=Printed(s);
         bool done=s.Exec($"CALL &H{c:X4}",seconds);
-        reply=Ended(done,said+L.T($" CALL &H{c:X4} で実行しました。",$" Ran it with CALL &H{c:X4}."));
+        reply=Ended(done,said+L.T($" CALL &H{c:X4} で実行しました。",$" Ran it with CALL &H{c:X4}.")+Since(s,before));
         return "";
     }
 
@@ -183,7 +186,13 @@ internal sealed class Ops : IDisposable
                 session=s;setup=next;
                 return new(Info());
             }),
-        new("info","Tells the ROM, clock, power, symbols lit, machine-code area and free memory.",[],_=>new(Info(),false)),
+        new("info","Tells the ROM, clock, power, symbols lit, printer, machine-code area and free memory.",[],_=>new(Info(),false)),
+        new("configure","Changes what the machine is made of; the machine keeps running.",[
+            F("printer",Kind.Flag,"Connect the CE-126P printer (on or off)"),F("auto_power_off",Kind.Flag,"Let the machine switch itself off when left alone, on or off (about 10 minutes; off at the start)")],v=>{
+                var s=Machine;
+                s.Configure(setup=s.Setup with{Printer=v.Flag("printer")??s.Setup.Printer,AutoPowerOff=v.Flag("auto_power_off")??s.Setup.AutoPowerOff});
+                return new(Info(),false);
+            }),
         new("reset","Presses the RESET hole; the ROM asks \"MEMORY CLEAR O.K.?\" and is answered N, so the data stays.",[],_=>{Machine.Reset(false);return new();}),
         new("all_reset","Presses the RESET hole and answers the ROM's \"MEMORY CLEAR O.K.?\".",[F("answer",Kind.Text,"\"yes\" erases all data, \"no\" keeps it; omit to stop at the question",place:1)],v=>{
             string? a=v.Text("answer");
@@ -212,7 +221,8 @@ internal sealed class Ops : IDisposable
                     return reply ?? new(text);
                 }
                 s.LoadBasic(data,v.Text("file"));
-                return Ended(s.RunBasic(v.Text("input"),seconds));
+                long before=Printed(s);bool ended=s.RunBasic(v.Text("input"),seconds);
+                return Ended(ended,Since(s,before).TrimStart('\n'));
             }),
         new("load","Loads a program without running it, as the emulator's \"Load program\" does: BASIC text straight into RAM, a BIN at address, or an Intel HEX at its own addresses (the machine-code area reserved up to it).",[
             F("file",Kind.Text,"The file; - is standard input",place:1),F("program",Kind.Text,"BASIC text itself"),F("address",Kind.Address,"For a BIN: where to write it, in hex"),
@@ -238,8 +248,10 @@ internal sealed class Ops : IDisposable
             if(text.Length==0)return new(L.T($"プログラムがないので {to} に書きませんでした（続きの本体は --state で渡します）。",$"There is no program, so {to} was not written (pass the machine on with --state)."),false,1);
             Save(to,Encoding.UTF8.GetBytes(text.Replace("\n","\r\n")+"\r\n"));return new(L.T("保存しました: ","Saved ")+to+lost,false);
         }),
-        new("exec","Runs one line of BASIC at the RUN prompt (PRINT 12*34, RUN ...; LIST is for PRO mode), stopping a program that is running.",[F("line",Kind.Text,"The line, without ENTER",true,1),Seconds("Emulated seconds to wait for it to end (60)")],v=>
-            Ended(Machine.Exec(v.Need("line"),v.Number("seconds",60,36000)))),
+        new("exec","Runs one line of BASIC at the RUN prompt (PRINT 12*34, RUN ...; LIST is for PRO mode), stopping a program that is running.",[F("line",Kind.Text,"The line, without ENTER",true,1),Seconds("Emulated seconds to wait for it to end (60)")],v=>{
+            var s=Machine;long before=Printed(s);bool ended=s.Exec(v.Need("line"),v.Number("seconds",60,36000));
+            return Ended(ended,Since(s,before).TrimStart('\n'));
+        }),
         new("reserve","Sets the size of the machine-code area from 0100h (the monitor's USER; 0 gives it back). The files and the BASIC program move up and stay.",[F("size",Kind.Address,"Bytes in hex",true,1)],v=>{Machine.Reserve(v.Address("size",0x7600)!.Value);return new(Info());}),
         // ---- keys and screen ----
         new("type","Types text on the keyboard as it stands (a newline is ENTER). Letters come out as capitals.",[F("text",Kind.Text,"The text",true,1),Seconds("Emulated seconds to run afterwards (0.5)")],v=>{
@@ -278,6 +290,14 @@ internal sealed class Ops : IDisposable
             try {if(line is not null)s.Type(line.TrimEnd('\r','\n')+"\n");s.Run(seconds);Save(to,Png.Wave(s.Recording));} finally {s.Recording=null;}
             return new(L.T("録音しました: ","Recorded ")+to);
         }),
+        // ---- the CE-126P ----
+        new("printed","Shows everything on the CE-126P printer's paper (LPRINT, LLIST).",[F("to",Kind.Text,"Save it as a text file"),F("png",Kind.Text,"Save a picture of the paper as a PNG file")],v=>{
+            var s=Machine;string text=s.Printed();
+            if(v.Text("to") is string f)Save(f,Encoding.UTF8.GetBytes(text+"\n"));
+            if(v.Text("png") is string p)Save(p,Png.Paper(s.Paper,s.Core.PrintFont));
+            return new(text.Length>0?text:L.T("（印字はありません）","(nothing printed)"),false);
+        }),
+        new("paper_cut","Cuts the CE-126P's paper: what was printed is gone.",[],_=>{Machine.Paper.Clear();return new(L.T("紙を切りました。","Cut."),false);}),
         // ---- the 11-pin SIO ----
         new("sio_send","Plugs a PC into the 11-pin SIO (COM:) and gives it bytes to send: the machine takes them with TEXT's Sio Load, the monitor's R (Intel HEX) or INPUT #1 after OPEN \"COM:\". Text has its newlines made the machine's end of line and its end-of-file code (78EFh) added, unless raw. The bytes go as the machine asks for them (RTS), at its speed setting. Machine code (.bin, .hex, .ihx) goes as the Intel HEX the monitor's R takes (a BIN at address), unless raw.",[
             F("file",Kind.Text,"A file to send",place:1),F("text",Kind.Text,"Text to send instead of a file"),F("raw",Kind.Flag,"Send the bytes as they are (no end of line or end-of-file changes)"),
@@ -358,6 +378,13 @@ internal sealed class Ops : IDisposable
         }),
         new("roms","Lists the ROM images found.",[],_=>new(string.Join("\n",Roms.All()) is {Length:>0} t?t:L.T("（ROM はありません）","(no ROMs)"),false),Plain:true),
     ];
+    /// <summary>今までに印字された行の数。</summary>
+    static long Printed(Session s)=>s.Paper.Dropped+s.Paper.Count;
+    /// <summary>before（Printed）より後に印字された行を、結果に足す文にする（改行で始まる。なければ空）。</summary>
+    static string Since(Session s,long before) {
+        var lines=s.Paper.Lines.Skip((int)Math.Max(0,before-s.Paper.Dropped)).Select(l=>new string([..l.Select(PrinterPaper.ToChar)]).TrimEnd()).ToList();
+        return lines.Count==0?"":"\n"+L.T("印字:","Printed:")+"\n"+string.Join("\n",lines);
+    }
     Reply Hold(Values v,bool down) {
         foreach(string k in v.List("keys"))Session.CheckKey(k);
         foreach(string k in v.List("keys"))Machine.Hold(k,down);

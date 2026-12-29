@@ -16,6 +16,7 @@ extern "C" {
 }
 #include "sio.h"
 #include "cassette.h"
+#include "ce126p.h"
 
 namespace g850 {
 
@@ -98,6 +99,8 @@ public:
     int read_hit() const { return read_hit_; }
     /// 11 ピンの SIO の相手（PC-G850 系だけ。sio.h）。状態ファイルには入れない（つなぎ直すもの）。
     Sio &sio() { return sio_; }
+    /// 11 ピンの CE-126P（ce126p.h）。端子は 1 つなので、SIO の相手をつないでいる間は応えない。状態ファイルには入れない。
+    Ce126p &printer() { return printer_; }
     // カセットの相手（cassette.h）。XOUT（18h の bit 7）を録音し、再生する波形を XIN（1Fh の bit 2）に出す。時刻は cycles()
     CassetteSignals &tape() { return tape_; }
     // ROM がテープを読もうとしているか（BLOAD、CLOAD の導入を探している間）
@@ -139,6 +142,8 @@ private:
     bool int_ia_ = false, int_ia_told_ = false, int_kon_ = false;   // int_ia_told_: 待っているキーの割り込みの要因ビットを立てたか
     int pin11_out_ = 0, pin11_in_ = 0;
     Sio sio_;
+    Ce126p printer_;
+    void printer_tick();
     CassetteSignals tape_;
     int lcd_x2_ = 0, lcd_y2_ = 0;                    // G815 の左半分の制御部の列・段
     int lcd_x_ = 0, lcd_y_ = 0, lcd_begin_ = 0, lcd_top_ = 0, lcd_contrast_ = 0, lcd_trim_ = 0;

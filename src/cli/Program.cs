@@ -13,6 +13,7 @@ internal static class Program
     // Options that go with any command: how the machine is made, and what is done with the end of it.
     static readonly Field[] Common=[
         new("rom",Kind.Text,"ROM image (else POKECOM_G850_ROM, or one in a rom folder)"),
+        new("no_printer",Kind.Flag,"Without the CE-126P"),
         new("state",Kind.Text,"Go on from this state file and write it back at the end (made if missing)"),
         new("png",Kind.Text,"Save the screen at the end as a PNG"),new("json",Kind.Flag,"Answer in JSON"),new("lang",Kind.Text,"Language of the messages: ja or en"),new("help",Kind.Flag,"Show help")];
     // The machine of the script and MCP modes lives as long as they do, so these only make sense there.
@@ -63,7 +64,7 @@ internal static class Program
         Finish(one,shared);
         return reply.Code;
     }
-    static Setup Make(Values v)=>new(Roms.Find(v.Text("rom")));
+    static Setup Make(Values v)=>new(Roms.Find(v.Text("rom")),v.Flag("no_printer")!=true);
     /// <summary>終わりの画面と状態を、頼まれていれば残す。</summary>
     static void Finish(Ops ops,Values common) {
         string? png=common.Text("png"),state=common.Text("state");
@@ -188,6 +189,7 @@ internal static class Program
     static readonly Dictionary<string,(string Ja,string En)> Summary=new(){
         ["start"]=("まっさらな本体を起動し直す（ROM も変えられる）","a fresh machine"),
         ["info"]=("ROM・クロック・機械語の領域・空きなどを表示","ROM, clock, machine-code area, free memory"),
+        ["configure"]=("CE-126P・自動電源 OFF の設定を変える","the CE-126P and the automatic power-off"),
         ["reset"]=("RESET 穴（N で答え、データは残る）","the RESET hole (the data stays)"),
         ["all_reset"]=("RESET 穴とメモリの消去（yes で全消去、no で残す）","RESET and MEMORY CLEAR (yes erases, no keeps)"),
         ["save_state"]=("状態を保存","save the machine"),
@@ -205,6 +207,8 @@ internal static class Program
         ["wait_text"]=("画面に文字が出るまで進める","run until a text shows"),
         ["screen"]=("液晶を表示（--png で絵を保存）","show the LCD (--png saves it)"),
         ["record"]=("音を WAV に録音","record the sound to a WAV"),
+        ["printed"]=("CE-126P の紙を表示（--to・--png で保存）","show the printer paper"),
+        ["paper_cut"]=("CE-126P の紙を切る","cut the paper"),
         ["sio_send"]=("11 ピンの SIO で本体へ送る（TEXT の Sio Load、モニタの R、INPUT #）","send to the machine on the 11-pin SIO"),
         ["sio_received"]=("11 ピンの SIO で本体が送ったもの（TEXT の Sio Save、モニタの W、PRINT #）","what the machine sent on the 11-pin SIO"),
         ["registers"]=("Z80 のレジスタ","the Z80 registers"),

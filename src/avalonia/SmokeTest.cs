@@ -459,6 +459,13 @@ internal static class SmokeTest
                     string listed=core.Basic.List(core).Text;
                     Check("Tape: the WAV is put in, BLOAD typed, and the program comes back",heard.Contains("BLOAD",StringComparison.Ordinal) && cassette.TapeName is null && listed.Contains("PRINT 6*7",StringComparison.Ordinal),heard+" / "+listed.Trim());
                 }
+                if(saved is not null) {
+                    string wav=Path.Combine(scratch,"tape-hold.wav");File.WriteAllBytes(wav,TapeWav.Write(saved.Pulses,core.ClockHz));
+                    form.TestApply(s=>s with{TapeAutoLoad=false});form.TestTap("CLS");
+                    string told=await form.TestLoad(wav);RunTape(1);
+                    Check("Tape: put in without typing BLOAD, when the setting says so",told.Contains("BLOAD",StringComparison.Ordinal) && cassette.TapeName is not null && !Screen().Contains("BLOAD",StringComparison.Ordinal),told+" / "+Screen().Replace("\n"," / "));
+                    cassette.Eject(core);form.TestApply(s=>s with{TapeAutoLoad=true});
+                }
                 byte[] codeBytes=[0x3e,0x41,0xc9,0x12,0x34];
                 core.Write(0x6000,codeBytes);
                 form.TestTap("CLS");form.TestPaste("BSAVE M \"MM\";&H6000,&H6004\n");
@@ -556,6 +563,42 @@ internal static class SmokeTest
                     string told=MainWindow.RestoreSaved(c,memory,snapshot);
                     Check("Restore: a newer snapshot is read",told.Length==0 && c.Snapshot().AsSpan().SequenceEqual(state),told);
                 }
+            }
+
+            // ---- the CE-126P: LPRINT reaches the paper, not when it is unplugged or a PC is on the 11 pins ----
+            // CE-126P：LPRINT が紙に届く。外したときと、11 ピンに PC をつないでいるときは届かない。
+            {
+                var printer=(PrinterWindow)form.TestWindow("printer");
+                void Print(string text){form.TestTap("CLS");form.TestPaste($"LPRINT \"{text}\"\n");form.TestSettle(3);}
+                form.TestSio(false);
+                Print("SMOKE 0O");
+                Check("CE-126P: LPRINT reaches the paper",form.TestPaper.Text().EndsWith("SMOKE 0O\r\n",StringComparison.Ordinal),form.TestPaper.Text().Replace("\r\n"," / "));
+                Check("CE-126P: the ROM's letters are found",core.PrintFont.Length>0 && printer.TestView is not null);
+                printer.TestRender();await Task.Delay(300);
+                using(var picture=Shot.Picture(printer))picture.Save(Path.Combine(output,"printer.png"),PngBitmapEncoderOptions.Default);
+                int before=form.TestPaper.Count;
+                printer.TestAttach.IsChecked=false;
+                Print("UNPLUGGED");form.TestTap("ON/BRK");form.TestSettle(0.5);
+                Check("CE-126P: unplugged, nothing prints, and it is kept in the settings",form.TestPaper.Count==before && !form.TestCurrentSettings.PrinterConnected && form.TestStatus.Contains("CE-126P なし",StringComparison.Ordinal),form.TestStatus);
+                printer.TestAttach.IsChecked=true;
+                form.TestSio(true);Print("SIO IN USE");form.TestTap("ON/BRK");form.TestSettle(0.5);
+                Check("CE-126P: with a PC on the SIO, nothing prints",form.TestPaper.Count==before,form.TestPaper.Text().Replace("\r\n"," / "));
+                form.TestSio(false);Print("BACK");
+                Check("CE-126P: plugged in again, it prints",form.TestPaper.Count==before+1,form.TestPaper.Text().Replace("\r\n"," / "));
+                printer.Close();
+            }
+            // ---- the auto power off (about 10 minutes): held off, and left on ----
+            // 自動電源 OFF（約 10 分）：止める設定では切れず、働かせる設定では切れる。
+            {
+                int SecondsToOff(int limit){for(int s=1;s<=limit;s++){form.TestSettle(1);if(core.Off)return s;}return -1;}
+                form.TestApply(s=>s with{AutoPowerOff=false});form.TestTap("CLS");
+                int held=SecondsToOff(800);
+                Check("Auto power off: held off",held<0,$"off after {held} s");
+                form.TestApply(s=>s with{AutoPowerOff=true});form.TestTap("CLS");
+                int gone=SecondsToOff(800);
+                Check("Auto power off: left on",gone>500,$"off after {gone} s");
+                form.TestTap("ON/BRK");form.TestSettle(2);
+                Check("Auto power off: ON wakes it",!core.Off);
             }
 
             // Give the machine-code area back.
@@ -663,6 +706,11 @@ internal static class ManualShots
             form.TestPaste("RUN\n");form.TestSettle(4);
             var sio=(SioWindow)form.TestWindow("sio");await Task.Delay(300);sio.TestRefresh();await Take(sio,"sio");sio.Close();
             form.TestSio(false);
+            // The CE-126P's paper after a line and a listing.
+            // CE-126P の紙（1 行の印字と、プログラムの一覧）。
+            core.Basic.Load(core,"10 FOR I=1 TO 3\n20 LPRINT I;I*I\n30 NEXT I\n");
+            form.TestTap("CLS");foreach(string line in (string[])["LPRINT \"HELLO\"\n","LLIST\n","RUN\n"]){form.TestPaste(line);form.TestSettle(3);}
+            var printer=(PrinterWindow)form.TestWindow("printer");printer.TestRender();await Take(printer,"printer");printer.Close();
             // The new-version notice, for a release one past this one, as most see it: the installed copy, with Install.
             // Nothing of the ROM is in it.
             // 新しい版のお知らせ（今の版の次の版）。多くの人が見るインストール版の形（「インストール」あり）。ROM のものは写らない。

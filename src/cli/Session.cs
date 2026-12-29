@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copied from PockeCom_PC-E500/Emulator/src/cli/Session.cs (2026-12-01, commit d6cb152) and made over for the
-// PC-G850 series: no CE-140F, CE-126P or RAM card; programs go straight into RAM (BasicImage); the
+// PC-G850 series: no CE-140F or RAM card; programs go straight into RAM (BasicImage); the
 // machine-code area is the monitor's USER.
 using System.Runtime.InteropServices;
 using System.Text;
@@ -9,8 +9,9 @@ namespace PokeCom;
 
 /// <summary>本体の構成。</summary>
 /// <param name="Rom">ROM のファイル</param>
-/// <param name="AutoPowerOff">自動電源 OFF を働かせるか（働かせないときは、止まったら電源を入れ直す）</param>
-internal sealed record Setup(string Rom,bool AutoPowerOff=false);
+/// <param name="Printer">CE-126P をつなぐか</param>
+/// <param name="AutoPowerOff">自動電源 OFF を働かせるか</param>
+internal sealed record Setup(string Rom,bool Printer=true,bool AutoPowerOff=false);
 
 // A machine with no window, run as fast as the PC goes: what the command line and the MCP
 // server work on. It is a machine of its own: the RAM files and settings of the emulator with
@@ -38,9 +39,14 @@ internal sealed class Session : IDisposable
     /// <summary>録音中の音（録音していなければ null）。</summary>
     internal List<short>? Recording {get;set;}
 
-    internal Session(Setup setup){Setup=setup;Core=new Core(setup.Rom);}
+    /// <summary>CE-126P の紙。</summary>
+    internal PrinterPaper Paper {get;}=new();
+    internal Session(Setup setup){Setup=setup;Core=new Core(setup.Rom){Paper=Paper,PrinterConnected=setup.Printer};}
     public void Dispose()=>Core.Dispose();
-    internal void Configure(Setup next)=>Setup=next;
+    /// <summary>構成を変える（電源は入れ直さない）。</summary>
+    internal void Configure(Setup next) {if(next.Printer!=Setup.Printer)Core.PrinterConnected=next.Printer;if(next.AutoPowerOff)Core.AutoPowerOff=true;Setup=next;}
+    /// <summary>CE-126P の紙の文字（印字の全部。最後の改行は除く）。</summary>
+    internal string Printed()=>Paper.Text().Replace("\r\n","\n").TrimEnd('\n');
 
     /// <summary>CPU を動かし、音を取り出す（録音中ならためる）。SIO をつないでいれば、本体が送ったバイトもためる。</summary>
     void Step(int cycles) {
@@ -57,8 +63,13 @@ internal sealed class Session : IDisposable
     /// <summary>本体を seconds 秒（エミュレータの時間）動かす。</summary>
     internal void Run(double seconds) {
         int slice=Cycles(SliceTime);
-        for(long left=(long)(seconds*Hz);left>0;left-=slice)Step((int)Math.Min(left,slice));
+        for(long left=(long)(seconds*Hz);left>0;left-=slice) {
+            Step((int)Math.Min(left,slice));
+            if(!Setup.AutoPowerOff && Core.Cycles-powerAt>=(ulong)Hz){powerAt=Core.Cycles;Core.AutoPowerOff=false;}
+        }
     }
+    /// <summary>自動電源 OFF を止めるビットを本体に入れた時刻（1 秒ごと。メモリの消去と状態の読み込みで戻るため）。</summary>
+    ulong powerAt;
     const uint RunBit=1,ProBit=2,BusyBit=1u<<15;
     /// <summary>表示シンボル BUSY・RUN・PRO。</summary>
     internal (bool Busy,bool Run,bool Pro) Mode() {uint s=Core.Symbols;return ((s&BusyBit)!=0,(s&RunBit)!=0,(s&ProBit)!=0);}

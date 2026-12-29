@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // src/ui/GraphicLogo.cs builds the GRAPHIC logo as a GDI+ GraphicsPath, which .NET has on Windows
-// only. This program compiles that file as it is, against this small stand-in that keeps the
+// only. This program compiles that file as it is, against this small stand-in (found before the
+// System.Drawing type, for being in PokeCom) that keeps the
 // polygons it is given, and draws them with Avalonia (PocketView): the logo's outline stays in one
 // place for both programs.
 // src/ui/GraphicLogo.cs は GRAPHIC のロゴを GDI+ の GraphicsPath で作るが、.NET の GDI+ は Windows にしかない。
-// このプログラムでは、そのファイルをそのまま、渡された多角形を持っておくだけの代わりの型でコンパイルし、
+// このプログラムでは、そのファイルをそのまま、渡された多角形を持っておくだけの代わりの型（PokeCom にあるので、System.Drawing の型より先に使われる）でコンパイルし、
 // Avalonia で描く（PocketView）。ロゴの輪郭は両方のプログラムで 1 か所のまま。
 using System.Drawing;
-namespace System.Drawing.Drawing2D;
+namespace PokeCom;
 
 /// <summary>塗り方（交互塗りだけを使う）。</summary>
 internal enum FillMode {Alternate,Winding}

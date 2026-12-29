@@ -34,6 +34,8 @@
     <PackageReference Include="Avalonia.BuildServices" Version="12.0.0" ExcludeAssets="all" PrivateAssets="all" />
     <!-- The COM port for the 11-pin SIO (src/ui/SioComBridge.cs). 11 ピンの SIO の COM ポート。 -->
     <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+    <!-- Windows printing of the CE-126P's lines (src/ui/PrintOutput.cs). CE-126P の印字を Windows のプリンタで印刷する。 -->
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../shared/*.cs" LinkBase="shared" />

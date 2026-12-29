@@ -15,6 +15,19 @@ internal enum WindowView
     Screen
 }
 
+/// <summary>CE-126P の印字の送り先：USB のサーマルプリンタ（ESC/POS で直接）か、Windows のプリンタ。</summary>
+/// <param name="Kind">種類（Usb か Windows）</param>
+/// <param name="Id">USB なら機器のパス、Windows ならプリンタの名前</param>
+/// <param name="Name">表示する名前</param>
+internal sealed partial record PrintTarget(string Kind,string Id,string Name)
+{
+    /// <summary><see cref="Kind"/> の値：USB のサーマルプリンタ、Windows のプリンタ（Linux・macOS では CUPS のプリンタも）。</summary>
+    internal const string Usb="usb",Windows="windows";
+    /// <summary>一覧に出す名前。</summary>
+    internal string Label=>Kind==Usb?L.T($"USB サーマルプリンタ: {Name}",$"USB thermal printer: {Name}"):L.T($"プリンタ: {Name}",$"Printer: {Name}");
+    public override string ToString()=>Label;
+}
+
 /// <summary>ハードウェアと外観の設定（state/settings.json に保存する）。</summary>
 /// <param name="Muted">消音するか</param>
 /// <param name="Volume">音量（0〜100）</param>
@@ -42,11 +55,16 @@ internal enum WindowView
 /// <param name="UpdateCheckedAt">最後に新しい版を確認した時刻（UTC）</param>
 /// <param name="SkippedUpdate">「この版は通知しない」にした版のタグ</param>
 /// <param name="LcdAfterimageReal">残像を、見やすい残像（フレーム補完）ではなく、実機に近い残像にするか</param>
+/// <param name="AutoPowerOff">本体の自動電源 OFF（放っておくと約 10 分で切れる）を働かせるか</param>
+/// <param name="TapeAutoLoad">「プログラム読込」で WAV を選んだら、テープを入れたうえで BLOAD（CLOAD）を打つか（false ならテープを入れるだけ）</param>
+/// <param name="PrinterConnected">CE-126P を 11 ピンにつなぐか</param>
+/// <param name="PrintTo">CE-126P の印字を送る先（null ならウィンドウの紙だけ）</param>
 internal sealed record HardwareSettings(bool Muted=false,int Volume=50,bool LcdDotLines=false,string Appearance="PC-G850V",string Language="",int LcdContrast=LcdGlass.DefaultContrast,
     WindowView View=WindowView.Normal,float ViewZoom=0,int ViewLeft=0,int ViewTop=0,
     string RomFile="",bool LcdAfterimage=true,string Theme="System",bool TopMost=false,string AppearanceE200="PC-E220",Dictionary<string,string>? RomLooks=null,
     bool LoadRun=false,string LoadFolder="",bool LoadRunBasic=true,bool LoadCallCode=true,bool LoadAskCall=true,bool LoadRunSource=true,
-    bool CheckUpdates=true,DateTime UpdateCheckedAt=default,string SkippedUpdate="",bool LcdAfterimageReal=false)
+    bool CheckUpdates=true,DateTime UpdateCheckedAt=default,string SkippedUpdate="",bool LcdAfterimageReal=false,
+    bool AutoPowerOff=true,bool TapeAutoLoad=true,bool PrinterConnected=true,PrintTarget? PrintTo=null)
 {
     /// <summary>「読み込んだら実行する」の種類ごとの決まり（ProgramLoader に渡す）。</summary>
     internal ProgramLoader.RunKinds LoadKinds=>new(LoadRunBasic,LoadCallCode,LoadAskCall,LoadRunSource);
@@ -121,6 +139,7 @@ internal sealed record HardwareSettings(bool Muted=false,int Volume=50,bool LcdD
         if(!Appearances.Contains(s.Appearance))s=s with{Appearance="PC-G850V"};
         if(!AppearancesGapped.Contains(s.AppearanceE200))s=s with{AppearanceE200="PC-E220"};
         if(!Themes.Contains(s.Theme))s=s with{Theme="System"};
+        if(s.PrintTo is {} to && (to.Kind is not (PrintTarget.Usb or PrintTarget.Windows) || string.IsNullOrEmpty(to.Id)))s=s with{PrintTo=null};
         return s;
     }
     // A settings file that cannot be read stopped the program at every start until

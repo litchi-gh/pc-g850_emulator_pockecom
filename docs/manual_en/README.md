@@ -36,6 +36,7 @@ The same is also in HTML with pictures (`app\manual\index.html`, in English `ind
 | [9. Debug](09_DEBUGGER.md) | The Z80's registers, the memory map of the RAM, viewing and changing memory, loading and saving BIN and Intel HEX |
 | [10. Saving and resetting](10_SAVE.md) | Autosave for each ROM, Save state and Load state, .g850 (machine code and BASIC only), the RESET hole and All Reset |
 | [15. The 11-pin SIO](15_SIO.md) | Plugging a PC into the 11 pins; exchanging with TEXT's Sio, the monitor's R and W, OPEN "COM:" |
+| [16. The CE-126P (printer)](16_CE-126P.md) | Printing with LPRINT and LLIST, saving the paper, printing on a printer of the PC |
 
 ## The command line and AI
 

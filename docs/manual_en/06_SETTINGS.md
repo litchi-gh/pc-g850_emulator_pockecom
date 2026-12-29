@@ -14,8 +14,10 @@ Settings on the toolbar opens it. Change values and press Apply: they take effec
 | Load program | CALL machine code | With Run after loading, machine code is started with `CALL` (on by default) |
 | Load program | Ask first when the address to CALL is a guess from the bytes | Cleared, `CALL` is typed without asking even when the address is a guess. It can be chosen only while "CALL machine code" is checked (on by default) |
 | Load program | Compile and run C, assemble assembler (G850 series) | With Run after loading, a source for the machine's C or assembler is run (on by default) |
+| Cassette | Type BLOAD (BLOAD M) after loading a WAV | Cleared, a WAV is only put in as a tape ([Chapter 7](07_PROGRAMS.md#cassette-bsave-bload)). `CLOAD` on the PC-E200 family, PC-G813 and PC-G815 (on by default) |
 | Sound and more | Volume (%) | 0 to 100 (50 by default) |
 | Sound and more | Mute | The buzzer makes no sound. The sound field of the status bar switches it too |
+| Sound and more | Auto power off (as the real one) | Cleared, the machine left alone does not switch itself off. Checked, it does after about 10 minutes of the machine's time (about 9 on the PC-E200 family and PC-G815) (on by default) |
 | Sound and more | Always on top | The same as "Always on top" in the right-click menu |
 | Sound and more | Check for a new version at start-up (once a day) | At start-up, once a day at most, GitHub is asked whether a new version is out, and a new one is announced ([Chapter 1](01_WINDOWS.md#new-versions)). Cleared, GitHub is asked only when you choose "Check for a new version..." in the right-click menu (on by default) |
 

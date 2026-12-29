@@ -38,6 +38,11 @@ internal sealed partial class MainWindow : Window
     readonly ProgramLoader loader;
     readonly ISound audio;
     readonly PersistentWriter writer=new();
+    /// <summary>CE-126P の紙（ウィンドウを閉じても、ROM を替えても残る）と、印字を PC のプリンターへ送るもの。</summary>
+    readonly PrinterPaper paper=new();
+    readonly IPrintOut printOut=PrintOut.Open();
+    /// <summary>自動電源 OFF の設定を、まだ本体に入れていないか（ROM・状態・設定が替わったとき）と、前に見た時刻（本体のサイクル）。</summary>
+    bool powerOwed=true;ulong powerAt;
     readonly short[] soundBuffer=new short[48000];
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly DispatcherTimer timer=new(DispatcherPriority.Input){Interval=TimeSpan.FromMilliseconds(8)};
@@ -87,7 +92,7 @@ internal sealed partial class MainWindow : Window
         string? job=Program.Job;
         testing=job is not null;
         input=new(()=>core,()=>paused,surface.SetPressed);
-        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,Draw,AskLoader,AskLoaderText,cassette);
+        loader=new ProgramLoader(()=>core,input,()=>paused,()=>ReleaseKeys(),Notify,Draw,AskLoader,AskLoaderText,cassette,()=>settings.TapeAutoLoad);
         string? problem=null,kept=null,padProblem=null,padKept=null;
         if(!testing) {
             AppFolders.Prepare(root);
@@ -161,12 +166,17 @@ internal sealed partial class MainWindow : Window
             return IntPtr.Zero;
         });
         Closed+=(_,_)=>{
-            timer.Stop();foreach(var w in windows.Values.ToArray())w.Close();CloseCom();audio.Dispose();core?.Dispose();
+            timer.Stop();foreach(var w in windows.Values.ToArray())w.Close();CloseCom();audio.Dispose();printOut.Dispose();core?.Dispose();
             // The new one starts once this one has saved and let go of the machine's files.
             // Started with the same arguments (a ROM given on the command line, say), as the Windows program's Application.Restart did.
             // 同じ引数で起動し直す（コマンドラインで渡した ROM など。WinForms 版の Application.Restart と同じ）。
             if(startAfterClose is string program)try{var start=new ProcessStartInfo(program){UseShellExecute=false};foreach(var a in Program.Args)start.ArgumentList.Add(a);start.Environment[Program.Restarted]="1";Process.Start(start);}catch(Exception){}
         };
+        paper.LineAdded+=line=>printOut.Line(line,core?.PrintFont??[]);
+        // A USB printer found on another port keeps its new path in the settings.
+        // USB のプリンターが別の差し込み口で見つかったら、新しいパスを設定に残す。
+        printOut.Moved+=to=>Dispatcher.UIThread.Post(()=>{settings=settings with{PrintTo=to};SaveSettings();});
+        if(!testing && settings.PrintTo is not null)printOut.Select(settings.PrintTo);
         // The machine runs between frames too, for the keys and the sound.
         timer.Tick+=(_,_)=>{Advance();if(clock.Elapsed.TotalSeconds-frameAt>0.1)Draw();};
         Opened+=async (_,_)=>{
@@ -239,6 +249,7 @@ internal sealed partial class MainWindow : Window
         menu.Items.Add(Item(L.T("新しいバージョンを確認...","Check for a new version..."),Icons.Download,()=>_=CheckForUpdate(true)));
         menu.Items.Add(Item(L.T("機械語の領域...","Machine-code area..."),Icons.Code,()=>Try(ShowMachineCode)));
         menu.Items.Add(Item(L.T("11ピン通信（SIO）...","11-pin SIO..."),Icons.Serial,()=>Try(ShowSio)));
+        menu.Items.Add(Item("CE-126P...",Icons.Print,ShowPrinter));
         menu.Items.Add(Item(L.T("コントローラー...","Controller..."),Icons.Game,ShowPad));
         menu.Items.Add(Item(L.T("データフォルダを開く","Open the data folder"),Icons.Folder,()=>Try(()=>Ui.Launch(AppFolders.Prepare(root)))));
         menu.Items.Add(Sub(L.T("速度","Speed"),Icons.Speed,Speeds.Select((s,i)=>Item(s,null,()=>SetSpeed(i),speedIndex==i))));
@@ -316,7 +327,7 @@ internal sealed partial class MainWindow : Window
     void OpenRomFile(string path){SwitchRom(path,!testing);settings=settings with{RomFile=core!.RomPath};SaveSettings();}
     void LoadStateFile(string path) {
         if(core is null)throw new InvalidOperationException(L.T("ROMが読み込まれていません。","No ROM is loaded."));
-        ReleaseKeys();SavePersistent();cassette.Eject(core);core.Load(path);
+        ReleaseKeys();SavePersistent();cassette.Eject(core);core.Load(path);powerOwed=true;
         audio.Flush();surface.Redraw();Draw();
     }
     static FilePickerFileType StateType=>Ui.Type(L.T("状態 (.g850state)","State (.g850state)"),"*.g850state");
@@ -370,12 +381,17 @@ internal sealed partial class MainWindow : Window
         w.Sync(surface.RealLcd,surface.Contrast,view,settings.LcdAfterimage,settings.LcdAfterimageReal);
     }
     void SetLcd(bool real,int contrast){surface.SetLcd(real,contrast);settings=settings with{LcdDotLines=surface.RealLcd,LcdContrast=surface.Contrast};if(!windows.ContainsKey("display"))SaveSettings();}
+    void ShowPrinter()=>ShowWindow("printer",()=>new PrinterWindow(paper,()=>core?.PrintFont??[],settings.PrinterConnected,printOut,ChoosePrinter,ConnectPrinter));
+    /// <summary>印刷先を変えて、設定に残す（null なら PC のプリンターへは送らない）。</summary>
+    void ChoosePrinter(PrintTarget? to){printOut.Select(to);settings=settings with{PrintTo=to};SaveSettings();}
+    /// <summary>CE-126P をつなぐか外して、設定に残す。</summary>
+    void ConnectPrinter(bool on){settings=settings with{PrinterConnected=on};if(core is not null)core.PrinterConnected=on;ShowStatus();SaveSettings();}
     void ShowText()=>ShowWindow("text",()=>new TextWindow(()=>core?.ScreenText()??"",input.Paste));
     void ShowDebugger()=>ShowWindow("debug",()=>new DebugWindow(()=>core));
     /// <summary>設定を適用する。言語・テーマが変われば再起動する。</summary>
     void ApplySettings(HardwareSettings next) {
         bool restart=next.Language!=settings.Language || next.Theme!=settings.Theme;
-        settings=next;
+        settings=next;powerOwed=true;
         // The look chosen is kept for the open ROM.
         // 選んだ外観は、開いている ROM の外観として覚える。
         if(core is not null)settings=settings.WithLook(core.Hash,settings.AppearanceOf(core.Family));
@@ -490,6 +506,7 @@ internal sealed partial class MainWindow : Window
         core?.Dispose();core=next;surface.Core=core;audio.Flush();Keyboard.EqualsOnL=core.EqualsOnL;Keyboard.PowerOnSqrt=core.PowerOnSqrt;
         // The PC stays plugged into the new machine. PC はつないだまま。
         if(sioWanted)core.SioConnected=true;
+        core.PrinterConnected=settings.PrinterConnected;core.Paper=paper;powerOwed=true;
         // The look follows the ROM's family (PC-G850 or PC-E200 series).
         // 外観は ROM の系統（PC-G850 系か PC-E200 系）に合わせる。
         SetAppearance(CurrentLook);
@@ -566,6 +583,11 @@ internal sealed partial class MainWindow : Window
     void RunCycles(int cycles) {
         if(core is null)return;
         input.Run(cycles);if(loader.Pending)loader.Finish();
+        // Held off, the switch is put back every second (a memory clear resets it); left on, it is written once, so
+        // that a program's own choice stands. A machine that is off is written to when it comes on.
+        // 自動電源 OFF を止める設定なら 1 秒ごとに入れ直す（メモリの消去で戻るため）。働かせる設定なら 1 回だけ書き、プログラムが選んだ値は残す。
+        // 電源 OFF の間は書かず、入ってから書く。
+        if((powerOwed || !settings.AutoPowerOff) && core.Cycles-powerAt>=(ulong)core.ClockHz){powerAt=core.Cycles;if(!core.Off){core.AutoPowerOff=settings.AutoPowerOff;powerOwed=false;}}
         if(sioWanted) {
             var got=core.SioReceive();sioReceived.AddRange(got);
             // A COM port in place of the PC (SioComBridge): what the machine sent goes out, what came in goes to it.
@@ -603,7 +625,7 @@ internal sealed partial class MainWindow : Window
     }
     // The 11-pin SIO's PC end (SioWindow): plugged in by the user, not kept in the settings (CTS up
     // would also answer the printer's ACK). What the machine sends is kept here until cleared.
-    // 11 ピンの SIO の PC の側（SioWindow）。設定には残さない（CTS を上げたままだと、プリンタの ACK にも答えてしまう）。本体が送ったものはここにためる。
+    // 11 ピンの SIO の PC の側（SioWindow）。設定には残さない（つないだままだと、同じ端子の CE-126P が使えない）。本体が送ったものはここにためる。
     bool sioWanted;
     readonly List<byte> sioReceived=[];
     void SetSio(bool on){if(core is null)return;core.SioConnected=on;sioWanted=on;if(!on)CloseCom();statusKey=default;ShowStatus();}
@@ -682,7 +704,7 @@ internal sealed partial class MainWindow : Window
         }
         finally{recordBusy=false;ShowRecord();}
     });
-    readonly record struct StatusKey(Core? Core,bool Off,int Speed,bool Paused,string? Audio,bool Muted,Exception? Saving,string? Notice,string? Pad,int MachineCode,bool Sio);
+    readonly record struct StatusKey(Core? Core,bool Off,int Speed,bool Paused,string? Audio,bool Muted,Exception? Saving,string? Notice,string? Pad,int MachineCode,bool Sio,bool Printer);
     StatusKey statusKey;
     /// <summary>ステータスバーを、表示する内容が変わったときだけ書き直す。</summary>
     void ShowStatus() {
@@ -693,7 +715,7 @@ internal sealed partial class MainWindow : Window
         // The machine-code area is read while the machine is on: switched off, the ROM may keep the RAM otherwise.
         // 機械語の領域は電源が入っているときだけ読む。
         var ml=core is null || core.Off?null:MachineCodeArea.Read(core);
-        var key=new StatusKey(core,core?.Off??false,speedIndex,paused,audio.Error,settings.Muted,writer.Failure,notice,pad,ml?.Size??-1,sioWanted);
+        var key=new StatusKey(core,core?.Off??false,speedIndex,paused,audio.Error,settings.Muted,writer.Failure,notice,pad,ml?.Size??-1,sioWanted,settings.PrinterConnected);
         if(key==statusKey)return;
         statusKey=key;
         var state=core is null?new StatusStrip.Part("",L.T("ROMなし","No ROM"))
@@ -716,6 +738,10 @@ internal sealed partial class MainWindow : Window
         fields.Add(new(Icons.Serial,key.Sio?(com is not null?$"SIO {com.Name}":L.T("SIO 接続中","SIO plugged in")):L.T("SIO 未接続","SIO unplugged"),Click:()=>Try(ShowSio),
             Tip:(key.Sio?L.T("11 ピンに PC をつないでいます","A PC is on the 11 pins"):L.T("11 ピンには何もつないでいません","Nothing is on the 11 pins"))+L.T("\n押すと「11ピン通信」を開きます","\nClick to open the 11-pin SIO window"),
             Short:key.Sio?L.T("接続","on"):L.T("未接続","off")));
+        // One connector: with a PC on the SIO the printer is off it, and LPRINT prints nothing.
+        // 端子は 1 つ：SIO に PC をつないでいる間は、CE-126P は外れていて、LPRINT は印字されない。
+        string printer=!key.Printer?L.T("なし","none"):key.Sio?L.T("SIO 使用中","SIO in use"):L.T("接続","on");
+        fields.Add(new(Icons.Print,"CE-126P "+printer,Click:ShowPrinter,Tip:(key.Printer && key.Sio?L.T("11 ピンに PC をつないでいる間は、印字されません\n","Nothing prints while a PC is on the 11 pins\n"):"")+L.T("押すと「CE-126P」を開きます","Click to open the CE-126P window"),Short:printer));
         fields.Add(
             new(settings.Muted || audio.Error is not null?Icons.Mute:Icons.Volume,audio.Error??(settings.Muted?L.T("消音","Muted"):L.T("音声ON","Sound on")),Click:()=>{CloseSettings();settings=settings with{Muted=!settings.Muted};audio.Muted=settings.Muted;SaveSettings();ShowStatus();},
                 Tip:settings.Muted?L.T("押すと音を出します","Click to unmute"):L.T("押すと消音します","Click to mute"),Warn:audio.Error is not null,Short:audio.Error is null && !settings.Muted?"ON":null));
@@ -738,7 +764,7 @@ internal sealed partial class MainWindow : Window
         if(recorder is not null){e.Cancel=true;await ToggleRecord();Close();return;}
         if(core is null || testing || closing)return;
         try {
-            SaveForExit();
+            SaveForExit();printOut.Flush(15000);
         } catch(Exception ex) {
             e.Cancel=true;
             if(await Ask.YesNo(this,L.T("状態を保存できませんでした。終了しますか？\n","Could not save the state. Quit anyway?\n")+ex.Message,"PC-G850")){closing=true;Close();}
@@ -942,6 +968,10 @@ internal sealed partial class MainWindow : Window
     internal string TestPaste(string text){string result=input.Paste(text);while(!input.Idle)RunCycles(KeyInput<HoldBy>.CpuHz/10);core!.Run(KeyInput<HoldBy>.CpuHz/2);Draw();return result;}
     internal Task<string> TestLoad(string path,bool run=false,int? address=null){loader.Kinds=settings.LoadKinds;return loader.Load(path,run,address);}
     internal void TestSio(bool on)=>SetSio(on);
+    internal PrinterPaper TestPaper=>paper;
+    internal void TestConnectPrinter(bool on)=>ConnectPrinter(on);
+    /// <summary>テスト用：設定を変える（ウィンドウの「適用」と同じ）。</summary>
+    internal void TestApply(Func<HardwareSettings,HardwareSettings> edit)=>ApplySettings(edit(settings));
     internal List<byte> TestSioReceived=>sioReceived;
     internal string TestStatus=>status.Text;
     internal void TestClearNotice(){notice=null;statusKey=default;ShowStatus();}
@@ -949,7 +979,7 @@ internal sealed partial class MainWindow : Window
     internal List<string> TestMenu(){var menu=new ContextMenu();FillMenu(menu,commands);return [..menu.Items.OfType<MenuItem>().Select(i=>i.Header as string??"")];}
     /// <summary>テスト用：ウィンドウを開いて返す。</summary>
     internal Window TestWindow(string key) {
-        (key switch{"debug"=>(Action)ShowDebugger,"machine-code"=>ShowMachineCode,"sio"=>ShowSio,"text"=>ShowText,"display"=>ShowDisplay,"settings"=>ShowSettings,"controller"=>ShowPad,_=>throw new ArgumentException(key)})();
+        (key switch{"debug"=>(Action)ShowDebugger,"machine-code"=>ShowMachineCode,"sio"=>ShowSio,"text"=>ShowText,"display"=>ShowDisplay,"settings"=>ShowSettings,"controller"=>ShowPad,"printer"=>ShowPrinter,_=>throw new ArgumentException(key)})();
         return windows[key];
     }
 }

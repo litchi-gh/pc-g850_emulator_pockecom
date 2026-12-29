@@ -12,6 +12,22 @@ internal static class Png
     /// <summary>width×rows のドットを、1ドット scale ピクセルの PNG にする（点灯は濃い色、消灯は液晶の緑）。</summary>
     /// <param name="pixels">ドット（1行 width 個）</param>
     internal static byte[] Lcd(byte[] pixels,int width,int rows,int scale=4)=>Encode(width*scale,rows*scale,(x,y)=>pixels[y/scale*width+x/scale]!=0,[181,202,125,53,75,48]);
+    /// <summary>CE-126P の紙の全体を PNG にする（白地に黒）。</summary>
+    /// <param name="font">Core.PrintFont（20h から、1文字6バイト）</param>
+    internal static byte[] Paper(PrinterPaper paper,byte[] font,int scale=2) {
+        int width=PrinterPaper.Width,height=paper.Height;
+        var ink=new bool[width*height];
+        for(int row=0;row<paper.Count;row++) {
+            var line=paper.Lines[row];int top=PrinterPaper.Margin+row*PrinterPaper.LineHeight;
+            for(int col=0;col<Math.Min(PrinterPaper.Columns,line.Length);col++) {
+                int at=(line[col]-0x20)*PrinterPaper.CellWidth;
+                if(at<0 || at+PrinterPaper.CellWidth>font.Length)continue;
+                for(int x=0;x<PrinterPaper.CellWidth;x++)for(int y=0;y<8;y++)
+                    if((font[at+x]>>y&1)!=0)ink[(top+y)*width+PrinterPaper.Margin+col*PrinterPaper.CellWidth+x]=true;
+            }
+        }
+        return Encode(width*scale,height*scale,(x,y)=>ink[y/scale*width+x/scale],[255,255,255,40,40,48]);
+    }
     /// <summary>2色の絵を PNG にする。</summary>
     /// <param name="palette">地の色と、on の所の色（RGB を3バイトずつ）</param>
     static byte[] Encode(int width,int height,Func<int,int,bool> on,byte[] palette) {

@@ -12,7 +12,7 @@ The 11-pin SIO window below, the command line (`sio-send`, `sio-received`) and M
 | The monitor's `R` / `W` (Intel HEX) | Yes |
 | BASIC's `PRINT #1`, `INPUT #1` and `CLOSE` after `OPEN "COM:"` | Yes |
 | `OPEN "COM1:"` (the SIO through the UART circuit) | No (the circuit is not there) |
-| The CE-126P printer (`LPRINT` and the like) | No |
+| The CE-126P printer (`LPRINT` and the like) | Only while no PC is plugged in ([Chapter 16](16_CE-126P.md)) |
 | The cassette (`BSAVE`, `BLOAD`) | With WAV files, not on the 11 pins ([Chapter 7](07_PROGRAMS.md#cassette-bsave-bload)) |
 
 The machine's SIO is made by the ROM moving bits of ports 18h and 1Fh one at a time (chapter 23 §23.3 of the analysis documents). The emulator turns what the ROM puts out on TXD (bit 7 of 18h) into bytes, and turns the bytes it is given into the signal on RXD (bit 2 of 1Fh). The speed, the data bits, the parity and the stop bits follow the machine's setting (TEXT → `Sio` → `Format`; 1200 bits a second, 8 bits, no parity, 1 stop bit at first). The monitor's `R` and `W` were checked to go through at 300, 1200, 2400 and 9600 bits a second, with even and odd parity, and with 7 bits and 2 stop bits (experiment).
@@ -118,7 +118,7 @@ What `PRINT #1` sends shows in the Machine → PC box. `INPUT #1` reads a line s
 ## Things to watch
 
 - With no PC plugged in, `PRINT #1` after `OPEN "COM:"` stays stopped (the ROM keeps waiting for CTS, its leave to send; chapter 23 §23.3.2 of the analysis documents). BREAK (Esc) stops it.
-- The same pins serve the CE-126P printer. The emulator gives CTS only while the machine holds DTR (bit 1 of 18h) up, so with the PC plugged in, `LPRINT` and the like work as with nothing plugged in (no printer is found).
+- The same pins serve the CE-126P printer ([Chapter 16](16_CE-126P.md)). There is one connector, so the CE-126P is off it while the PC is plugged in. The emulator gives CTS only while the machine holds DTR (bit 1 of 18h) up, so `LPRINT` and the like then work as with nothing plugged in (no printer is found).
 - What arrives at another speed or form than the machine's setting is not made text (the window shows how many). A signal held at space (a break) is not counted.
 - Sent as text, the end of line and the end-of-file code follow the machine's setting at the time of sending. With `end of line` set to CR, the newlines of the text sent become CR.
 - On the PC-G850 series the monitor's `R` ends when the end-of-file code comes after the end record (`:00000001FF`). On the PC-E200 family and the PC-G815 it ends at the end record and leaves the end-of-file code after it unread. What is left is read as soon as TEXT's `Load` starts next, and that `Load` ends with nothing received. Send Intel HEX to these machines without the end-of-file code (experiment).
@@ -138,4 +138,4 @@ memory 100 16
 
 ---
 
-[← 14. Troubleshooting](14_TROUBLESHOOTING.md) ｜ [Contents](README.md)
+[← 14. Troubleshooting](14_TROUBLESHOOTING.md) ｜ [Contents](README.md) ｜ [16. The CE-126P (printer) →](16_CE-126P.md)

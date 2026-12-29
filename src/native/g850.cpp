@@ -8,7 +8,7 @@
 //   - boot() は RAM の先頭を写さず、ポートや液晶も代わりに初期化しない。ROM の起動処理（93ADh → 頁 1 の C000h）を通す
 //   - 表示シンボルは表示開始ラインだけずらした段から読む（ROM が 790Dh だけずらして書くため）
 //   - 表示 RAM の 1 段は 166 列（145 列目より右に書いても次の段に重ならない）
-//   - 11 ピンは、ブザーと、ソフトウェアの SIO（COM:）の相手（sio.h。どの系統も。1 ビットの長さは系統で違う）を持つ。UART（COM1:）、プリンタ、カセットは持たない
+//   - 11 ピンは、ブザーと、ソフトウェアの SIO（COM:）の相手（sio.h。どの系統も。1 ビットの長さは系統で違う）、カセットの相手（cassette.h）、CE-126P（ce126p.h）を持つ。UART（COM1:）は持たない
 //   - E200・G815 は g800 と同じく、起動のたびに RAM の先頭 64 バイトへ ROM ファイルの base を写し、ポートと液晶を初期化して 0000h から動かす
 //
 // Copyright 2011~2017 maruhiro All rights reserved.  （g800。この移植も同じ条件で配る）
@@ -152,6 +152,7 @@ void Machine::int1() {
 // 0000h〜003Fh を作り直し、「MEMORY CLEAR O.K.?」を聞く。g800 のように RAM の先頭を写したりポートを代わりに
 // 初期化したりはしない。
 void Machine::boot() {
+    printer_.reset();
     tape_.resetTimeline(cyc_, cyc_);                // 録音を区切り、流していたテープを捨てる（記録した区間は残す）
     if (kind_ != Kind::G850) {
         // g800 の boot と同じ：RAM の先頭へ base（0000h の JP で ROM の起動へ）、ポートと液晶を初期化して 0000h から
@@ -609,6 +610,11 @@ bool Machine::outport_g815(int a, int v) {
 }
 
 // ---- ポート ----
+void Machine::printer_tick() {
+    printer_.blocked = sio_.connected;               // 11 ピンの端子は 1 つ。PC の側をつないだら CE-126P は外れる
+    printer_.tick(cyc_, (pin11_out_ & PIN11_OUT_XOUT) != 0, (pin11_out_ & PIN11_OUT_FO1) != 0, (pin11_out_ & PIN11_OUT_FO2) != 0, clock_);
+}
+
 int Machine::inport(int a) {
     if (kind_ == Kind::E200 || kind_ == Kind::G815) {
         int v = kind_ == Kind::E200 ? inport_e200(a) : inport_g815(a);
@@ -649,14 +655,17 @@ int Machine::inport(int a) {
     case 0x1f: {
         // The SIO's other end: CTS (bit 1) up while the machine holds DTR (18h bit 1) up, RXD (bit 2) as
         // sio.h makes it, while RTS and DTR are up and XOUT down (18h = 03h, as SIORXON leaves it).
-        // The same pins are the CE-126P's ACK and BUSY: the ROM looks for a printer with XOUT up and DOUT
-        // (= DTR) down (§23.5.1), and finds none so, as with nothing on the pins.
+        // The same pins are the CE-126P's ACK and BUSY: there is one connector, so with the PC on it the
+        // printer is off it (printer_tick); the ROM looks for one with XOUT up and DOUT (= DTR) down, and finds none.
         // SIO の相手：DTR（18h の bit 1）が上がっている間 CTS（bit 1）を上げる。RXD（bit 2）は、RTS と DTR が上がり XOUT が
         // 下がっているとき（18h = 03h。SIORXON の値）に sio.h が出す。同じピンは CE-126P の ACK・BUSY でもあり、
-        // ROM は XOUT を上げ DOUT（= DTR）を下げてプリンタを探すので、何もつないでいないときと同じに「ない」となる。
+        // 端子は 1 つなので、PC をつないでいる間は CE-126P は外れている（printer_tick）。ROM は XOUT を上げ
+        // DOUT（= DTR）を下げてプリンタを探すので、「ない」となる。
         int v = key_break_ | pin11_in_;
         tape_.advance(cyc_);
         if (tape_.inputHigh()) v |= 0x04;            // カセットの XIN（cassette.h）
+        printer_tick();                              // CE-126P の ACK（ce126p.h）
+        if (printer_.ack) v |= 0x02;
         if (sio_.connected) {
             if (pin11_out_ & PIN11_OUT_FO2) v |= 0x02;
             if (sio_.rx_level(cyc_, (pin11_out_ & (PIN11_OUT_FO1 | PIN11_OUT_FO2 | PIN11_OUT_XOUT)) == (PIN11_OUT_FO1 | PIN11_OUT_FO2), ram_)) v |= 0x04;
@@ -703,6 +712,7 @@ void Machine::outport(int a, int v) {
         bool lv = (pin11_out_ & (PIN11_OUT_BEEP | PIN11_OUT_XOUT)) != 0;
         if (lv != level_) { audio_until(cyc_); level_ = lv; }
         sio_.tx_level((v & PIN11_OUT_XOUT) != 0, cyc_, ram_);   // TXD（sio.h）
+        printer_tick();
         if (tape_.recording()) tape_.observeOutput(cyc_, (v & PIN11_OUT_XOUT) != 0);   // カセットの XOUT
         break;
     }
@@ -946,6 +956,7 @@ bool Machine::state_load(const uint8_t *src, size_t n) {
     // 消さないと、前の時刻に戻った状態では rx_next が未来に残り、時間が追いつくまで受信が止まる
     sio_.reset();
     sio_.rx_read = cyc_;
+    printer_.reset();                                // CE-126P も同じ（ce126p.h）
     tape_.resetTimeline(old_cyc, cyc_);              // テープは状態に入れない。録音を区切り、流していたテープを捨てる
     audio_cyc_ = cyc_;
     audio_phase_ = 0;

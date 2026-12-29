@@ -48,6 +48,11 @@ internal static class Native
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_sio_pending(IntPtr m);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_sio_errors(IntPtr m);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern void g850_sio_clear(IntPtr m);
+    // The CE-126P printer on the same pins (src/native/ce126p.h). 同じピンの CE-126P プリンタ。
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_printer_columns();
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern void g850_printer_connect(IntPtr m,int on);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_printer_status(IntPtr m);
+    [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_printer_read(IntPtr m,[Out] byte[] data,int max);
     // The cassette deck on XOUT/XIN (src/native/cassette.h; durations in CPU cycles). カセットデッキ（XOUT と XIN）。
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_connect(IntPtr m,int on);
     [DllImport(Dll,CallingConvention=CallingConvention.Cdecl)] internal static extern int g850_tape_load(IntPtr m,uint[]? durations,byte[]? levels,int count,int append);
@@ -143,6 +148,9 @@ internal sealed class Core : IDisposable
     internal BasicImage Basic {get;}
     /// <summary>ROM の文字フォント（20h から、1文字5バイト）。</summary>
     internal byte[] Font=>textDecoder.Font;
+    byte[]? printFont;
+    /// <summary>CE-126P の紙に描くフォント（20h から、1文字6バイト：ROM の 5 列と、字の間の空き 1 列。同じ配列を返す）。</summary>
+    internal byte[] PrintFont=>printFont??=[..Font.Chunk(5).SelectMany(c=>c.Append((byte)0))];
     static string WrongRom=>L.T("PC-G850系・PC-E200系・PC-G813・PC-G815のROMイメージ（16KBの頁を並べたもの。先頭に64バイトのRAM初期値が付いていてもよい）を選択してください。","Choose a PC-G850, PC-E200 series, PC-G813 or PC-G815 ROM image (16KB pages in order, optionally with the 64-byte RAM image in front).");
     static string E500Rom=>L.T("これは PC-E500 シリーズ（PC-E500・PC-E650・PC-1490U など）の ROM のようです。このエミュレータは PC-G850 シリーズ（PC-G850・PC-E200・PC-G813・PC-G815 など）用です。",
         "This looks like a ROM of the PC-E500 series (PC-E500, PC-E650, PC-1490U ...). This emulator is for the PC-G850 series (PC-G850, PC-E200, PC-G813, PC-G815 ...).");
@@ -179,7 +187,26 @@ internal sealed class Core : IDisposable
         Basic=new BasicImage(rom);
     }
     /// <summary>CPU を指定のサイクル数だけ実行する。</summary>
-    internal void Run(int cycles)=>Native.g850_run(Handle,cycles);
+    /// <remarks>CE-126P の印字があれば、<see cref="Paper"/> に移す。</remarks>
+    internal void Run(int cycles) {
+        Native.g850_run(Handle,cycles);
+        if(Paper is null)return;
+        int n;while((n=Native.g850_printer_read(Handle,printed,printed.Length))>0)Paper.Feed(printed.AsSpan(0,n));
+    }
+    readonly byte[] printed=new byte[4096];
+    /// <summary>CE-126P の紙（印字の行き先。null なら印字はコアに残る）。</summary>
+    internal PrinterPaper? Paper {get;set;}
+    /// <summary>CE-126P を 11 ピンにつないでいるか。端子は 1 つなので、SIO に PC をつないでいる間は応えない。</summary>
+    internal bool PrinterConnected {get=>Native.g850_printer_status(Handle)!=0;set=>Native.g850_printer_connect(Handle,value?1:0);}
+    // KEYOPT's bit 1 is the ROM's own switch: set, the time-out of a key wait switches nothing off (pc-g850_tools
+    // docs/analysis/10_WORK_AREA.md, 78F0h). It is in RAM, so a memory clear puts it back.
+    // 78F0h（KEYOPT）の bit 1 は ROM の持つ設定で、1 なら自動電源 OFF をしない。RAM にあるので、メモリの消去で戻る。
+    const int KeyOption=0x78f0;const byte NoAutoOff=2;
+    /// <summary>本体の自動電源 OFF を働かせるか（電源 OFF 中は書いても変えない）。</summary>
+    internal bool AutoPowerOff {
+        get=>(Dump(KeyOption,1)[0]&NoAutoOff)==0;
+        set {if(value!=AutoPowerOff && !Off)Write(KeyOption,[(byte)(Dump(KeyOption,1)[0]^NoAutoOff)]);}
+    }
     /// <summary>LCD のドットを Pixels に、点いていた時間の割合を Duty に、走査で選ばれたときに点いていた割合を Scan に読み直す。</summary>
     internal void Refresh() {Native.g850_pixels(Handle,Pixels);Native.g850_pixels_duty(Handle,Duty);Native.g850_pixels_scan(Handle,Scan);}
     /// <summary>表示シンボルのビット（LcdGlass.Legends の Bit の順）。</summary>

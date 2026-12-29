@@ -156,7 +156,7 @@ app\PC-G850.exe --shot app\rom\PC-G850V.ROM out.png tap:Y run:1 tap:CLS "type:PR
 
 ## 対応範囲とライセンス
 
-Z80、ROM の頁の切り替え、RAM 32KB、キー、タイマー、ブザー、液晶（表示シンボルを含む）を動かしています。11 ピンの端子は、ROM のソフトウェアの SIO（`COM:`、TEXT の `Sio`、モニタの `R`・`W`）の相手になれます（[15章](15_SIO.md)。PC-E200 系・PC-G813・PC-G815 の ROM でも使えます）。カセットは WAV のファイルで使えます（[7章](07_PROGRAMS.md#カセットbsavebload)）。プリンタ CE-126P と UART の SIO（`COM1:`）にはまだ対応していません。
+Z80、ROM の頁の切り替え、RAM 32KB、キー、タイマー、ブザー、液晶（表示シンボルを含む）を動かしています。11 ピンの端子は、ROM のソフトウェアの SIO（`COM:`、TEXT の `Sio`、モニタの `R`・`W`）の相手になれます（[15章](15_SIO.md)。PC-E200 系・PC-G813・PC-G815 の ROM でも使えます）。カセットは WAV のファイルで使えます（[7章](07_PROGRAMS.md#カセットbsavebload)）。プリンタ CE-126P も使えます（[16章](16_CE-126P.md)）。UART の SIO（`COM1:`）にはまだ対応していません。
 
 ライセンスは GPL-2.0-or-later です（`app\LICENSE`）。ROM のイメージは含まれていません。
 

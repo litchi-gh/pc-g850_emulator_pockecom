@@ -13,6 +13,7 @@
 | `--rom <ファイル>` | ROM（省くと `POKECOM_G850_ROM`、または `rom` フォルダのもの） |
 | `--state <ファイル>` | この状態から始め、終わりの状態を書き戻す（なければ作る） |
 | `--png <ファイル>` | 終わりの液晶を PNG に保存 |
+| `--no-printer` | CE-126P をつながない |
 | `--json` | JSON で答える |
 | `--lang <ja か en>` | メッセージの言語 |
 | `--help` | 説明を表示 |
@@ -37,7 +38,20 @@ pokecom-g850 start [rom]
 pokecom-g850 info
 ```
 
-ROM、クロック、電源、点いている表示シンボル、機械語の領域、BASIC の空き、エミュレータの中の経過時間を表示します。
+ROM、クロック、電源、点いている表示シンボル、CE-126P と自動電源 OFF の設定、機械語の領域、BASIC の空き、エミュレータの中の経過時間を表示します。
+
+### configure
+
+```
+pokecom-g850 configure
+```
+
+構成を変えます。本体は動いたままです。
+
+| 引数 | 内容 |
+|---|---|
+| `--printer` | CE-126P をつなぐ（`on`・`off`。初めは `on`） |
+| `--auto-power-off` | 自動電源 OFF（放っておくと約 10 分で切れる）を働かせる（`on`・`off`。初めは `off`） |
 
 ### reset
 
@@ -278,6 +292,31 @@ pokecom-g850 record <to>
 | `to` | WAV のファイル |
 | `--line` | 先に実行する BASIC の1行 |
 | `--seconds` | 録る秒数（3） |
+
+## CE-126P（プリンタ）
+
+`LPRINT`・`LLIST` の印字は、`run`・`exec` の結果にも「印字:」として付きます。`sio-send`・`sio-received` で PC をつないだあとは印字されません（[16章](16_CE-126P.md)）。
+
+### printed
+
+```
+pokecom-g850 printed
+```
+
+紙の文字をすべて表示します。
+
+| 引数 | 内容 |
+|---|---|
+| `--to` | テキストに保存 |
+| `--png` | 紙の絵を PNG に保存 |
+
+### paper-cut
+
+```
+pokecom-g850 paper-cut
+```
+
+紙を切ります（それまでの印字は消えます）。
 
 ## 11 ピンの SIO
 

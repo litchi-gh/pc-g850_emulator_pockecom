@@ -121,7 +121,7 @@ PRINT 12*34
 - Linux (Ubuntu): the same emulator with a window and the command line, installed by pasting one line into a terminal (see Getting started below).
 - Updates: the emulator with a window tells you on its toolbar when a new version is out. A copy installed with the installer or `install.sh` updates itself from that notice. The zip, the `.deb` and the command line are updated by hand ([Windows](docs/manual_en/01_WINDOWS.md#updating), [Linux](docs/manual_en/01_LINUX.md#updating-and-uninstalling), [macOS](docs/manual_en/01_MACOS.md#updating)).
 
-Not there yet: the printer (CE-126P) and the UART (`COM1:`) of the 11 pins.
+Not there yet: the UART (`COM1:`) of the 11 pins.
 
 <details>
 <summary>All the features</summary>
@@ -143,6 +143,7 @@ Not there yet: the printer (CE-126P) and the UART (`COM1:`) of the 11 pins.
 - Cassette: the sound of `BSAVE` and `BSAVE M` is saved as a WAV, and a WAV put in with Load program is read by `BLOAD` and `BLOAD M` (`CSAVE` and `CLOAD` on the PC-E200 family, PC-G813 and PC-G815)
 - Recording: the machine's picture and sound as an MP4 (1280×720, 60 frames a second; ffmpeg on Linux)
 - The 11-pin SIO: plugs a PC into the 11 pins and exchanges with TEXT's Sio Save and Load, the monitor's R and W, and `PRINT #` and `INPUT #` after `OPEN "COM:"`. A COM port of the PC can take its place, to exchange with a real machine (with PC-E200 family, PC-G813 and PC-G815 ROMs too)
+- The CE-126P printer: `LPRINT` and `LLIST` print on 24-column paper, which can be saved as text or PNG and sent on to a USB thermal printer or a printer of the PC ([docs/manual_en/16_CE-126P.md](docs/manual_en/16_CE-126P.md))
 - Controllers (gamepads), speed 0.5 to 4 times, Case only and Screen only windows, Japanese and English, light and dark
 
 - The command line and MCP: `app\pokecom-g850.exe` runs the machine with no window ("The command line and MCP" below)
@@ -233,7 +234,7 @@ PRINT 12*34
 - It runs as fast as the PC goes. A "second" is a second of the emulator's own time.
 - The ROM is looked for with `--rom`, then the environment variable `POKECOM_G850_ROM`, then a `rom` folder (in the current folder, in the folder of `pokecom-g850.exe` and so on).
 - `pokecom-g850 help` lists the commands, and `pokecom-g850 help run` explains one. The exit codes are 0 fine, 1 an error, 2 wrong use, 3 not ended in time, 4 a BASIC error.
-- Its use follows the PC-E500 emulator's `pokecom-e500`. There are no commands for what the G850 lacks (CE-140F, CE-126P, RAM cards). `sio-send` and `sio-received` of the 11-pin SIO are commands of the G850 only.
+- Its use follows the PC-E500 emulator's `pokecom-e500`. There are no commands for what the G850 lacks (CE-140F, RAM cards). `sio-send` and `sio-received` of the 11-pin SIO are commands of the G850 only.
 
 ## Building
 

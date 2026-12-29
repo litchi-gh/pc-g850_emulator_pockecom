@@ -126,10 +126,11 @@ The arguments are as in [Chapter 12](12_CLI_REFERENCE.md). In MCP, `-` in the na
 
 | Group | Tools |
 |---|---|
-| The machine | `start` `info` `reset` `all_reset` `save_state` `load_state` `roms` |
+| The machine | `start` `info` `configure` `reset` `all_reset` `save_state` `load_state` `roms` |
 | Programs | `run` `load` `program` `exec` `reserve` |
 | Keys and screen | `type` `key` `key_down` `key_up` `wait` `wait_text` `screen` |
 | Sound | `record` |
+| The CE-126P | `printed` `paper_cut` |
 | The 11-pin SIO | `sio_send` `sio_received` |
 | Debugging | `registers` `set_register` `memory` `poke` `ram_map` `load_bin` `save_bin` |
 

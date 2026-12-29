@@ -80,6 +80,7 @@
     <li><a href="#mcp">13. MCP サーバー（AI から使う）</a></li>
     <li><a href="#faq">14. 困ったとき</a></li>
     <li><a href="#sio">15. 11 ピン通信（SIO）</a></li>
+    <li><a href="#printer">16. CE-126P（プリンタ）</a></li>
     <li><a href="#linux">付録：Linux・macOS で使う</a></li>
   </ol>
 </nav>
@@ -98,7 +99,7 @@
 <ul>
 <li>左端：本体の状態。緑は「実行中」、黄色は「一時停止」、灰色は「電源OFF（EscでON）」。押すと一時停止・再開します。</li>
 <li>その横：「プログラム読込」などのメッセージを5秒間出します。自動保存に失敗しているときは「自動保存できません: …」と出ます。</li>
-<li>右側：ROM の系統と頁の数（マウスを乗せると大きさとファイルの場所）、<code>RAM 32KB</code>、機械語の領域（<code>機械語 512B</code>・<code>機械語 なし</code> など。押すと「機械語の領域」のウィンドウ）、SIO（<code>SIO 接続中</code>・<code>SIO 未接続</code>。COM ポートにつないでいるときは <code>SIO COM3</code> のようにポートの名前。押すと「11ピン通信（SIO）」のウィンドウ）、音声（押すと消音・「音声ON」を切り替え）、コントローラー（使わない設定では「コントローラー 未使用」。押すと「コントローラー」を開く）、速度（押すと 0.5x → 1x → 2x → 4x）。ウィンドウが狭いときは短い表記（<code>1x</code>、<code>32KB</code> など）にします。</li>
+<li>右側：ROM の系統と頁の数（マウスを乗せると大きさとファイルの場所）、<code>RAM 32KB</code>、機械語の領域（<code>機械語 512B</code>・<code>機械語 なし</code> など。押すと「機械語の領域」のウィンドウ）、SIO（<code>SIO 接続中</code>・<code>SIO 未接続</code>。COM ポートにつないでいるときは <code>SIO COM3</code> のようにポートの名前。押すと「11ピン通信（SIO）」のウィンドウ）、CE-126P（<code>CE-126P 接続</code>・<code>CE-126P なし</code> など。押すと「CE-126P」のウィンドウ）、音声（押すと消音・「音声ON」を切り替え）、コントローラー（使わない設定では「コントローラー 未使用」。押すと「コントローラー」を開く）、速度（押すと 0.5x → 1x → 2x → 4x）。ウィンドウが狭いときは短い表記（<code>1x</code>、<code>32KB</code> など）にします。</li>
 </ul>
 <div class="box tip">表示言語（日本語・English）は「設定」で選びます。初めて起動したときは、Windows の表示言語に合わせます。</div>
 
@@ -153,7 +154,7 @@
 </table>
 <p>同じデータフォルダで動かせるエミュレータは1つだけです。2つ目を起動すると「PC-G850 エミュレータはすでに起動しています。」と出て、起動しません（2つ動くと、RAM と状態の自動保存が互いを上書きするため）。</p>
 <p>撮影モードの手順は <code>run:秒</code>、<code>tap:キー</code>、<code>type:文字</code>（<code>\n</code> は Enter）、<code>press:キー</code>、<code>model:外観</code>、<code>real</code>、<code>save:ファイル</code>、<code>load:ファイル</code>、<code>reset</code>、<code>program:ファイル</code>（BIN は <code>program:ファイル@番地</code>）、<code>programrun:ファイル</code>、<code>export:ファイル</code>、<code>ram:ファイル</code>、<code>sound:秒</code>、<code>text</code> です。ウィンドウの中身（タイトルバーは入らない）の PNG と、液晶を3倍にした <code>.lcd.png</code> を書きます。エラーは標準エラーに書き、終了コード 1 で終わります。</p>
-<p>11 ピンの端子は、ROM のソフトウェアの SIO（<code>COM:</code>、TEXT の <code>Sio</code>、モニタの <code>R</code>・<code>W</code>）の相手になれます（PC-E200 系・PC-G813・PC-G815 の ROM でも。<a href="#sio">15章</a>）。カセットは WAV のファイルで使えます（<a href="#cassette">7章</a>）。プリンタ CE-126P と UART の SIO（<code>COM1:</code>）にはまだ対応していません。ライセンスは GPL-2.0-or-later です（<code>app\LICENSE</code>）。</p>
+<p>11 ピンの端子は、ROM のソフトウェアの SIO（<code>COM:</code>、TEXT の <code>Sio</code>、モニタの <code>R</code>・<code>W</code>）の相手になれます（PC-E200 系・PC-G813・PC-G815 の ROM でも。<a href="#sio">15章</a>）。カセットは WAV のファイルで使えます（<a href="#cassette">7章</a>）。プリンタ CE-126P も使えます（<a href="#printer">16章</a>）。UART の SIO（<code>COM1:</code>）にはまだ対応していません。ライセンスは GPL-2.0-or-later です（<code>app\LICENSE</code>）。</p>
 </section>
 
 <section id="rom">
@@ -262,7 +263,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 </ul>
 
 <h3 id="menu">右クリックのメニューと表示の切り替え</h3>
-<p>本体・ツールバー・ステータスバーのどこを右クリックしても、ツールバーと同じ操作のメニューが出ます。新しいバージョンが出ているときだけ、いちばん上に <b>新しいバージョン vX.Y.Z</b> が出て、お知らせを開きます。<b>新しいバージョンを確認...</b>（<a href="#update">1章</a>）、<b>機械語の領域...</b>（<a href="#machine-code">7章</a>）、<b>11ピン通信（SIO）...</b>（<a href="#sio">15章</a>）、<b>コントローラー...</b>（<a href="#pad">8章</a>）、<b>テープを取り出す</b>（テープを入れているとき。<a href="#cassette">7章</a>）、<b>データフォルダを開く</b>、<b>速度</b>（0.5x・1x・2x・4x）、<b>ウィンドウの表示</b>、<b>常に手前に表示</b>、<b>最小化</b>・<b>終了</b> もここにあります。</p>
+<p>本体・ツールバー・ステータスバーのどこを右クリックしても、ツールバーと同じ操作のメニューが出ます。新しいバージョンが出ているときだけ、いちばん上に <b>新しいバージョン vX.Y.Z</b> が出て、お知らせを開きます。<b>新しいバージョンを確認...</b>（<a href="#update">1章</a>）、<b>機械語の領域...</b>（<a href="#machine-code">7章</a>）、<b>11ピン通信（SIO）...</b>（<a href="#sio">15章</a>）、<b>CE-126P...</b>（<a href="#printer">16章</a>）、<b>コントローラー...</b>（<a href="#pad">8章</a>）、<b>テープを取り出す</b>（テープを入れているとき。<a href="#cassette">7章</a>）、<b>データフォルダを開く</b>、<b>速度</b>（0.5x・1x・2x・4x）、<b>ウィンドウの表示</b>、<b>常に手前に表示</b>、<b>最小化</b>・<b>終了</b> もここにあります。</p>
 <p>本体のキーのない所をダブルクリックすると、<b>通常（タイトル・ボタンを表示） → 本体だけ → 画面だけ → 通常</b> と切り替わります。</p>
 <ul>
 <li>本体だけ：タイトルバーとボタンをなくし、本体の絵だけにします（本体の外は透明）。画面だけ：液晶の部分だけにします。</li>
@@ -282,7 +283,9 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <tr><td>本体</td><td>本体の外観</td><td>開いている ROM に合う外観から選びます（下の表）</td></tr>
 <tr><td>プログラム読込</td><td>読み込んだら実行する（ファイルを選ぶウィンドウのチェックと同じ）</td><td>ファイルを選ぶウィンドウのチェックと同じ値です（どちらで変えても同じ）。ウィンドウにファイルを落としたときも使います（既定は切）</td></tr>
 <tr><td>プログラム読込</td><td>BASIC は RUN する、機械語は CALL する、CALL する番地が中身からの推定のときは、先に聞く、C はコンパイルして実行、アセンブラはアセンブルする（G850 系）</td><td>読み込んだら実行するときに、種類ごとにすることです。上のチェックが入のときだけ選べます。「先に聞く」は「機械語は CALL する」に印を付けているときだけ選べます（どれも既定は入）</td></tr>
+<tr><td>カセット</td><td>WAV を読み込んだら BLOAD（BLOAD M）を打つ</td><td>外すと、WAV をテープとして入れるだけにします（<a href="#cassette">7章</a>）。PC-E200 系・PC-G813・PC-G815 では <code>CLOAD</code>（既定は入）</td></tr>
 <tr><td>音・その他</td><td>音量 (%)・消音</td><td>0〜100（既定は 50）。消音はステータスバーの音声の欄でも切り替えられます</td></tr>
+<tr><td>音・その他</td><td>自動電源OFF（実機と同じ）</td><td>外すと、操作しないまま放っておいても電源が切れません。入れていると、本体の中の時間で約 10 分（PC-E200 系と PC-G815 は約 9 分）で切れます（既定は入）</td></tr>
 <tr><td>音・その他</td><td>常に手前に表示</td><td>メインウィンドウをほかのウィンドウより手前に出します</td></tr>
 <tr><td>音・その他</td><td>起動時に新しいバージョンを確認する（1日に1回）</td><td>1日に1回まで GitHub に問い合わせ、新しいバージョンがあれば知らせます（<a href="#update">1章</a>）。外すと、メニューから確認したときだけ問い合わせます（既定は入）</td></tr>
 </table>
@@ -373,7 +376,7 @@ RAM が空なので、ROM が <code>MEMORY CLEAR O.K.? (Y/N)</code> と聞いて
 <p>カセットテープの代わりに WAV のファイルを使えます。PC-E200 系・PC-G813・PC-G815 では、命令が <code>CSAVE</code>・<code>CLOAD</code> になるだけで、同じように使えます。</p>
 <ul>
 <li>保存：<code>BSAVE</code>・<code>BSAVE M</code> の音が終わると、WAV の保存先を聞きます（名前の初めの値はテープのファイルの名前、なければ <code>TAPE</code>）。11 ピンの XOUT をいつも聞いていて、テープのファイル1本分がそろったときだけ聞くので、<code>BEEP</code> や SIO の送信では聞きません。</li>
-<li>読み込み：「プログラム読込」で WAV を選ぶと（ウィンドウに落としても）、テープとして入れ、ファイルの種類に合わせて <code>BLOAD</code> か <code>BLOAD M</code> を打ちます。本体が読み始めるとテープが流れます。BASIC の RUN か PRO の表示でないときはテープを入れるだけで、自分で <code>BLOAD</code> などを打つと読み込みます。</li>
+<li>読み込み：「プログラム読込」で WAV を選ぶと（ウィンドウに落としても）、テープとして入れ、ファイルの種類に合わせて <code>BLOAD</code> か <code>BLOAD M</code> を打ちます（<a href="#settings">設定</a>で打たないようにもできます）。本体が読み始めるとテープが流れます。BASIC の RUN か PRO の表示でないときはテープを入れるだけで、自分で <code>BLOAD</code> などを打つと読み込みます。</li>
 <li>テープは最後まで流れると取り出されます。途中で取り出すときは、右クリックのメニューの「テープを取り出す」を使います。リセット、オールリセット、ステータス読込、ROM の切り替えでも取り出します。</li>
 <li>読める WAV は PCM（8・16・24・32 ビット）と 32 ビットの浮動小数点（ステレオは左右を合わせる）、保存する WAV は 44.1kHz・8 ビット・モノラルです。<code>BSAVE</code> の途中は、状態の自動保存をしません。</li>
 </ul>
@@ -489,6 +492,7 @@ OK
 <tr><th>コマンド</th><th>内容と引数</th></tr>
 <tr><td><code>start [rom]</code></td><td>まっさらな本体を起動し直す（スクリプト・MCP だけ）</td></tr>
 <tr><td><code>info</code></td><td>ROM・クロック・電源・表示シンボル・機械語の領域・空きなどを表示</td></tr>
+<tr><td><code>configure</code></td><td>CE-126P をつなぐか（<code>--printer</code>、初めは on）、自動電源 OFF を働かせるか（<code>--auto-power-off</code>、初めは off）</td></tr>
 <tr><td><code>reset</code></td><td>RESET 穴（N で答え、データは残る）</td></tr>
 <tr><td><code>all-reset [answer]</code></td><td>RESET 穴とメモリの消去。<code>yes</code> で全消去、<code>no</code> で残す、省くと聞かれた所で止まる</td></tr>
 <tr><td><code>save-state &lt;path&gt;</code> / <code>load-state &lt;path&gt;</code></td><td>状態を保存 / 読み込み（<code>.g850state</code>）</td></tr>
@@ -505,6 +509,7 @@ OK
 <tr><td><code>wait-text &lt;text&gt;</code></td><td>画面に文字が出るまで進める。<code>--seconds</code>（60）。出なければ終了コード 3</td></tr>
 <tr><td><code>screen</code></td><td>液晶を表示。<code>--picture</code>（MCP で PNG も返す）、<code>--png</code>、<code>--scale</code>（1〜16、4）</td></tr>
 <tr><td><code>record &lt;to&gt;</code></td><td>音を WAV に録音。<code>--line</code>（先に実行する1行）、<code>--seconds</code>（3）</td></tr>
+<tr><td><code>printed</code> / <code>paper-cut</code></td><td>CE-126P の紙を表示（<code>--to</code> はテキスト、<code>--png</code> は絵に保存）/ 紙を切る</td></tr>
 <tr><td><code>sio-send [file]</code></td><td>11 ピンの SIO で本体へ送る（TEXT の Sio Load、モニタの R、<code>INPUT #1</code> が受け取る）。<code>--text</code>（ファイルの代わりの文字）、<code>--raw</code>（行の終わりもファイルの終わりも変えない）、<code>--address</code>（BIN を置く番地。機械語はモニタの R の Intel HEX にして送る）、<code>--seconds</code>（0）。PC-G850 系、PC-E200 系、PC-G815（<a href="#sio">15章</a>）</td></tr>
 <tr><td><code>sio-received</code></td><td>本体が 11 ピンの SIO で送ったもの（TEXT の Sio Save、モニタの W、<code>PRINT #1</code>）。<code>--to</code>（バイトのままファイルに）、<code>--hex</code></td></tr>
 <tr><td><code>registers</code></td><td>Z80 のレジスタ</td></tr>
@@ -588,7 +593,7 @@ OK
 
 <section id="sio">
 <h2>15. 11 ピン通信（SIO）</h2>
-<p>PC-G850 系の ROM のとき、11 ピンの先に PC をつないだ形にして、TEXT の <code>Sio</code> → <code>Save</code> / <code>Load</code>、モニタの <code>R</code> / <code>W</code>（Intel HEX）、BASIC の <code>OPEN "COM:"</code> のあとの <code>PRINT #1</code>・<code>INPUT #1</code> でやり取りできます。<code>OPEN "COM1:"</code>（UART）とプリンタ CE-126P は使えません。カセットは 11 ピンではなく WAV のファイルで使えます（<a href="#cassette">7章</a>）。速さと形（ビット数、パリティ、ストップビット）は、本体の設定（TEXT → <code>Sio</code> → <code>Format</code>。初めは 1200 ビット/秒、8 ビット、パリティなし、ストップ 1）に合わせます。</p>
+<p>PC-G850 系の ROM のとき、11 ピンの先に PC をつないだ形にして、TEXT の <code>Sio</code> → <code>Save</code> / <code>Load</code>、モニタの <code>R</code> / <code>W</code>（Intel HEX）、BASIC の <code>OPEN "COM:"</code> のあとの <code>PRINT #1</code>・<code>INPUT #1</code> でやり取りできます。<code>OPEN "COM1:"</code>（UART）は使えません。プリンタ CE-126P は、PC をつないでいない間だけ使えます（<a href="#printer">16章</a>）。カセットは 11 ピンではなく WAV のファイルで使えます（<a href="#cassette">7章</a>）。速さと形（ビット数、パリティ、ストップビット）は、本体の設定（TEXT → <code>Sio</code> → <code>Format</code>。初めは 1200 ビット/秒、8 ビット、パリティなし、ストップ 1）に合わせます。</p>
 <p>右クリックのメニューの <b>11ピン通信（SIO）...</b> か、ステータスバーの「SIO」の欄で開きます。</p>
 <table>
 <tr><th>項目</th><th>内容</th></tr>
@@ -607,6 +612,19 @@ OK
 </ul>
 <p>コマンドラインでは <code>sio-send</code>・<code>sio-received</code>、MCP では <code>sio_send</code>・<code>sio_received</code> で同じことができます。くわしくは <code>docs\manual\15_SIO.md</code> にあります。</p>
 <p>ウィンドウ・コマンドライン・MCP は、PC-E200 系（PC-E200・PC-E220・PC-G802・PC-G813）と PC-G815 の ROM でも使えます。これらの機種の <code>Format</code> には flow の項目がなく、速さは 4800 ビット/秒まで、PC-E200 だけ初めは 7 ビット・行の終わり CR です。モニタの <code>R</code> は終わりの行で終わるので、Intel HEX はファイルの終わりのコードを付けずに送ります（実験）。</p>
+</section>
+
+<section id="printer">
+<h2>16. CE-126P（プリンタ）</h2>
+<p>11 ピンにつなぐプリンタ CE-126P を再現しています。ROM のプリンタの処理がそのまま動くので、<code>LPRINT</code>・<code>LLIST</code> が 24 桁で印字されます。初めからつながっていて、ステータスバーの CE-126P の欄か、右クリックのメニューの <b>CE-126P...</b> で紙を表示します。</p>
+<figure><img src="images/printer.png" alt="CE-126P のウィンドウ"><figcaption>「CE-126P」ウィンドウ。LPRINT と LLIST の印字</figcaption></figure>
+<ul>
+<li>紙は ROM の文字のフォントで描きます。<b>文字をコピー</b>・<b>テキストで保存</b>・<b>画像で保存</b>（PNG）ができ、<b>紙を切る</b> で空にします。最大 2000 行で、状態の保存には入りません。</li>
+<li><b>接続</b> を外すと、プリンタをつないでいないときと同じ動きになり、<code>LPRINT</code> は何も印字しません。設定に残ります。</li>
+<li>11 ピンの端子は 1 つなので、<a href="#sio">SIO</a> に PC をつないでいる間は印字されません。</li>
+<li><b>印刷先</b> で、印字を PC のプリンタにも送れます（設定に残ります）。<b>USB のサーマルプリンタ</b>（58mm・横 384 ドット、ESC/POS。MPT-II など）には、ドライバなしで 1 行ずつすぐ印字します。<b>Windows のプリンタ</b> には、印字が 3 秒止まったところで、それまでの行を実寸でまとめて印刷します。<b>紙を印刷</b> で紙の全体を送ります。</li>
+</ul>
+<p>Linux での準備などは <code>docs\manual\16_CE-126P.md</code> にあります。</p>
 </section>
 
 <section id="linux">

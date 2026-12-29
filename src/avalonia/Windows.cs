@@ -17,7 +17,10 @@ internal sealed class SettingsWindow : AppWindow
 {
     readonly ComboBox appearance=new(){Width=170},language=new(){Width=170},theme=new(){Width=220};
     readonly CheckBox muted=new(){Content=L.T("消音","Mute")},topMost=new(){Content=L.T("常に手前に表示","Always on top")},
-        checkUpdates=new(){Content=L.T("起動時に新しいバージョンを確認する（1日に1回）","Check for a new version at start-up (once a day)")};
+        checkUpdates=new(){Content=L.T("起動時に新しいバージョンを確認する（1日に1回）","Check for a new version at start-up (once a day)")},
+        autoOff=new(){Content=L.T("自動電源OFF（実機と同じ）","Auto power off (as the real one)")};
+    /// <summary>WAV を読み込んだら BLOAD（CLOAD）を打つか。命令の名前は ROM の系統で違う。</summary>
+    readonly CheckBox tapeAuto=new();
     // "Load program": run after loading, and what it does for each kind (as the Windows window).
     // 「プログラム読込」：読み込んだら実行する、と種類ごとにすること（Windows 版と同じ）。
     // On Windows the same check box is in the file window; elsewhere "Load program" asks after the file is chosen.
@@ -34,6 +37,7 @@ internal sealed class SettingsWindow : AppWindow
     sealed record Look(string Value){public override string ToString()=>Value is "PC-G820" or "PC-G830"?Value+"(S)":Value;}
     HardwareSettings Over(HardwareSettings current)=>(current with{
         Muted=muted.IsChecked==true,Volume=(int)(volume.Value??50),TopMost=topMost.IsChecked==true,CheckUpdates=checkUpdates.IsChecked==true,
+        AutoPowerOff=autoOff.IsChecked==true,TapeAutoLoad=tapeAuto.IsChecked==true,
         LoadRun=loadRun.IsChecked==true,LoadRunBasic=runBasic.IsChecked==true,LoadCallCode=callCode.IsChecked==true,LoadAskCall=askCall.IsChecked==true,LoadRunSource=runSource.IsChecked==true,
         Language=L.Codes[Math.Max(0,language.SelectedIndex)],Theme=HardwareSettings.Themes[Math.Max(0,theme.SelectedIndex)]}).WithAppearance(((Look)appearance.SelectedItem!).Value);
     /// <summary>ウィンドウを作る。</summary>
@@ -61,8 +65,12 @@ internal sealed class SettingsWindow : AppWindow
         loadRun.IsCheckedChanged+=(_,_)=>Enable();callCode.IsCheckedChanged+=(_,_)=>Enable();Enable();
         body.Children.Add(Ui.CardOf(L.T("プログラム読込","Load program"),Ui.Stack(loadRun,runBasic,callCode,askCall,runSource,
             Ui.Note(L.T("ウィンドウにファイルを落としたときも同じです。","The same for a file dropped on the window."),520))));
+        string load=family==PocketLayout.Family.G850?"BLOAD":"CLOAD",save=family==PocketLayout.Family.G850?"BSAVE":"CSAVE";
+        tapeAuto.Content=L.T($"WAV を読み込んだら {load}（{load} M）を打つ",$"Type {load} ({load} M) after loading a WAV");tapeAuto.IsChecked=settings.TapeAutoLoad;autoOff.IsChecked=settings.AutoPowerOff;
+        body.Children.Add(Ui.CardOf(L.T("カセット","Cassette"),Ui.Stack(tapeAuto,Ui.Note(L.T($"WAV は「プログラム読込」でテープとして入れます。チェックしないときは入れるだけで、自分で {load} を打つと読み込みます。{save} の音が終わると、WAV の保存先を聞きます。",
+            $"Load program puts a WAV in as a tape. Unticked, it is only put in, and is read when you type {load}. When a {save} ends, you are asked where to save it as a WAV."),520))));
         muted.IsChecked=settings.Muted;topMost.IsChecked=settings.TopMost;checkUpdates.IsChecked=settings.CheckUpdates;volume.Value=settings.Volume;
-        body.Children.Add(Ui.CardOf(L.T("音・その他","Sound and more"),Ui.Stack(Ui.Row(Ui.Label(L.T("音量 (%)","Volume (%)"),W),volume,muted),topMost,checkUpdates)));
+        body.Children.Add(Ui.CardOf(L.T("音・その他","Sound and more"),Ui.Stack(Ui.Row(Ui.Label(L.T("音量 (%)","Volume (%)"),W),volume,muted),autoOff,Ui.Note(L.T("外すと、操作しないまま約 10 分たっても本体の電源が切れません。","Unticked, the machine does not switch itself off after about 10 minutes untouched."),520),topMost,checkUpdates)));
         var ok=Ui.Button(L.T("適用","Apply"),async ()=>{if(Apply is null || await Apply(Over))Close();},true);ok.IsDefault=true;
         // Scrolled on a screen too low for it all, as the Windows program's window was.
         // 画面に収まらないときはスクロールする（WinForms 版と同じ）。

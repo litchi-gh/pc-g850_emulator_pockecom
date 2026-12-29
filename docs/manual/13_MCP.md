@@ -126,10 +126,11 @@ claude mcp add pokecom-g850 -- C:\Tools\PockeComG850\app\pokecom-g850.exe mcp --
 
 | 分類 | ツール |
 |---|---|
-| 本体 | `start` `info` `reset` `all_reset` `save_state` `load_state` `roms` |
+| 本体 | `start` `info` `configure` `reset` `all_reset` `save_state` `load_state` `roms` |
 | プログラム | `run` `load` `program` `exec` `reserve` |
 | キーと画面 | `type` `key` `key_down` `key_up` `wait` `wait_text` `screen` |
 | 音 | `record` |
+| CE-126P | `printed` `paper_cut` |
 | 11 ピンの SIO | `sio_send` `sio_received` |
 | デバッグ | `registers` `set_register` `memory` `poke` `ram_map` `load_bin` `save_bin` |
 

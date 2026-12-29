@@ -57,7 +57,7 @@ internal static class Mcp
                 ["protocolVersion"]=Versions.Contains(asked)?asked:Versions[0],
                 ["capabilities"]=new JsonObject{["tools"]=new JsonObject()},
                 ["serverInfo"]=new JsonObject{["name"]="pokecom-g850",["version"]=typeof(Mcp).Assembly.GetName().Version?.ToString(3)},
-                ["instructions"]="Drives a SHARP PC-G850 series pocket computer emulator (the PC-E200/E220, G802, G813 and G815 ROMs too): a Z80, a 144x48 dot LCD (24x6 characters; 24x4 on the others), BASIC, the TEXT editor, a machine-language monitor and a key matrix. It runs as fast as the PC goes, so seconds are emulated time. run is the usual way to try a program. Letters are typed as capitals. Machine code lives in the machine-code area from 0100h (the monitor's USER; reserve sets it), and run and load reserve it up to the code."
+                ["instructions"]="Drives a SHARP PC-G850 series pocket computer emulator (the PC-E200/E220, G802, G813 and G815 ROMs too): a Z80, a 144x48 dot LCD (24x6 characters; 24x4 on the others), BASIC, the TEXT editor, a machine-language monitor, a key matrix and a CE-126P printer. It runs as fast as the PC goes, so seconds are emulated time. run is the usual way to try a program. Letters are typed as capitals. Machine code lives in the machine-code area from 0100h (the monitor's USER; reserve sets it), and run and load reserve it up to the code."
             });
         case "ping":return Result([]);
         case "tools/list":

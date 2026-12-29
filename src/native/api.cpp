@@ -140,6 +140,20 @@ API int g850_sio_errors(Machine *m) { return m ? int(m->sio().framing_errors) : 
 /// 本体へ送っていないバイトを捨てる。
 API void g850_sio_clear(Machine *m) { if (m) m->sio().input.clear(); }
 
+// ---- CE-126P（ce126p.h）----
+/// 1 行の桁数。
+API int g850_printer_columns() { return g850::Ce126p::Columns; }
+/// つなぐ（on = 1）・外す（0）。送りかけの行は捨てる。
+API void g850_printer_connect(Machine *m, int on) {
+    if (!m) return;
+    m->printer().reset();
+    m->printer().connected = on != 0;
+}
+/// つないでいれば 1（SIO の相手をつないでいて応えない間も 1）。
+API int g850_printer_status(Machine *m) { return m && m->printer().connected ? 1 : 0; }
+/// 印字された行（本体の文字コード、各行は '\n' で終わる）を取り出す（取り出したバイト数）。
+API int g850_printer_read(Machine *m, uint8_t *out, int length) { return m ? m->printer().read(out, length) : 0; }
+
 // ---- カセットの相手（cassette.h。PC-G850 系、PC-E200 系、PC-G813、PC-G815）----
 // 時間は CPU のサイクル数（g850_clock の Hz）、レベルは 0 か 1。バイトやヘッダーはここでは解読しない（C# の Tape.cs）。
 /// デッキをつなぐ（on = 1）・外す（0）。外すと録音を終え、再生を止める。本体がなければ 0。
