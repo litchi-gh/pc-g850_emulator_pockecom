@@ -216,7 +216,7 @@ A ROM of the PC-E500 series is told to be not for this emulator.
 | F8 / F9 | KANA / CAPS |
 | Ctrl+C / Ctrl+V / Ctrl+D | Text I/O / paste / Debug |
 
-Clicking SHIFT in the picture holds it for the next key.
+A short click on SHIFT in the picture holds it for the next key. After a long press, or when pressed together with another key, it comes up with the button. While the PC's Shift alone is held, the machine's SHIFT is held too (as a game's button).
 On the E200 family, the G813 and the G815, the PC keys reach the keys in the places of the G850's (on the E220, for example, F1 is CAL and F2 is BASIC).
 
 ## The command line and MCP

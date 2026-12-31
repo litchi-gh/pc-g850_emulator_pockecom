@@ -24,7 +24,8 @@ Click the keys in the picture, or use the PC's keyboard. While paused, neither i
 - While a PC key is held, the machine's key is held too, and it is let go when the PC key is.
 - Enter, the arrows, F1 and the like pressed with Shift press the machine's SHIFT with them.
 - A character with no key on the machine brings "Unsupported PC character: … (use the on-screen SHIFT and pocket computer keys)" to the status bar.
-- Clicking **SHIFT** in the picture holds it for the next key.
+- While the PC's Shift alone is held, the machine's SHIFT is held too (for games that use SHIFT as a button). A character typed with Shift is still that character.
+- A short click on **SHIFT** in the picture holds it for the next key. After a long press, or when pressed together with another key, it comes up with the button.
 
 ## PC-E200 series, PC-G813 and PC-G815
 

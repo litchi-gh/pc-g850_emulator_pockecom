@@ -22,6 +22,10 @@ internal sealed class PocketView : Panel
     internal Core? Core;
     /// <summary>キーがクリックされたときに、キーの Id を知らせる。</summary>
     internal event Action<string,KeyModifiers>? KeyClicked;
+    /// <summary>クリックしたキーからボタンを離したときに、キーの Id と押していたミリ秒を知らせる。</summary>
+    internal event Action<string,long>? KeyReleased;
+    /// <summary>ボタンで押しているキーの Id と押した時刻（Environment.TickCount64。なければ null）。</summary>
+    (string Id,long At)? pressedKey;
     /// <summary>キーのない所（画面だけの表示ではどこでも）のダブルクリックと、ドラッグの始まり。</summary>
     internal event Action? BackgroundDoubleClicked;
     internal event Action<PointerPressedEventArgs>? BackgroundDragged;
@@ -154,7 +158,7 @@ internal sealed class PocketView : Panel
         Focus();
         if(!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)return;
         var at=e.GetPosition(this);
-        if(KeyAt(at) is Key k){dragFrom=null;KeyClicked?.Invoke(k.Id,e.KeyModifiers);e.Handled=true;return;}
+        if(KeyAt(at) is Key k){dragFrom=null;pressedKey=(k.Id,Environment.TickCount64);KeyClicked?.Invoke(k.Id,e.KeyModifiers);e.Handled=true;return;}
         if(e.ClickCount%2==0){dragFrom=null;BackgroundDoubleClicked?.Invoke();return;}
         if(EdgeAt(at) is WindowEdge edge){EdgeDragged?.Invoke(edge,e);return;}
         dragFrom=(e,at);
@@ -168,7 +172,10 @@ internal sealed class PocketView : Panel
             dragFrom=null;BackgroundDragged?.Invoke(from.Args);
         }
     }
-    protected override void OnPointerReleased(PointerReleasedEventArgs e){base.OnPointerReleased(e);dragFrom=null;}
+    protected override void OnPointerReleased(PointerReleasedEventArgs e) {
+        base.OnPointerReleased(e);dragFrom=null;
+        if(pressedKey is {} key){pressedKey=null;KeyReleased?.Invoke(key.Id,Environment.TickCount64-key.At);}
+    }
 
     // --- The LCD ---------------------------------------------------------------
     /// <summary>表示シンボルの点灯ビット（LcdGlass.Legends の Bit）。</summary>

@@ -18,6 +18,8 @@ The releases are tagged `v` and the version, as `v0.1.0` and `v0.2.0`. The Japan
 
 - Save program on the toolbar is now called Save BASIC (the name the PC-E500 emulator uses).
 - Controller is gone from the toolbar. It opens from the controller field in the status bar (shown as "Pad off" when not in use, too) or Controller... in the right-click menu.
+- The PC's Shift on its own holds the machine's SHIFT while it is down, so games can use SHIFT as a button. Typing is unchanged ([Chapter 4](manual_en/04_KEYS.md)).
+- SHIFT in the picture comes up with the mouse button after a long press, or when it was pressed together with another key. A short click still keeps it down until the next key.
 
 ### Fixed
 

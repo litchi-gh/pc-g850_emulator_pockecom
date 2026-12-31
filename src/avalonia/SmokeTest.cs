@@ -47,6 +47,29 @@ internal static class SmokeTest
             form.TestTap("CLS");form.TestSettle(0.5);
             form.TestPaste("PRINT 1+2\n");form.TestSettle(0.5);
             Check("BASIC: PRINT 1+2",Screen().Contains("3.",StringComparison.Ordinal),Screen().Replace("\n"," / "));
+            // ---- SHIFT as a game's button: the PC's Shift alone holds it; a short click on the screen's SHIFT keeps it for the next key ----
+            // SHIFT をゲームのボタンとして押す：PC の Shift だけで押したまま。画面の SHIFT は短いクリックだけなら次のキーまで、
+            // キーを押したままのときと長押しでは、ボタンを離すと離れる。
+            {
+                form.TestTap("CLS");form.TestSettle(0.3);
+                form.TestPcKey(PcKey.LeftShift,true);form.TestSettle(0.1);
+                bool alone=form.TestPcShiftHeld;
+                form.TestPcKey(PcKey.Left,true);form.TestSettle(0.1);form.TestPcKey(PcKey.Left,false);form.TestSettle(0.1);
+                bool afterCursor=form.TestPcShiftHeld;
+                // A character typed with Shift is the character: Shift+1 is !, Shift+Q is Q (not SHIFT+Q).
+                form.TestPcKey(PcKey.D1,true,"!");form.TestSettle(0.1);form.TestPcKey(PcKey.D1,false);
+                form.TestPcKey(PcKey.Q,true,"Q");form.TestSettle(0.1);form.TestPcKey(PcKey.Q,false);
+                form.TestPcKey(PcKey.LeftShift,false);form.TestSettle(0.5);
+                Check("Keys: the PC's Shift alone holds SHIFT, a cursor key leaves it down, it comes up with the PC's Shift",alone && afterCursor && !form.TestPcShiftHeld);
+                Check("Keys: typed with Shift held, ! and Q are ! and Q",Screen().Contains("!Q",StringComparison.Ordinal),Screen().Replace("\n"," / "));
+                form.TestClickShift(100);bool shortKept=form.TestShiftClicked;
+                form.TestClickShift(100);
+                form.TestClickShift(600);bool longKept=form.TestShiftClicked;
+                form.TestHoldKey("LEFT",true);form.TestClickShift(100);bool withKeyKept=form.TestShiftClicked;form.TestHoldKey("LEFT",false);
+                form.TestSettle(0.3);
+                Check("Keys: the screen's SHIFT stays for the next key after a short click only",shortKept && !longKept && !withKeyKept,$"short {shortKept}, long {longKept}, with a key {withKeyKept}");
+                form.TestTap("CLS");form.TestSettle(0.3);
+            }
             // ---- BASIC back to text and in again: written as it was loaded (one space between keywords), the same in RAM ----
             // BASIC をテキストに戻して読み直す：読み込んだとおりに書き出し（命令の間の空白は 1 つ）、読み直すと RAM も同じ。
             {

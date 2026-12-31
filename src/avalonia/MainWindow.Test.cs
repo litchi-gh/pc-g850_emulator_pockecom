@@ -4,6 +4,8 @@
 // Windows 版が --shot・--smoke-test・--manual-shots に用意しているもの（src/desktop/Program.cs の MainForm の Test...）を、このウィンドウ用にした。
 // このフォルダの Shot.cs・SmokeTest.cs が使う。設定や状態は保存しない。
 using Avalonia.Controls;
+using Avalonia.Input;
+using PcKey=Avalonia.Input.Key;
 namespace PokeCom;
 
 internal sealed partial class MainWindow
@@ -59,6 +61,26 @@ internal sealed partial class MainWindow
     internal (bool Visible,string Text,bool InMenu) TestUpdateNotice=>(updateNotice?.IsVisible==true,
         updateNotice?.Content is StackPanel row && row.Children[1] is TextBlock label?label.Text??"":"",
         available is {} a && TestMenu().Contains(L.T($"新しいバージョン {a.Tag}",$"New version {a.Tag}")));
+    /// <summary>試験用：PC のキーを押す・離す（押すときに text があれば、その文字も打つ）。</summary>
+    /// <param name="key">PC のキー。</param>
+    /// <param name="down">押すなら true。</param>
+    /// <param name="text">押したキーが打つ文字（なければ null）。</param>
+    internal void TestPcKey(PcKey key,bool down,string? text=null) {
+        var modifiers=PcShiftHeld || key is PcKey.LeftShift?KeyModifiers.Shift:KeyModifiers.None;
+        RaiseEvent(new KeyEventArgs{RoutedEvent=down?KeyDownEvent:KeyUpEvent,Key=key,KeyModifiers=modifiers});
+        if(down && text is not null)RaiseEvent(new TextInputEventArgs{RoutedEvent=TextInputEvent,Text=text});
+    }
+    /// <summary>試験用：PC の Shift だけで本体の SHIFT を押したままにしているか。</summary>
+    internal bool TestPcShiftHeld=>PcShiftHeld;
+    /// <summary>試験用：画面の SHIFT を ms ミリ秒押して離す（ボタンを離したときの扱いまで）。</summary>
+    /// <param name="ms">押している時間（ミリ秒）。</param>
+    internal void TestClickShift(long ms){input.Click("SHIFT",false);input.ClickUp("SHIFT",ms>=LongPressMs);}
+    /// <summary>試験用：画面でクリックした SHIFT が押したままか。</summary>
+    internal bool TestShiftClicked=>input.Held.Contains(Keyboard.Codes["SHIFT"]);
+    /// <summary>試験用：画面のキーを押したままにする・離す（SHIFT を押している間のほかのキー）。</summary>
+    /// <param name="name">キーの名前。</param>
+    /// <param name="down">押すなら true。</param>
+    internal void TestHoldKey(string name,bool down){var by=new HoldBy(PcKey.None,"test");if(down)input.Hold(by,Keyboard.Codes[name],-1);else input.Unhold(by);}
     /// <summary>試験用：右クリックのメニューを作って開く（マニュアルの画像用）。</summary>
     internal ContextMenu TestOpenMenu() {
         var menu=surface.ContextMenu??=new ContextMenu();
